@@ -176,6 +176,9 @@ def test_tareas_se_agrupan_en_un_tablero_de_tres_columnas(tmp_path):
     assert re.search(r'data-estado="en_curso".*?Regar las plantas', pagina.text, flags=re.DOTALL)
     assert re.search(r'data-estado="hecha".*?Pagar la luz', pagina.text, flags=re.DOTALL)
     assert "Hecha" in pagina.text
+    assert 'data-nombre="Lavar los platos"' in pagina.text
+    assert 'id="formulario-mover"' in pagina.text
+    assert "→ Hecha" not in pagina.text
 
 
 def test_estado_de_tarea_invalido_muestra_error(tmp_path):

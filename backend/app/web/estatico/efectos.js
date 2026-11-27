@@ -59,3 +59,105 @@ if (reloj) {
   });
   reloj.textContent = texto.charAt(0).toUpperCase() + texto.slice(1);
 }
+
+// 5. Tablero de tareas: arrastrar una tarjeta a otra columna.
+// No usa fetch: al soltar, completa el formulario POST de siempre y el servidor
+// guarda el cambio con el mismo endpoint que ya usaba el botón.
+const tablero = document.querySelector(".tablero");
+const formularioMover = document.getElementById("formulario-mover");
+
+if (tablero && formularioMover) {
+  const columnas = Array.from(tablero.querySelectorAll(".tablero__columna"));
+  const campoNombre = formularioMover.querySelector('input[name="nombre"]');
+  const campoEstado = formularioMover.querySelector('input[name="estado"]');
+
+  const mover = (tarjeta, estado) => {
+    const columnaActual = tarjeta.closest(".tablero__columna");
+    if (!columnaActual || columnaActual.dataset.estado === estado) return;
+    campoNombre.value = tarjeta.dataset.nombre || "";
+    campoEstado.value = estado;
+    formularioMover.submit();
+  };
+
+  const resaltar = (destino) => {
+    columnas.forEach((columna) => {
+      columna.classList.toggle("tablero__columna--destino", columna === destino);
+    });
+  };
+
+  const columnaBajo = (x, y) => {
+    const elemento = document.elementFromPoint(x, y);
+    return elemento?.closest?.(".tablero__columna") || null;
+  };
+
+  tablero.querySelectorAll(".tarjeta").forEach((tarjeta) => {
+    let inicio = null;
+    let fantasma = null;
+    let arrastrando = false;
+
+    const limpiar = () => {
+      fantasma?.remove();
+      fantasma = null;
+      tarjeta.classList.remove("tarjeta--origen");
+      resaltar(null);
+    };
+
+    tarjeta.addEventListener("pointerdown", (evento) => {
+      if (evento.pointerType === "mouse" && evento.button !== 0) return;
+      if (evento.target.closest("input, button, form")) return;
+      inicio = { x: evento.clientX, y: evento.clientY };
+      arrastrando = false;
+      tarjeta.setPointerCapture?.(evento.pointerId);
+    });
+
+    tarjeta.addEventListener("pointermove", (evento) => {
+      if (!inicio) return;
+      const distancia = Math.hypot(evento.clientX - inicio.x, evento.clientY - inicio.y);
+      if (!arrastrando && distancia < 6) return;
+
+      if (!arrastrando) {
+        arrastrando = true;
+        const rect = tarjeta.getBoundingClientRect();
+        fantasma = tarjeta.cloneNode(true);
+        fantasma.classList.add("tarjeta--fantasma");
+        fantasma.classList.remove("aparecer");
+        fantasma.removeAttribute("tabindex");
+        fantasma.removeAttribute("aria-label");
+        fantasma.setAttribute("aria-hidden", "true");
+        fantasma.style.width = `${rect.width}px`;
+        document.body.appendChild(fantasma);
+        tarjeta.classList.add("tarjeta--origen");
+      }
+
+      fantasma.style.left = `${evento.clientX - fantasma.offsetWidth / 2}px`;
+      fantasma.style.top = `${evento.clientY - 30}px`;
+      resaltar(columnaBajo(evento.clientX, evento.clientY));
+      evento.preventDefault();
+    });
+
+    tarjeta.addEventListener("pointerup", (evento) => {
+      if (!inicio) return;
+      const destino = arrastrando ? columnaBajo(evento.clientX, evento.clientY) : null;
+      const estado = destino?.dataset.estado;
+      limpiar();
+      inicio = null;
+      if (arrastrando) mover(tarjeta, estado);
+      arrastrando = false;
+    });
+
+    tarjeta.addEventListener("pointercancel", () => {
+      limpiar();
+      inicio = null;
+      arrastrando = false;
+    });
+
+    tarjeta.addEventListener("keydown", (evento) => {
+      if (!["ArrowLeft", "ArrowRight"].includes(evento.key)) return;
+      const actual = columnas.indexOf(tarjeta.closest(".tablero__columna"));
+      const indice = actual + (evento.key === "ArrowRight" ? 1 : -1);
+      if (indice < 0 || indice >= columnas.length) return;
+      evento.preventDefault();
+      mover(tarjeta, columnas[indice].dataset.estado);
+    });
+  });
+}

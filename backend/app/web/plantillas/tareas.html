@@ -4,7 +4,7 @@
     <h1 class="titulo titulo--chico">Lo que falta hacer</h1>
     <p class="bajada">
       Tres columnas, como un tablero: lo que está pendiente, lo que se está haciendo y lo que ya se
-      terminó. Mové una tarea con un clic.
+      terminó. Arrastrá una tarea para moverla.
     </p>
   </div>
   <a class="boton" href="/web/tareas/nueva">Agregar tarea <span aria-hidden="true">＋</span></a>
@@ -30,27 +30,19 @@
 
     <div class="tablero__lista">
       {% for tarea in columna.tareas %}
-      <article class="tarjeta aparecer" style="--retraso: {{ 0.12 + loop.index0 * 0.04 }}s">
+      <article
+        class="tarjeta aparecer"
+        data-nombre="{{ tarea.nombre }}"
+        tabindex="0"
+        aria-label="Tarea {{ tarea.nombre }}. Arrastrá a otra columna o usá las flechas del teclado."
+        style="--retraso: {{ 0.12 + loop.index0 * 0.04 }}s"
+      >
         <h3 class="tarjeta__nombre">{{ tarea.nombre }}</h3>
 
         <div class="tarjeta__meta">
           <span>👤 {{ tarea.responsable or 'Sin responsable' }}</span>
           <span>📅 {{ tarea.fecha_limite or 'Sin fecha' }}</span>
           {% if tarea.vencida %}<span class="tarjeta__vencida">Vencida</span>{% endif %}
-        </div>
-
-        <div class="tarjeta__acciones">
-          {% for opcion in estados %}
-          {% if opcion.value != columna.estado %}
-          <form method="post" action="/web/tareas/estado">
-            <input type="hidden" name="nombre" value="{{ tarea.nombre }}" />
-            <input type="hidden" name="estado" value="{{ opcion.value }}" />
-            <button type="submit" class="boton boton--suave boton--chico">
-              → {{ opcion.label }}
-            </button>
-          </form>
-          {% endif %}
-          {% endfor %}
         </div>
 
         <div class="tarjeta__acciones tarjeta__acciones--secundarias">
@@ -98,6 +90,11 @@
 <p class="nota">
   <span class="punto" aria-hidden="true"></span>
   {% if total_tareas %} {{ total_tareas }} tareas en el tablero. {% else %} Todavía no hay tareas. {% endif %}
-  Cambiar la columna guarda el cambio al instante.
+  Arrastrá una tarjeta a otra columna para cambiar su estado; con el teclado, usá ← y →.
 </p>
+
+<form id="formulario-mover" method="post" action="/web/tareas/estado" hidden>
+  <input type="hidden" name="nombre" value="" />
+  <input type="hidden" name="estado" value="" />
+</form>
 {% endblock %}

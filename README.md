@@ -272,11 +272,11 @@ La web **no toca el repositorio ni el dominio**: sus controladores llaman al mis
 | `POST` | `/web/tareas/responsable` | Asigna o quita responsable |
 | `POST` | `/web/tareas/quitar` | Quita una tarea |
 
-`/web/tareas` es un **tablero de tres columnas**, una por estado (`pendiente`, `en_curso`, `hecha`), parecido a un issue board. Cada tarjeta muestra responsable y fecha, y tiene botones para mandarla a otra columna; el controlador agrupa las tareas con el mismo `EstadoTarea` que usa la API, así no hay estados duplicados ni magia en la plantilla. En pantallas chicas las columnas se apilan.
+`/web/tareas` es un **tablero de tres columnas**, una por estado (`pendiente`, `en_curso`, `hecha`), parecido a un issue board. Las columnas quedan siempre una al lado de la otra; en pantallas chicas el tablero se desplaza horizontalmente. Cada tarjeta muestra responsable y fecha y se **arrastra** a otra columna para cambiar de estado (también se puede usar ← y → con el teclado). No hay botones de movimiento: al soltar se completa un formulario POST invisible y se usa el mismo endpoint `/web/tareas/estado`. El controlador agrupa las tareas con el mismo `EstadoTarea` que usa la API, así no hay estados duplicados ni magia en la plantilla.
 
 Los formularios siguen el patrón POST → redirección (`303`) → GET, así al recargar la página no se repite el alta. Si los datos están mal o el dominio rechaza la operación, se vuelve a mostrar la misma página con el mensaje y código `400`, sin guardar nada.
 
-Hay solo dos scripts chicos: `formularios.js`, que hace que **Enter pase al siguiente campo vacío** en vez de enviar el formulario (cuando ya no queda ninguno, envía como siempre), y `efectos.js`, que muestra u oculta `origen` y `temporada`, anima los contadores, dibuja la fecha de hoy y genera la onda de los botones. Ninguno es necesario para usar la página: si el JS falla, los datos siguen funcionando. No hay `fetch` ni estado en el navegador: el HTML se renderiza en el servidor.
+Hay solo dos scripts chicos: `formularios.js`, que hace que **Enter pase al siguiente campo vacío** en vez de enviar el formulario (cuando ya no queda ninguno, envía como siempre), y `efectos.js`, que muestra u oculta `origen` y `temporada`, anima los contadores, dibuja la fecha de hoy, genera la onda de los botones y permite arrastrar las tarjetas del tablero. Ninguno es necesario para *leer* la página: si el JS falla, los datos siguen funcionando y el alta de tareas y comidas sigue disponible. No hay `fetch` ni estado en el navegador: el HTML se renderiza en el servidor.
 
 ## Cómo correrlo
 

@@ -2,7 +2,9 @@
 
 La web no conoce SQL ni el repositorio: solo usa `ServicioHogar`, igual que la
 API. Las plantillas se arman en el servidor, así el navegador recibe HTML listo;
-el único JavaScript es el que muestra u oculta campos según el tipo de comida.
+el JavaScript es solo decoración y comodidad: muestra u oculta campos según el
+tipo de comida, anima contadores y deja arrastrar las tareas entre columnas
+usando el mismo endpoint POST de siempre.
 """
 
 from __future__ import annotations
@@ -64,10 +66,6 @@ TIPOS_FORMULARIO = [
 MEDIOS_FORMULARIO = [
     {"value": medio.value, "label": etiqueta} for medio, etiqueta in ETIQUETAS_MEDIO.items()
 ]
-ESTADOS_FORMULARIO = [
-    {"value": estado.value, "label": etiqueta} for estado, etiqueta in ETIQUETAS_ESTADO.items()
-]
-
 # Cada columna del tablero. El orden es el de la vida de una tarea: se empieza,
 # se hace y se termina. `detalle` solo ayuda a entender la columna.
 COLUMNAS_TABLERO = [
@@ -344,7 +342,6 @@ def _pagina_tareas(
             "seccion": "tareas",
             "columnas": columnas,
             "total_tareas": len(tareas),
-            "estados": ESTADOS_FORMULARIO,
             "error": error,
         },
         status_code=codigo,
