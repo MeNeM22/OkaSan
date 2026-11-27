@@ -4,13 +4,14 @@ Aplicación de gestión del hogar: inventario de heladeras y tareas del hogar. S
 
 ## Estado actual
 
-Fase 1: **dominio + persistencia en JSON**. No hay API ni interfaz todavía. Las reglas viven en objetos Python y el estado se guarda en un archivo; todo se prueba con pytest.
+Fase 1: **dominio + persistencia en JSON + servicio de aplicación**. No hay API ni interfaz todavía. Las reglas viven en objetos Python, el estado se guarda en un archivo y un servicio coordina carga y guardado; todo se prueba con pytest.
 
 ```
 backend/
   app/
     estado.py               # foto del hogar: heladera, freezer y tareas
     puertos.py              # contrato de guardado, sin saber dónde se guarda
+    servicio_hogar.py       # carga al arrancar y guarda cada cambio
     domain/
       errores.py            # errores compartidos del dominio
       nombres.py            # normalizar_nombre(), regla compartida de búsqueda
@@ -42,6 +43,7 @@ backend/
     test_tarea.py
     test_lista_tareas.py
     test_persistencia.py
+    test_servicio_hogar.py
 ```
 
 El dominio no importa frameworks ni persistencia. La aplicación solo conoce el puerto `RepositorioEstado`; el JSON es un adaptador que se puede cambiar por SQLite sin tocar las reglas. Cuando se agregue una interfaz, los errores de dominio se traducirán afuera (en un adaptador HTTP, por ejemplo).
@@ -178,6 +180,35 @@ otra_vez = repositorio.cargar()
 assert otra_vez.heladera.get_comida_por_nombre("bife de chorizo").get_cantidad() == 3
 ```
 
+## Servicio de aplicación
+
+`ServicioHogar` es el punto de entrada para usar el hogar. Se crea con un repositorio, **carga el estado al arrancar** (o empieza vacío si no hay archivo) y **guarda automáticamente después de cada cambio**. Quien lo usa no tiene que acordarse de llamar a `guardar()`.
+
+```python
+from app.domain.comidas import Carne
+from app.domain.comidas.conservacion import MedioConservacion
+from app.domain.tareas import Persona, Tarea
+from app.infraestructura.repositorio_json import RepositorioJson
+from app.servicio_hogar import ServicioHogar
+
+servicio = ServicioHogar(RepositorioJson("datos.json"))
+servicio.agregar_comida(
+    Carne.crear(nombre="Bife de chorizo", cantidad=3),
+    medio=MedioConservacion.REFRIGERADA,
+)
+servicio.agregar_tarea(
+    Tarea.crear(nombre="Sacar la basura", responsable=Persona.crear(nombre="Ana"))
+)
+
+# Al crear otro servicio se lee lo guardado, como si fuera otra sesión.
+otra_sesion = ServicioHogar(RepositorioJson("datos.json"))
+assert otra_sesion.get_tareas()[0].get_nombre() == "Sacar la basura"
+```
+
+Operaciones que guardan: `agregar_comida`, `quitar_comida`, `mover_comida`, `agregar_tarea`, `quitar_tarea`, `marcar_como_hecha`, `cambiar_estado_tarea`, `asignar_responsable` y `quitar_responsable`. Las de lectura (`get_estado`, `get_comidas`, `get_tareas`) no guardan.
+
+La regla es que **toda modificación pasa por el servicio**. Si alguien toma una comida o tarea devuelta y la muta directamente (`comida.aumentar_cantidad(2)`, por ejemplo), el cambio queda solo en memoria hasta que se llame a una operación del servicio. Si una operación falla, no se guarda nada; si falla el guardado, el error se propaga (`ErrorDeDatosGuardados`).
+
 ## Cómo correrlo
 
 Desde `backend/`:
@@ -190,7 +221,6 @@ uv run ruff check .
 
 ## Después
 
-1. Un servicio de aplicación que cargue al arrancar y guarde después de cada cambio.
-2. Adaptador HTTP para exponer el dominio.
-3. La página web / app, que usaría HTTP (no SQL) para hablar con ese adaptador.
-4. Si hace falta, cambiar el repositorio JSON por SQLite sin tocar el dominio.
+1. Adaptador HTTP para exponer el servicio.
+2. La página web / app, que usaría HTTP (no SQL) para hablar con ese adaptador.
+3. Si hace falta, cambiar el repositorio JSON por SQLite sin tocar el dominio.

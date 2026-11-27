@@ -1,0 +1,104 @@
+"""Servicio de aplicación: punto de entrada para usar y guardar el hogar.
+
+Carga el estado al arrancar y guarda después de cada operación de cambio. La
+regla es que toda modificación pasa por aquí: el dominio sigue siendo mutable,
+pero quien lo usa no tiene que acordarse de llamar a `guardar()`.
+"""
+
+from __future__ import annotations
+
+from app.domain.comidas.comida import Comida
+from app.domain.comidas.conservacion import MedioConservacion
+from app.domain.contenedor_comida import ContenedorComida
+from app.domain.errores import TareaNoEncontradaError
+from app.domain.tareas.persona import Persona
+from app.domain.tareas.tarea import EstadoTarea, Tarea
+from app.estado import Estado
+from app.puertos import RepositorioEstado
+
+
+class ServicioHogar:
+    """Administra el estado del hogar y lo persiste después de cada cambio."""
+
+    def __init__(self, repositorio: RepositorioEstado) -> None:
+        self._repositorio = repositorio
+        self._estado = repositorio.cargar() or Estado()
+
+    def get_estado(self) -> Estado:
+        """Devuelve el estado cargado. No es una copia: refleja los cambios."""
+        return self._estado
+
+    def get_comidas(self, medio: MedioConservacion) -> list[Comida]:
+        """Devuelve la copia de comidas de un contenedor."""
+        return self._contenedor(medio).get_comidas()
+
+    def get_tareas(self) -> list[Tarea]:
+        """Devuelve la copia de la lista de tareas."""
+        return self._estado.tareas.get_tareas()
+
+    def agregar_comida(self, comida: Comida, *, medio: MedioConservacion) -> None:
+        self._contenedor(medio).agregar_comida(comida)
+        self._guardar()
+
+    def quitar_comida(self, nombre: str, *, medio: MedioConservacion) -> Comida:
+        comida = self._contenedor(medio).quitar_comida(nombre)
+        self._guardar()
+        return comida
+
+    def mover_comida(
+        self,
+        nombre: str,
+        *,
+        desde: MedioConservacion,
+        hacia: MedioConservacion,
+    ) -> Comida:
+        comida = self._contenedor(desde).mover_comida(nombre, self._contenedor(hacia))
+        self._guardar()
+        return comida
+
+    def agregar_tarea(self, tarea: Tarea) -> None:
+        self._estado.tareas.agregar_tarea(tarea)
+        self._guardar()
+
+    def quitar_tarea(self, nombre: str) -> Tarea:
+        tarea = self._estado.tareas.quitar_tarea(nombre)
+        self._guardar()
+        return tarea
+
+    def marcar_como_hecha(self, nombre: str) -> Tarea:
+        tarea = self._estado.tareas.marcar_como_hecha(nombre)
+        self._guardar()
+        return tarea
+
+    def cambiar_estado_tarea(self, nombre: str, estado: EstadoTarea | str) -> Tarea:
+        tarea = self._tarea_o_fallar(nombre)
+        tarea.cambiar_estado(estado)
+        self._guardar()
+        return tarea
+
+    def asignar_responsable(self, nombre: str, persona: Persona) -> Tarea:
+        tarea = self._tarea_o_fallar(nombre)
+        tarea.asignar_responsable(persona)
+        self._guardar()
+        return tarea
+
+    def quitar_responsable(self, nombre: str) -> Tarea:
+        tarea = self._tarea_o_fallar(nombre)
+        tarea.quitar_responsable()
+        self._guardar()
+        return tarea
+
+    def _tarea_o_fallar(self, nombre: str) -> Tarea:
+        tarea = self._estado.tareas.get_tarea_por_nombre(nombre)
+        if tarea is None:
+            raise TareaNoEncontradaError(f"No existe la tarea '{nombre}'")
+        return tarea
+
+    def _contenedor(self, medio: MedioConservacion) -> ContenedorComida:
+        medio_validado = MedioConservacion(medio)
+        if medio_validado is MedioConservacion.REFRIGERADA:
+            return self._estado.heladera
+        return self._estado.freezer
+
+    def _guardar(self) -> None:
+        self._repositorio.guardar(self._estado)
