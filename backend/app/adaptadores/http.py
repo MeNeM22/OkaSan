@@ -35,6 +35,7 @@ from app.domain.tareas import EstadoTarea, Persona, Tarea
 from app.infraestructura.errores import ErrorDeDatosGuardados
 from app.infraestructura.mapper import comida_a_datos, estado_a_datos, tarea_a_datos
 from app.servicio_hogar import ServicioHogar
+from app.web.controladores import registrar_web
 
 VARIABLE_RUTA_DATOS = "OKASAN_DATOS"
 RUTA_DATOS_POR_DEFECTO = "datos.json"
@@ -240,4 +241,5 @@ def crear_app(servicio: ServicioHogar) -> FastAPI:
     def quitar_tarea(request: Request, nombre: str) -> dict[str, Any]:
         return tarea_a_datos(_servicio(request).quitar_tarea(nombre))
 
+    registrar_web(app)
     return app

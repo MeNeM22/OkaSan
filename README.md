@@ -4,7 +4,7 @@ Aplicación de gestión del hogar: inventario de heladeras y tareas del hogar. S
 
 ## Estado actual
 
-Fase 1: **dominio + persistencia en JSON + servicio de aplicación + API HTTP**. Todavía no hay página web. Las reglas viven en objetos Python, el estado se guarda en un archivo, un servicio coordina carga y guardado, y un adaptador HTTP expone todo; se prueba con pytest.
+Fase 1: **dominio + persistencia en JSON + servicio de aplicación + API HTTP + web con plantillas**. Las reglas viven en objetos Python, el estado se guarda en un archivo, un servicio coordina carga y guardado, un adaptador HTTP expone todo y una web server-side muestra formularios; se prueba con pytest.
 
 ```
 backend/
@@ -37,6 +37,9 @@ backend/
       errores.py            # errores de guardado, separados del dominio
     adaptadores/
       http.py               # rutas FastAPI y traducción de errores
+    web/
+      controladores.py      # páginas HTML: formularios y renderizado
+      plantillas/           # layout, inicio, comidas y tareas
   tests/
     test_comida.py
     test_subclases.py
@@ -48,6 +51,7 @@ backend/
     test_persistencia.py
     test_servicio_hogar.py
     test_http.py
+    test_web.py
 ```
 
 El dominio no importa frameworks ni persistencia. La aplicación solo conoce el puerto `RepositorioEstado`; el JSON es un adaptador que se puede cambiar por SQLite sin tocar las reglas. Cuando se agregue una interfaz, los errores de dominio se traducirán afuera (en un adaptador HTTP, por ejemplo).
@@ -244,6 +248,31 @@ Ejemplo de comida:
 {"nombre": "Merluza", "cantidad": 1, "medio": "congelada", "tipo": "pescado", "origen": "mar"}
 ```
 
+## Web con plantillas
+
+La página sigue el patrón de vistas de Lima, pero con **Jinja2**, el equivalente de Handlebars en Python: `{{ variable }}`, `{% if %}`, `{% for %}` y `{% extends %}` en vez de `{{#if}}`, `{{#each}}` y `layout.hbs`. No hay npm ni build: FastAPI sirve el HTML ya armado y Bootstrap se carga desde un CDN (necesita conexión).
+
+La web **no toca el repositorio ni el dominio**: sus controladores llaman al mismo `ServicioHogar` que usa la API. Por eso una comida cargada en un formulario aparece en `GET /comidas` y una tarea creada por HTTP aparece en la página. Las rutas de la web están bajo `/web` para no pisar los endpoints JSON; `/` muestra el inicio.
+
+| Método | Ruta | Qué hace |
+| --- | --- | --- |
+| `GET` | `/` y `/web` | Inicio |
+| `GET` | `/web/comidas` | Heladera y freezer con sus comidas |
+| `GET` | `/web/comidas/nueva` | Formulario de alta |
+| `POST` | `/web/comidas/nueva` | Agrega una comida |
+| `POST` | `/web/comidas/mover` | Mueve una comida entre medios |
+| `POST` | `/web/comidas/quitar` | Quita una comida |
+| `GET` | `/web/tareas` | Listado de tareas |
+| `GET` | `/web/tareas/nueva` | Formulario de alta |
+| `POST` | `/web/tareas/nueva` | Agrega una tarea |
+| `POST` | `/web/tareas/estado` | Cambia el estado |
+| `POST` | `/web/tareas/responsable` | Asigna o quita responsable |
+| `POST` | `/web/tareas/quitar` | Quita una tarea |
+
+Los formularios siguen el patrón POST → redirección (`303`) → GET, así al recargar la página no se repite el alta. Si los datos están mal o el dominio rechaza la operación, se vuelve a mostrar la misma página con el mensaje y código `400`, sin guardar nada.
+
+El único JavaScript está en el formulario de comidas y sirve para mostrar u ocultar los campos `origen` y `temporada` según el tipo elegido. No hay `fetch` ni estado en el navegador: el HTML se renderiza en el servidor.
+
 ## Cómo correrlo
 
 Desde `backend/`:
@@ -257,9 +286,9 @@ uv run ruff check .
 uv run uvicorn app.main:app --reload
 ```
 
-La documentación interactiva queda en `http://127.0.0.1:8000/docs`.
+La web queda en `http://127.0.0.1:8000/` (o `/web`) y la documentación interactiva de la API en `http://127.0.0.1:8000/docs`.
 
 ## Después
 
-1. La página web / app, que usaría HTTP (no SQL) para hablar con este adaptador.
-2. Si hace falta, cambiar el repositorio JSON por SQLite sin tocar el dominio.
+1. Si hace falta, cambiar el repositorio JSON por SQLite sin tocar el dominio.
+2. Si se quiere una experiencia sin recargar la página, agregar JS con `fetch` sobre la API existente.

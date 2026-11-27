@@ -1,0 +1,62 @@
+{% extends "layout.html" %} {% block contenido %}
+<div class="row justify-content-center">
+  <div class="col-md-8 col-lg-6">
+    <div class="card shadow-sm">
+      <div class="card-body p-4">
+        <h1 class="h3 mb-4">Agregar comida</h1>
+        <form method="post" action="/web/comidas/nueva" novalidate>
+          <div class="mb-3">
+            <label for="nombre" class="form-label">Nombre</label>
+            <input id="nombre" name="nombre" type="text" value="{{ valores.nombre }}" class="form-control" required />
+          </div>
+          <div class="mb-3">
+            <label for="cantidad" class="form-label">Cantidad</label>
+            <input id="cantidad" name="cantidad" type="number" min="1" value="{{ valores.cantidad }}" class="form-control" required />
+          </div>
+          <div class="mb-3">
+            <label for="tipo" class="form-label">Tipo</label>
+            <select id="tipo" name="tipo" class="form-select">
+              {% for opcion in tipos %}
+              <option value="{{ opcion.value }}" {% if opcion.value == valores.tipo %}selected{% endif %}>{{ opcion.label }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="mb-3" id="campo-origen" {% if valores.tipo != 'pescado' %}hidden{% endif %}>
+            <label for="origen" class="form-label">Origen</label>
+            <input id="origen" name="origen" type="text" value="{{ valores.origen }}" class="form-control" />
+          </div>
+          <div class="mb-3" id="campo-temporada" {% if valores.tipo not in ['fruta', 'verdura'] %}hidden{% endif %}>
+            <label for="temporada" class="form-label">Temporada</label>
+            <input id="temporada" name="temporada" type="text" value="{{ valores.temporada }}" class="form-control" />
+          </div>
+          <div class="mb-3">
+            <label for="medio" class="form-label">Medio</label>
+            <select id="medio" name="medio" class="form-select">
+              {% for opcion in medios %}
+              <option value="{{ opcion.value }}" {% if opcion.value == valores.medio %}selected{% endif %}>{{ opcion.label }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="mb-4">
+            <label for="fecha_vencimiento" class="form-label">Vencimiento (opcional)</label>
+            <input id="fecha_vencimiento" name="fecha_vencimiento" type="date" value="{{ valores.fecha_vencimiento }}" class="form-control" />
+            <div class="form-text">Si se deja vacío, el sistema calcula una fecha estimada.</div>
+          </div>
+          <button type="submit" class="btn btn-primary w-100">Agregar</button>
+        </form>
+        <script>
+          const tipo = document.getElementById("tipo");
+          const mostrarCampos = () => {
+            document.getElementById("campo-origen").hidden = tipo.value !== "pescado";
+            document.getElementById("campo-temporada").hidden =
+              !["fruta", "verdura"].includes(tipo.value);
+          };
+          tipo.addEventListener("change", mostrarCampos);
+          mostrarCampos();
+        </script>
+        <p class="text-center mt-3 mb-0"><a href="/web/comidas">Volver a Comidas</a></p>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

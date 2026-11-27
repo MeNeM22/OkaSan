@@ -1,0 +1,406 @@
+"""Controladores web: renderizan plantillas y llaman al servicio de aplicación.
+
+La web no conoce SQL ni el repositorio: solo usa `ServicioHogar`, igual que la
+API. Las plantillas se arman en el servidor, así el navegador recibe HTML listo;
+el único JavaScript es el que muestra u oculta campos según el tipo de comida.
+"""
+
+from __future__ import annotations
+
+from datetime import date
+from pathlib import Path
+from typing import Annotated, Any
+
+from fastapi import APIRouter, FastAPI, Form, Request
+from fastapi.responses import HTMLResponse, RedirectResponse
+from fastapi.templating import Jinja2Templates
+
+from app.domain.comidas import Carne, Comida, Fruta, Pescado, TipoComida, Verdura
+from app.domain.comidas.conservacion import MedioConservacion
+from app.domain.errores import DominioError
+from app.domain.tareas import EstadoTarea, Persona, Tarea
+from app.infraestructura.mapper import comida_a_datos, tarea_a_datos
+from app.servicio_hogar import ServicioHogar
+
+RUTA_PLANTILLAS = Path(__file__).parent / "plantillas"
+PLANTILLAS = Jinja2Templates(directory=RUTA_PLANTILLAS)
+
+RUTA_INICIO = "/web"
+RUTA_COMIDAS = "/web/comidas"
+RUTA_TAREAS = "/web/tareas"
+CODIGO_FORMULARIO_INCORRECTO = 400
+CODIGO_REDIRIGIR = 303
+CODIGO_OK = 200
+
+ERRORES_FORMULARIO = (DominioError, ValueError)
+
+ETIQUETAS_TIPO: dict[TipoComida, str] = {
+    TipoComida.FRUTA: "Fruta",
+    TipoComida.VERDURA: "Verdura",
+    TipoComida.CARNE: "Carne",
+    TipoComida.PESCADO: "Pescado",
+    TipoComida.PASTA: "Pasta",
+    TipoComida.LACTEO: "Lácteo",
+    TipoComida.OTRO: "Otro",
+}
+ETIQUETAS_MEDIO: dict[MedioConservacion, str] = {
+    MedioConservacion.REFRIGERADA: "Heladera",
+    MedioConservacion.CONGELADA: "Freezer",
+}
+ETIQUETAS_ESTADO: dict[EstadoTarea, str] = {
+    EstadoTarea.PENDIENTE: "Pendiente",
+    EstadoTarea.EN_CURSO: "En curso",
+    EstadoTarea.HECHA: "Hecha",
+}
+
+MEDIOS: list[tuple[MedioConservacion, str]] = [
+    (medio, etiqueta) for medio, etiqueta in ETIQUETAS_MEDIO.items()
+]
+TIPOS_FORMULARIO = [
+    {"value": tipo.value, "label": etiqueta} for tipo, etiqueta in ETIQUETAS_TIPO.items()
+]
+MEDIOS_FORMULARIO = [
+    {"value": medio.value, "label": etiqueta} for medio, etiqueta in ETIQUETAS_MEDIO.items()
+]
+ESTADOS_FORMULARIO = [
+    {"value": estado.value, "label": etiqueta} for estado, etiqueta in ETIQUETAS_ESTADO.items()
+]
+
+FABRICAS_DE_COMIDA = {
+    TipoComida.CARNE: Carne.crear,
+    TipoComida.PESCADO: Pescado.crear,
+    TipoComida.FRUTA: Fruta.crear,
+    TipoComida.VERDURA: Verdura.crear,
+    TipoComida.PASTA: Comida.crear,
+    TipoComida.LACTEO: Comida.crear,
+    TipoComida.OTRO: Comida.crear,
+}
+
+
+def registrar_web(app: FastAPI) -> None:
+    """Agrega las páginas HTML a la misma aplicación que sirve la API."""
+    router = APIRouter(prefix="/web", include_in_schema=False)
+
+    @app.get("/", response_class=HTMLResponse, include_in_schema=True)
+    def inicio_raiz(request: Request) -> HTMLResponse:
+        return _pagina_inicio(request)
+
+    @router.get("", response_class=HTMLResponse)
+    def inicio(request: Request) -> HTMLResponse:
+        return _pagina_inicio(request)
+
+    @router.get("/comidas", response_class=HTMLResponse)
+    def ver_comidas(request: Request) -> HTMLResponse:
+        return _pagina_comidas(request)
+
+    @router.get("/comidas/nueva", response_class=HTMLResponse)
+    def formulario_comida(request: Request) -> HTMLResponse:
+        return _pagina_comida_nueva(request)
+
+    @router.post("/comidas/nueva", response_class=HTMLResponse, response_model=None)
+    def agregar_comida(
+        request: Request,
+        nombre: Annotated[str, Form()],
+        cantidad: Annotated[str, Form()],
+        tipo: Annotated[str, Form()],
+        medio: Annotated[str, Form()],
+        fecha_vencimiento: Annotated[str, Form()] = "",
+        origen: Annotated[str, Form()] = "",
+        temporada: Annotated[str, Form()] = "",
+    ) -> HTMLResponse | RedirectResponse:
+        valores = {
+            "nombre": nombre,
+            "cantidad": cantidad,
+            "tipo": tipo,
+            "medio": medio,
+            "fecha_vencimiento": fecha_vencimiento,
+            "origen": origen,
+            "temporada": temporada,
+        }
+        try:
+            comida, medio_elegido = _comida_del_formulario(valores)
+            _servicio(request).agregar_comida(comida, medio=medio_elegido)
+        except ERRORES_FORMULARIO as error:
+            return _pagina_comida_nueva(
+                request, valores, str(error), CODIGO_FORMULARIO_INCORRECTO
+            )
+        return _redirigir(RUTA_COMIDAS)
+
+    @router.post("/comidas/mover", response_class=HTMLResponse, response_model=None)
+    def mover_comida(
+        request: Request,
+        nombre: Annotated[str, Form()],
+        desde: Annotated[str, Form()],
+        hacia: Annotated[str, Form()],
+    ) -> HTMLResponse | RedirectResponse:
+        try:
+            _servicio(request).mover_comida(
+                nombre,
+                desde=_medio_desde_texto(desde),
+                hacia=_medio_desde_texto(hacia),
+            )
+        except ERRORES_FORMULARIO as error:
+            return _pagina_comidas(request, str(error), CODIGO_FORMULARIO_INCORRECTO)
+        return _redirigir(RUTA_COMIDAS)
+
+    @router.post("/comidas/quitar", response_class=HTMLResponse, response_model=None)
+    def quitar_comida(
+        request: Request,
+        nombre: Annotated[str, Form()],
+        medio: Annotated[str, Form()],
+    ) -> HTMLResponse | RedirectResponse:
+        try:
+            _servicio(request).quitar_comida(nombre, medio=_medio_desde_texto(medio))
+        except ERRORES_FORMULARIO as error:
+            return _pagina_comidas(request, str(error), CODIGO_FORMULARIO_INCORRECTO)
+        return _redirigir(RUTA_COMIDAS)
+
+    @router.get("/tareas", response_class=HTMLResponse)
+    def ver_tareas(request: Request) -> HTMLResponse:
+        return _pagina_tareas(request)
+
+    @router.get("/tareas/nueva", response_class=HTMLResponse)
+    def formulario_tarea(request: Request) -> HTMLResponse:
+        return _pagina_tarea_nueva(request)
+
+    @router.post("/tareas/nueva", response_class=HTMLResponse, response_model=None)
+    def agregar_tarea(
+        request: Request,
+        nombre: Annotated[str, Form()],
+        responsable: Annotated[str, Form()] = "",
+        fecha_limite: Annotated[str, Form()] = "",
+    ) -> HTMLResponse | RedirectResponse:
+        valores = {
+            "nombre": nombre,
+            "responsable": responsable,
+            "fecha_limite": fecha_limite,
+        }
+        try:
+            persona = Persona.crear(nombre=responsable) if responsable.strip() else None
+            tarea = Tarea.crear(
+                nombre=nombre,
+                responsable=persona,
+                fecha_limite=_fecha_desde_texto(fecha_limite),
+            )
+            _servicio(request).agregar_tarea(tarea)
+        except ERRORES_FORMULARIO as error:
+            return _pagina_tarea_nueva(
+                request, valores, str(error), CODIGO_FORMULARIO_INCORRECTO
+            )
+        return _redirigir(RUTA_TAREAS)
+
+    @router.post("/tareas/estado", response_class=HTMLResponse, response_model=None)
+    def cambiar_estado(
+        request: Request,
+        nombre: Annotated[str, Form()],
+        estado: Annotated[str, Form()],
+    ) -> HTMLResponse | RedirectResponse:
+        try:
+            _servicio(request).cambiar_estado_tarea(nombre, _estado_desde_texto(estado))
+        except ERRORES_FORMULARIO as error:
+            return _pagina_tareas(request, str(error), CODIGO_FORMULARIO_INCORRECTO)
+        return _redirigir(RUTA_TAREAS)
+
+    @router.post("/tareas/responsable", response_class=HTMLResponse, response_model=None)
+    def cambiar_responsable(
+        request: Request,
+        nombre: Annotated[str, Form()],
+        responsable: Annotated[str, Form()] = "",
+    ) -> HTMLResponse | RedirectResponse:
+        try:
+            servicio = _servicio(request)
+            if responsable.strip():
+                servicio.asignar_responsable(nombre, Persona.crear(nombre=responsable))
+            else:
+                servicio.quitar_responsable(nombre)
+        except ERRORES_FORMULARIO as error:
+            return _pagina_tareas(request, str(error), CODIGO_FORMULARIO_INCORRECTO)
+        return _redirigir(RUTA_TAREAS)
+
+    @router.post("/tareas/quitar", response_class=HTMLResponse, response_model=None)
+    def quitar_tarea(
+        request: Request,
+        nombre: Annotated[str, Form()],
+    ) -> HTMLResponse | RedirectResponse:
+        try:
+            _servicio(request).quitar_tarea(nombre)
+        except ERRORES_FORMULARIO as error:
+            return _pagina_tareas(request, str(error), CODIGO_FORMULARIO_INCORRECTO)
+        return _redirigir(RUTA_TAREAS)
+
+    app.include_router(router)
+
+
+def _servicio(request: Request) -> ServicioHogar:
+    return request.app.state.servicio
+
+
+def _redirigir(ruta: str) -> RedirectResponse:
+    return RedirectResponse(ruta, status_code=CODIGO_REDIRIGIR)
+
+
+def _pagina_inicio(request: Request) -> HTMLResponse:
+    return PLANTILLAS.TemplateResponse(
+        request, "inicio.html", {"titulo": "Inicio"}, status_code=CODIGO_OK
+    )
+
+
+def _pagina_comidas(
+    request: Request,
+    error: str | None = None,
+    codigo: int = CODIGO_OK,
+) -> HTMLResponse:
+    servicio = _servicio(request)
+    comidas = {
+        medio.value: [_vista_comida(comida, medio) for comida in servicio.get_comidas(medio)]
+        for medio, _etiqueta in MEDIOS
+    }
+    return PLANTILLAS.TemplateResponse(
+        request,
+        "comidas.html",
+        {"titulo": "Comidas", "medios": MEDIOS, "comidas": comidas, "error": error},
+        status_code=codigo,
+    )
+
+
+def _pagina_comida_nueva(
+    request: Request,
+    valores: dict[str, str] | None = None,
+    error: str | None = None,
+    codigo: int = CODIGO_OK,
+) -> HTMLResponse:
+    return PLANTILLAS.TemplateResponse(
+        request,
+        "comida_nueva.html",
+        {
+            "titulo": "Agregar comida",
+            "valores": valores if valores is not None else _valores_comida_vacios(),
+            "tipos": TIPOS_FORMULARIO,
+            "medios": MEDIOS_FORMULARIO,
+            "error": error,
+        },
+        status_code=codigo,
+    )
+
+
+def _pagina_tareas(
+    request: Request,
+    error: str | None = None,
+    codigo: int = CODIGO_OK,
+) -> HTMLResponse:
+    tareas = [_vista_tarea(tarea) for tarea in _servicio(request).get_tareas()]
+    return PLANTILLAS.TemplateResponse(
+        request,
+        "tareas.html",
+        {
+            "titulo": "Tareas",
+            "tareas": tareas,
+            "estados": ESTADOS_FORMULARIO,
+            "error": error,
+        },
+        status_code=codigo,
+    )
+
+
+def _pagina_tarea_nueva(
+    request: Request,
+    valores: dict[str, str] | None = None,
+    error: str | None = None,
+    codigo: int = CODIGO_OK,
+) -> HTMLResponse:
+    return PLANTILLAS.TemplateResponse(
+        request,
+        "tarea_nueva.html",
+        {
+            "titulo": "Agregar tarea",
+            "valores": valores if valores is not None else _valores_tarea_vacios(),
+            "error": error,
+        },
+        status_code=codigo,
+    )
+
+
+def _vista_comida(comida: Comida, medio: MedioConservacion) -> dict[str, Any]:
+    datos = comida_a_datos(comida)
+    destino = (
+        MedioConservacion.CONGELADA
+        if medio is MedioConservacion.REFRIGERADA
+        else MedioConservacion.REFRIGERADA
+    )
+    datos["tipo_texto"] = ETIQUETAS_TIPO[TipoComida(datos["tipo"])]
+    datos["destino"] = ETIQUETAS_MEDIO[destino]
+    datos["medio_opuesto"] = destino.value
+    return datos
+
+
+def _vista_tarea(tarea: Tarea) -> dict[str, Any]:
+    datos = tarea_a_datos(tarea)
+    datos["estado_texto"] = ETIQUETAS_ESTADO[EstadoTarea(datos["estado"])]
+    datos["vencida"] = tarea.esta_vencida()
+    return datos
+
+
+def _valores_comida_vacios() -> dict[str, str]:
+    return {
+        "nombre": "",
+        "cantidad": "1",
+        "tipo": TipoComida.OTRO.value,
+        "medio": MedioConservacion.REFRIGERADA.value,
+        "fecha_vencimiento": "",
+        "origen": "",
+        "temporada": "",
+    }
+
+
+def _valores_tarea_vacios() -> dict[str, str]:
+    return {"nombre": "", "responsable": "", "fecha_limite": ""}
+
+
+def _comida_del_formulario(valores: dict[str, str]) -> tuple[Comida, MedioConservacion]:
+    tipo = _tipo_desde_texto(valores["tipo"])
+    medio = _medio_desde_texto(valores["medio"])
+    try:
+        cantidad = int(valores["cantidad"])
+    except ValueError as error:
+        raise ValueError("La cantidad debe ser un número entero") from error
+
+    datos: dict[str, Any] = {
+        "nombre": valores["nombre"],
+        "cantidad": cantidad,
+        "fecha_vencimiento": _fecha_desde_texto(valores["fecha_vencimiento"]),
+    }
+    if tipo is TipoComida.PESCADO:
+        datos["origen"] = valores["origen"] or None
+    elif tipo in (TipoComida.FRUTA, TipoComida.VERDURA):
+        datos["temporada"] = valores["temporada"] or None
+    return FABRICAS_DE_COMIDA[tipo](**datos), medio
+
+
+def _tipo_desde_texto(texto: str) -> TipoComida:
+    try:
+        return TipoComida(texto)
+    except ValueError as error:
+        raise ValueError(f"Tipo de comida desconocido: {texto}") from error
+
+
+def _medio_desde_texto(texto: str) -> MedioConservacion:
+    try:
+        return MedioConservacion(texto)
+    except ValueError as error:
+        raise ValueError(f"Medio de conservación desconocido: {texto}") from error
+
+
+def _estado_desde_texto(texto: str) -> EstadoTarea:
+    try:
+        return EstadoTarea(texto)
+    except ValueError as error:
+        raise ValueError(f"Estado de tarea desconocido: {texto}") from error
+
+
+def _fecha_desde_texto(texto: str) -> date | None:
+    if not texto.strip():
+        return None
+    try:
+        return date.fromisoformat(texto)
+    except ValueError as error:
+        raise ValueError("La fecha debe tener el formato AAAA-MM-DD") from error
