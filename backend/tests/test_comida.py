@@ -68,6 +68,22 @@ def test_esta_vencida():
     assert sin_vencimiento.esta_vencida(date(2030, 1, 1)) is False
 
 
+def test_aumentar_cantidad_modifica_la_misma_comida():
+    comida = Comida.crear(
+        nombre="Manzanas",
+        fecha_vencimiento=date(2026, 12, 10),
+        cantidad=3,
+        tipo="fruta",
+    )
+
+    comida.aumentar_cantidad(1)
+
+    assert comida.get_cantidad() == 4
+
+    with pytest.raises(CantidadInvalidaError):
+        comida.aumentar_cantidad(0)
+
+
 def test_combinar_con_suma_cantidades_y_conserva_la_fecha_mas_proxima():
     primera = Comida.crear(
         nombre="Manzanas",
@@ -82,11 +98,10 @@ def test_combinar_con_suma_cantidades_y_conserva_la_fecha_mas_proxima():
         tipo="fruta",
     )
 
-    combinada = primera.combinar_con(segunda)
+    primera.combinar_con(segunda)
 
-    assert combinada.get_cantidad() == 4
-    assert combinada.get_fecha_vencimiento() == date(2026, 12, 10)
-    assert primera.get_cantidad() == 3  # la original no se modificó
+    assert primera.get_cantidad() == 4
+    assert primera.get_fecha_vencimiento() == date(2026, 12, 10)
 
 
 def test_combinar_con_toma_la_fecha_mas_proxima_incluso_si_viene_despues():
@@ -103,4 +118,6 @@ def test_combinar_con_toma_la_fecha_mas_proxima_incluso_si_viene_despues():
         tipo="fruta",
     )
 
-    assert nueva.combinar_con(antigua).get_fecha_vencimiento() == date(2026, 12, 10)
+    nueva.combinar_con(antigua)
+
+    assert nueva.get_fecha_vencimiento() == date(2026, 12, 10)

@@ -8,7 +8,7 @@ from datetime import date
 from app.domain.comida import Comida, TipoComida
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(slots=True)
 class Carne(Comida):
     """Un corte de carne. El tipo CARNE queda fijado por la clase."""
 
@@ -16,7 +16,7 @@ class Carne(Comida):
 
     def __post_init__(self) -> None:
         super().__post_init__()
-        object.__setattr__(self, "_tipo", TipoComida.CARNE)
+        self._tipo = TipoComida.CARNE
 
     @classmethod
     def crear(

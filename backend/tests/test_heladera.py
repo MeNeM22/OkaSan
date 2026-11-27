@@ -36,12 +36,14 @@ def test_agregar_y_listar_comidas():
 
 def test_agregar_misma_comida_aumenta_la_cantidad():
     heladera = Heladera()
-    heladera.agregar_comida(hacer_comida(cantidad=3, fecha_vencimiento=date(2026, 12, 10)))
+    primera = hacer_comida(cantidad=3, fecha_vencimiento=date(2026, 12, 10))
+    heladera.agregar_comida(primera)
     heladera.agregar_comida(hacer_comida(cantidad=1, fecha_vencimiento=date(2026, 12, 15)))
 
     comidas = heladera.get_comidas()
 
     assert len(comidas) == 1
+    assert comidas[0] is primera  # sigue siendo el mismo objeto, no uno nuevo
     assert comidas[0].get_cantidad() == 4
     assert comidas[0].get_fecha_vencimiento() == date(2026, 12, 10)
 

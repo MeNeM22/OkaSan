@@ -27,14 +27,15 @@ El dominio no importa frameworks ni persistencia. Cuando se agregue una interfaz
 
 ## Modelo
 
-`Comida` es inmutable y tiene:
+`Comida` es mutable y tiene:
 
 - `get_nombre()`
 - `get_fecha_vencimiento()`
 - `get_cantidad()`
 - `get_tipo()` (`TipoComida`: `FRUTA`, `VERDURA`, `CARNE`, `PESCADO`, `PASTA`, `LACTEO`, `OTRO`)
+- `aumentar_cantidad(cantidad)`: suma unidades **sobre la misma comida**.
 - `esta_vencida(fecha_actual=None)`
-- `combinar_con(otra_comida)`: suma cantidades y conserva la fecha de vencimiento más próxima.
+- `combinar_con(otra_comida)`: usa `aumentar_cantidad()` y conserva la fecha de vencimiento más próxima.
 
 Las clases hijas (`Carne`, `Pescado`, `Fruta`, `Verdura`) fijan su `tipo` automáticamente, por lo que no hace falta pasarlo al crearlas. Agregán sus propios datos y una recomendación orientativa de conservación en heladera:
 

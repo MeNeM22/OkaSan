@@ -23,7 +23,7 @@ class Heladera:
         nombre = _normalizar(comida.get_nombre())
         for indice, existente in enumerate(self._comidas):
             if _normalizar(existente.get_nombre()) == nombre:
-                self._comidas[indice] = existente.combinar_con(comida)
+                existente.combinar_con(comida)
                 return
         self._comidas.append(comida)
 

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 from datetime import date
 from enum import StrEnum
 
@@ -16,8 +16,7 @@ from app.domain.errores import (
 class TipoComida(StrEnum):
     """Categoría de la comida.
 
-    Las clases hijas (Carne, Fruta, etc.) se agregarán cuando tengan datos o
-    comportamientos propios. Mientras tanto, el tipo describe qué es.
+    Las clases hijas (Carne, Fruta, etc.) fijan su tipo automáticamente.
     """
 
     FRUTA = "fruta"
@@ -29,12 +28,11 @@ class TipoComida(StrEnum):
     OTRO = "otro"
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(slots=True)
 class Comida:
     """Un alimento con nombre, vencimiento, cantidad y tipo.
 
-    Es inmutable: sumar stock devuelve una nueva Comida en vez de modificar
-    la original.
+    Es mutable: `aumentar_cantidad()` suma unidades sobre esta misma comida.
     """
 
     _nombre: str
@@ -53,8 +51,8 @@ class Comida:
         except ValueError as exc:
             raise TipoInvalidoError(f"Tipo de comida desconocido: {self._tipo}") from exc
 
-        object.__setattr__(self, "_nombre", nombre)
-        object.__setattr__(self, "_tipo", tipo)
+        self._nombre = nombre
+        self._tipo = tipo
 
     @classmethod
     def crear(
@@ -80,6 +78,12 @@ class Comida:
     def get_tipo(self) -> TipoComida:
         return self._tipo
 
+    def aumentar_cantidad(self, cantidad: int) -> None:
+        """Suma unidades a esta misma comida."""
+        if cantidad <= 0:
+            raise CantidadInvalidaError("La cantidad a agregar debe ser mayor a cero")
+        self._cantidad += cantidad
+
     def esta_vencida(self, fecha_actual: date | None = None) -> bool:
         """Indica si ya pasó la fecha de vencimiento (el día del vencimiento cuenta como válido)."""
         if self._fecha_vencimiento is None:
@@ -87,19 +91,11 @@ class Comida:
         hoy = fecha_actual if fecha_actual is not None else date.today()
         return self._fecha_vencimiento < hoy
 
-    def combinar_con(self, otra: Comida) -> Comida:
-        """Devuelve una comida nueva con las cantidades sumadas.
-
-        Conserva la fecha de vencimiento más próxima para no perder de vista
-        el lote que vence primero.
-        """
-        fecha = self._fecha_vencimiento
+    def combinar_con(self, otra: Comida) -> None:
+        """Suma otra comida a esta y conserva la fecha de vencimiento más próxima."""
+        self.aumentar_cantidad(otra.get_cantidad())
         otra_fecha = otra.get_fecha_vencimiento()
-        if otra_fecha is not None and (fecha is None or otra_fecha < fecha):
-            fecha = otra_fecha
-
-        return replace(
-            self,
-            _cantidad=self._cantidad + otra.get_cantidad(),
-            _fecha_vencimiento=fecha,
-        )
+        if otra_fecha is not None and (
+            self._fecha_vencimiento is None or otra_fecha < self._fecha_vencimiento
+        ):
+            self._fecha_vencimiento = otra_fecha

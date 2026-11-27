@@ -101,12 +101,14 @@ def test_combinar_con_conserva_la_subclase_y_sus_datos():
         corte="bife de chorizo",
     )
 
-    combinada = primera.combinar_con(segunda)
+    misma_comida = primera
+    primera.combinar_con(segunda)
 
-    assert isinstance(combinada, Carne)
-    assert combinada.get_corte() == "bife de chorizo"
-    assert combinada.get_cantidad() == 3
-    assert combinada.get_fecha_vencimiento() == date(2026, 12, 2)
+    assert primera is misma_comida
+    assert isinstance(primera, Carne)
+    assert primera.get_corte() == "bife de chorizo"
+    assert primera.get_cantidad() == 3
+    assert primera.get_fecha_vencimiento() == date(2026, 12, 2)
 
 
 def test_la_heladera_guarda_y_busca_subclases():
