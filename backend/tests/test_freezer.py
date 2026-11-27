@@ -135,6 +135,21 @@ def test_mover_a_un_destino_que_ya_tiene_la_comida_suma_la_cantidad():
     assert bife_congelado.get_cantidad() == 3
 
 
+def test_mover_a_un_destino_que_ya_tiene_la_comida_no_usa_la_fecha_del_medio_anterior():
+    heladera = Heladera()
+    freezer = Freezer()
+    heladera.agregar_comida(Carne.crear(nombre="Bife", cantidad=1))
+    freezer.agregar_comida(Carne.crear(nombre="Bife", cantidad=1))
+    en_freezer = freezer.get_comida_por_nombre("Bife")
+    fecha_congelada = en_freezer.get_fecha_vencimiento()
+
+    heladera.mover_comida("Bife", freezer)
+
+    assert en_freezer.get_cantidad() == 2
+    assert en_freezer.get_fecha_vencimiento() == fecha_congelada
+    assert en_freezer.get_fecha_es_estimada() is True
+
+
 def test_mover_no_pierde_la_comida_si_el_tipo_choca_en_el_destino():
     heladera = Heladera()
     freezer = Freezer()

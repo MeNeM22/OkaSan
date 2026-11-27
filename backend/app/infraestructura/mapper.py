@@ -19,6 +19,7 @@ from app.domain.comidas import (
     Verdura,
 )
 from app.domain.errores import DominioError
+from app.domain.nombres import normalizar_nombre
 from app.domain.tareas import EstadoTarea, Persona, Tarea
 from app.estado import Estado
 from app.infraestructura.errores import ErrorDeDatosGuardados
@@ -156,6 +157,18 @@ def estado_a_datos(estado: Estado) -> dict[str, Any]:
     }
 
 
+def _cargar_comidas(datos: dict[str, Any], nombre: str, destino: Any) -> None:
+    """Restaura comidas en un contenedor, rechazando nombres repetidos."""
+    vistos: set[str] = set()
+    for dato in _leer_lista(datos, nombre):
+        comida = datos_a_comida(dato)
+        clave = normalizar_nombre(comida.get_nombre())
+        if clave in vistos:
+            raise ErrorDeDatosGuardados(f"Comida repetida en {nombre}: '{comida.get_nombre()}'")
+        vistos.add(clave)
+        destino.restaurar_comida(comida)
+
+
 def datos_a_estado(datos: dict[str, Any]) -> Estado:
     """Reconstruye el estado completo respetando las fechas guardadas."""
     if not isinstance(datos, dict):
@@ -169,10 +182,8 @@ def datos_a_estado(datos: dict[str, Any]) -> Estado:
 
     estado = Estado()
     try:
-        for dato in _leer_lista(datos, "heladera"):
-            estado.heladera.restaurar_comida(datos_a_comida(dato))
-        for dato in _leer_lista(datos, "freezer"):
-            estado.freezer.restaurar_comida(datos_a_comida(dato))
+        _cargar_comidas(datos, "heladera", estado.heladera)
+        _cargar_comidas(datos, "freezer", estado.freezer)
         for dato in _leer_lista(datos, "tareas"):
             estado.tareas.agregar_tarea(datos_a_tarea(dato))
     except (DominioError, KeyError, TypeError, ValueError) as exc:

@@ -81,6 +81,13 @@ class ContenedorComida(ABC):
         comida = self._buscar_comida_o_fallar(nombre)
         destino._validar_agregado(comida)
         self._quitar_por_identidad(comida)
+
+        # Si el destino ya tiene esa comida, se van a combinar. La fecha del
+        # medio de origen no debe ganarle a la del medio destino: se recalcula
+        # primero para que la comparación sea entre plazas del mismo medio.
+        if destino.get_comida_por_nombre(comida.get_nombre()) is not None:
+            comida.actualizar_vencimiento_estimado(destino.medio)
+
         destino.agregar_comida(comida)
         return comida
 
