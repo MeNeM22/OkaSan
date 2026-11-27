@@ -8,6 +8,7 @@ from enum import StrEnum
 
 from app.domain.errores import (
     EstadoInvalidoError,
+    FechaLimiteInvalidaError,
     NombreInvalidoError,
     ResponsableInvalidoError,
 )
@@ -20,6 +21,14 @@ class EstadoTarea(StrEnum):
     PENDIENTE = "pendiente"
     EN_CURSO = "en_curso"
     HECHA = "hecha"
+
+
+def validar_estado(estado: EstadoTarea | str) -> EstadoTarea:
+    """Convierte un estado a `EstadoTarea` o falla con un error de dominio."""
+    try:
+        return EstadoTarea(estado)
+    except ValueError as exc:
+        raise EstadoInvalidoError(f"Estado de tarea desconocido: {estado}") from exc
 
 
 @dataclass(slots=True)
@@ -35,10 +44,9 @@ class Tarea:
         nombre = self._nombre.strip()
         if not nombre:
             raise NombreInvalidoError("El nombre de la tarea no puede estar vacío")
-        try:
-            estado = EstadoTarea(self._estado)
-        except ValueError as exc:
-            raise EstadoInvalidoError(f"Estado de tarea desconocido: {self._estado}") from exc
+        estado = validar_estado(self._estado)
+        if self._fecha_limite is not None and not isinstance(self._fecha_limite, date):
+            raise FechaLimiteInvalidaError("La fecha límite debe ser una fecha")
 
         self._validar_responsable(self._responsable)
         self._nombre = nombre
@@ -70,10 +78,18 @@ class Tarea:
 
     def cambiar_estado(self, estado: EstadoTarea | str) -> None:
         """Cambia el estado de esta misma tarea."""
-        try:
-            self._estado = EstadoTarea(estado)
-        except ValueError as exc:
-            raise EstadoInvalidoError(f"Estado de tarea desconocido: {estado}") from exc
+        self._estado = validar_estado(estado)
+
+    def esta_vencida(self, fecha_actual: date | None = None) -> bool:
+        """Indica si pasó la fecha límite y la tarea sigue sin hacerse.
+
+        El día del vencimiento cuenta como válido. Una tarea `HECHA` nunca se
+        considera vencida, aunque se haya terminado después de la fecha.
+        """
+        if self._fecha_limite is None or self._estado is EstadoTarea.HECHA:
+            return False
+        hoy = fecha_actual if fecha_actual is not None else date.today()
+        return self._fecha_limite < hoy
 
     def asignar_responsable(self, persona: Persona) -> None:
         """Asigna una persona como responsable de la tarea."""

@@ -33,6 +33,10 @@ class EstadoInvalidoError(DominioError):
     """El estado de una tarea no es reconocido."""
 
 
+class FechaLimiteInvalidaError(DominioError):
+    """La fecha límite de una tarea no es una fecha."""
+
+
 class ResponsableInvalidoError(DominioError):
     """El responsable de una tarea debe ser una Persona."""
 

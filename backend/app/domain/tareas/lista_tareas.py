@@ -3,11 +3,14 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from datetime import date, timedelta
 
 from app.domain.errores import TareaNoEncontradaError, TareaYaExisteError
 from app.domain.nombres import normalizar_nombre
 from app.domain.tareas.persona import Persona
-from app.domain.tareas.tarea import EstadoTarea, Tarea
+from app.domain.tareas.tarea import EstadoTarea, Tarea, validar_estado
+
+DIAS_PARA_PROXIMAS = 7  # ventana de "próximas": hoy y los 7 días siguientes
 
 
 @dataclass(slots=True)
@@ -37,6 +40,31 @@ class ListaDeTareas:
     def tareas_pendientes(self) -> list[Tarea]:
         """Devuelve las tareas en estado PENDIENTE (no incluye EN_CURSO)."""
         return [tarea for tarea in self._tareas if tarea.get_estado() is EstadoTarea.PENDIENTE]
+
+    def get_tareas_por_estado(self, estado: EstadoTarea | str) -> list[Tarea]:
+        """Devuelve las tareas en ese estado; acepta el enum o su texto."""
+        estado_validado = validar_estado(estado)
+        return [tarea for tarea in self._tareas if tarea.get_estado() is estado_validado]
+
+    def tareas_vencidas(self, fecha_actual: date | None = None) -> list[Tarea]:
+        """Devuelve las tareas sin hacer cuya fecha límite ya pasó."""
+        return [tarea for tarea in self._tareas if tarea.esta_vencida(fecha_actual)]
+
+    def tareas_proximas(self, fecha_actual: date | None = None) -> list[Tarea]:
+        """Devuelve las tareas sin hacer con vencimiento en los próximos días.
+
+        La ventana es `DIAS_PARA_PROXIMAS`: incluye hoy y esa cantidad de días
+        hacia adelante. Las tareas vencidas quedan fuera.
+        """
+        hoy = fecha_actual if fecha_actual is not None else date.today()
+        limite = hoy + timedelta(days=DIAS_PARA_PROXIMAS)
+        return [
+            tarea
+            for tarea in self._tareas
+            if tarea.get_fecha_limite() is not None
+            and hoy <= tarea.get_fecha_limite() <= limite
+            and tarea.get_estado() is not EstadoTarea.HECHA
+        ]
 
     def get_tareas_por_responsable(self, persona: Persona) -> list[Tarea]:
         """Devuelve las tareas asignadas a una persona, comparando por nombre.

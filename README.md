@@ -103,16 +103,22 @@ assert bife.get_fecha_es_estimada() is True
 - `get_nombre()`, `get_estado()`, `get_responsable()`, `get_fecha_limite()`
 - `cambiar_estado(estado)`: `EstadoTarea` es `PENDIENTE`, `EN_CURSO` o `HECHA` (por defecto `PENDIENTE`).
 - `asignar_responsable(persona)` y `quitar_responsable()`. El responsable debe ser una `Persona`; si se pasa otro tipo se lanza `ResponsableInvalidoError`.
+- `esta_vencida(fecha_actual=None)`: compara la `fecha_limite`; el día del vencimiento cuenta como válido. Una tarea `HECHA` nunca se considera vencida, aunque se haya terminado tarde. Sin fecha límite devuelve `False`.
+
+La `fecha_limite` debe ser un `date` (o `None`); si se pasa otro tipo se lanza `FechaLimiteInvalidaError`.
 
 `ListaDeTareas` ofrece:
 
 - `agregar_tarea(tarea)`: dos tareas con el mismo nombre no se permiten (`TareaYaExisteError`).
 - `get_tareas()`, `get_tarea_por_nombre(nombre)`, `tareas_pendientes()`.
+- `get_tareas_por_estado(estado)`: acepta un `EstadoTarea` o su texto; un estado desconocido falla con `EstadoInvalidoError`.
+- `tareas_vencidas(fecha_actual=None)`: sin hacer y con la fecha límite ya pasada.
+- `tareas_proximas(fecha_actual=None)`: sin hacer y con vencimiento entre hoy y hoy + `DIAS_PARA_PROXIMAS` (7 días, constante en `lista_tareas.py`). Las vencidas quedan fuera.
 - `get_tareas_por_responsable(persona)`: compara por nombre, porque `Persona` todavía no tiene identificador.
 - `marcar_como_hecha(nombre)`: cambia el estado de la misma tarea.
 - `quitar_tarea(nombre)`.
 
-`tareas_pendientes()` devuelve **solo** las que están en estado `PENDIENTE` (no incluye `EN_CURSO`). La búsqueda por nombre ignora mayúsculas y espacios, igual que en los contenedores de comida.
+Todos los filtros devuelven listas nuevas y aceptan una fecha explícita en los métodos de vencimiento, para poder probarlos sin depender del día de hoy. `tareas_pendientes()` devuelve **solo** las que están en estado `PENDIENTE` (no incluye `EN_CURSO`). La búsqueda por nombre ignora mayúsculas y espacios, igual que en los contenedores de comida.
 
 Ejemplo:
 
@@ -132,8 +138,11 @@ lista.agregar_tarea(
 )
 
 assert lista.get_tareas_por_responsable(ana)[0].get_responsable().get_nombre() == "Ana"
+assert lista.tareas_proximas(date(2026, 11, 27)) == lista.get_tareas()
+
 lista.marcar_como_hecha("sacar la basura")
 assert lista.tareas_pendientes() == []
+assert lista.tareas_vencidas(date(2026, 11, 27)) == []
 ```
 
 ## Cómo correrlo

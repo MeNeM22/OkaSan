@@ -6,6 +6,7 @@ import pytest
 
 from app.domain.errores import (
     EstadoInvalidoError,
+    FechaLimiteInvalidaError,
     NombreInvalidoError,
     ResponsableInvalidoError,
 )
@@ -83,3 +84,31 @@ def test_responsable_debe_ser_persona():
 def test_crear_tarea_valida_el_nombre():
     with pytest.raises(NombreInvalidoError):
         Tarea.crear(nombre="   ")
+
+
+def test_la_fecha_limite_debe_ser_una_fecha():
+    with pytest.raises(FechaLimiteInvalidaError):
+        Tarea.crear(nombre="Barrer", fecha_limite="2026-12-01")
+
+
+def test_esta_vencida_compara_con_la_fecha_que_se_le_pasa():
+    hoy = date(2026, 11, 27)
+    vencida = Tarea.crear(nombre="Vencida", fecha_limite=date(2026, 11, 26))
+    hoy_mismo = Tarea.crear(nombre="Hoy", fecha_limite=hoy)
+    futura = Tarea.crear(nombre="Futura", fecha_limite=date(2026, 11, 28))
+    sin_fecha = Tarea.crear(nombre="Sin fecha")
+
+    assert vencida.esta_vencida(hoy) is True
+    assert hoy_mismo.esta_vencida(hoy) is False
+    assert futura.esta_vencida(hoy) is False
+    assert sin_fecha.esta_vencida(hoy) is False
+
+
+def test_una_tarea_hecha_nunca_esta_vencida():
+    tarea = Tarea.crear(
+        nombre="Barrer",
+        estado=EstadoTarea.HECHA,
+        fecha_limite=date(2026, 11, 20),
+    )
+
+    assert tarea.esta_vencida(date(2026, 11, 27)) is False

@@ -1,11 +1,15 @@
 """Tests de ListaDeTareas: alta, búsqueda, estados y responsables."""
 
-from datetime import date
+from datetime import date, timedelta
 
 import pytest
 
-from app.domain.errores import TareaNoEncontradaError, TareaYaExisteError
-from app.domain.tareas.lista_tareas import ListaDeTareas
+from app.domain.errores import (
+    EstadoInvalidoError,
+    TareaNoEncontradaError,
+    TareaYaExisteError,
+)
+from app.domain.tareas.lista_tareas import DIAS_PARA_PROXIMAS, ListaDeTareas
 from app.domain.tareas.persona import Persona
 from app.domain.tareas.tarea import EstadoTarea, Tarea
 
@@ -81,6 +85,60 @@ def test_quitar_tarea_devuelve_lo_quitado_y_luego_no_esta():
 
     with pytest.raises(TareaNoEncontradaError):
         lista.quitar_tarea("Barrer")
+
+
+def test_filtrar_por_estado_acepta_enum_y_texto_y_valida():
+    lista = ListaDeTareas()
+    pendiente = Tarea.crear(nombre="Barrer")
+    lista.agregar_tarea(pendiente)
+    lista.agregar_tarea(Tarea.crear(nombre="Lavar", estado="en_curso"))
+
+    assert lista.get_tareas_por_estado(EstadoTarea.PENDIENTE) == [pendiente]
+    assert lista.get_tareas_por_estado("en_curso")[0].get_nombre() == "Lavar"
+
+    with pytest.raises(EstadoInvalidoError):
+        lista.get_tareas_por_estado("borrado")
+
+
+def test_tareas_vencidas_excluye_las_hechas_y_las_sin_fecha():
+    hoy = date(2026, 11, 27)
+    lista = ListaDeTareas()
+    ayer = Tarea.crear(nombre="Ayer", fecha_limite=date(2026, 11, 26))
+    hecha = Tarea.crear(
+        nombre="Hecha tarde",
+        estado=EstadoTarea.HECHA,
+        fecha_limite=date(2026, 11, 1),
+    )
+    lista.agregar_tarea(ayer)
+    lista.agregar_tarea(hecha)
+    lista.agregar_tarea(Tarea.crear(nombre="Hoy", fecha_limite=hoy))
+    lista.agregar_tarea(Tarea.crear(nombre="Sin fecha"))
+
+    assert lista.tareas_vencidas(hoy) == [ayer]
+
+
+def test_tareas_proximas_incluye_hoy_y_la_ventana_configurada():
+    hoy = date(2026, 11, 27)
+    lista = ListaDeTareas()
+    en_hoy = Tarea.crear(nombre="Hoy", fecha_limite=hoy)
+    en_el_limite = Tarea.crear(
+        nombre="En el limite",
+        fecha_limite=hoy + timedelta(days=DIAS_PARA_PROXIMAS),
+    )
+    vencida = Tarea.crear(nombre="Vencida", fecha_limite=date(2026, 11, 26))
+    hecha = Tarea.crear(
+        nombre="Hecha",
+        estado=EstadoTarea.HECHA,
+        fecha_limite=date(2026, 11, 28),
+    )
+    fuera = Tarea.crear(
+        nombre="Lejana",
+        fecha_limite=hoy + timedelta(days=DIAS_PARA_PROXIMAS + 1),
+    )
+    for tarea in (en_hoy, en_el_limite, vencida, hecha, fuera):
+        lista.agregar_tarea(tarea)
+
+    assert lista.tareas_proximas(hoy) == [en_hoy, en_el_limite]
 
 
 def test_get_tareas_no_expone_la_lista_interna():
