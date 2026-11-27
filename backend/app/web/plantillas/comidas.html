@@ -1,64 +1,23 @@
 {% extends "layout.html" %} {% block contenido %}
+{% if medio_activo %}
 <div class="cabecera aparecer">
   <div>
     <h1 class="titulo titulo--chico">
-      {% if medio_activo == 'refrigerada' %}La heladera{% elif medio_activo == 'congelada' %}El freezer{% else %}Lo que hay para comer{% endif %}
+      {% if medio_activo == 'refrigerada' %}La heladera{% else %}El freezer{% endif %}
     </h1>
     <p class="bajada">
       {% if medio_activo == 'refrigerada' %}
       Todo lo que está fresco y listo para usar.
-      {% elif medio_activo == 'congelada' %}
-      Todo lo que está guardado para más adelante.
       {% else %}
-      Heladera y freezer de un vistazo. Abrí una puerta o mirá la lista completa.
+      Todo lo que está guardado para más adelante.
       {% endif %}
     </p>
   </div>
   <a class="boton" href="/web/comidas/nueva">Agregar comida <span aria-hidden="true">＋</span></a>
 </div>
 
-<section
-  class="escena3d aparecer"
-  data-heladera-3d
-  data-url-heladera="/web/comidas?medio=refrigerada"
-  data-url-freezer="/web/comidas?medio=congelada"
-  style="--retraso: 0.08s"
-  aria-label="Heladera interactiva"
->
-  <div class="escena3d__texto">
-    <span class="pill">
-      <span class="punto" aria-hidden="true"></span>
-      Heladera interactiva
-    </span>
-    <h2 class="escena3d__titulo">Abrí una puerta y mirá qué hay.</h2>
-    <p class="bajada">
-      La puerta de abajo es la heladera; la de arriba, el freezer. Pasá el mouse o tocá la puerta
-      que quieras abrir.
-    </p>
-    <div class="escena3d__enlaces">
-      <a class="boton" href="/web/comidas?medio=refrigerada">Ver heladera</a>
-      <a class="boton boton--suave" href="/web/comidas?medio=congelada">Ver freezer</a>
-    </div>
-  </div>
-
-  <div class="escena3d__lienzo-caja">
-    <canvas class="escena3d__lienzo" aria-hidden="true"></canvas>
-    <span class="escena3d__pista" aria-hidden="true">Tocá o hacé clic en una puerta</span>
-  </div>
-
-  <p class="escena3d__aviso" hidden>
-    Tu navegador no puede mostrar la heladera 3D. Usá los botones “Ver heladera” o “Ver freezer”.
-  </p>
-</section>
-
-<nav class="filtros aparecer" aria-label="Filtrar comidas" style="--retraso: 0.14s">
-  <a
-    class="filtro {% if not medio_activo %}activo{% endif %}"
-    href="/web/comidas"
-    {% if not medio_activo %}aria-current="page"{% endif %}
-  >
-    Todo
-  </a>
+<nav class="filtros aparecer" aria-label="Cambiar de medio" style="--retraso: 0.06s">
+  <a class="filtro" href="/web/comidas">← Vista 3D</a>
   <a
     class="filtro {% if medio_activo == 'refrigerada' %}activo{% endif %}"
     href="/web/comidas?medio=refrigerada"
@@ -79,7 +38,7 @@
 <section
   id="{% if medio.value == 'refrigerada' %}heladera{% else %}freezer{% endif %}"
   class="panel aparecer {% if medio.value == 'refrigerada' %}panel--heladera{% else %}panel--freezer{% endif %}"
-  style="--retraso: {{ 0.2 + loop.index0 * 0.08 }}s"
+  style="--retraso: {{ 0.12 + loop.index0 * 0.08 }}s"
 >
   <div class="panel__cabecera">
     <span class="panel__icono" aria-hidden="true">{% if medio.value == 'refrigerada' %}🥬{% else %}❄️{% endif %}</span>
@@ -106,7 +65,7 @@
         </thead>
         <tbody>
           {% for comida in comidas[medio] %}
-          <tr class="aparecer" style="--retraso: {{ 0.24 + loop.index0 * 0.04 }}s">
+          <tr class="aparecer" style="--retraso: {{ 0.16 + loop.index0 * 0.04 }}s">
             <td>{{ comida.nombre }}</td>
             <td>{{ comida.tipo_texto }}</td>
             <td>{{ comida.cantidad }}</td>
@@ -154,8 +113,51 @@
     {% endif %}
   </div>
 </section>
-{% endfor %} {% endblock %}
+{% endfor %}
+{% else %}
+<h1 class="solo-lectores">Comidas</h1>
+
+<section
+  class="portada-heladera aparecer"
+  data-heladera-3d
+  data-url-heladera="/web/comidas?medio=refrigerada"
+  data-url-freezer="/web/comidas?medio=congelada"
+  aria-label="Elegí heladera o freezer"
+>
+  <a class="boton boton--suave boton--chico portada-heladera__agregar" href="/web/comidas/nueva">
+    Agregar comida
+  </a>
+
+  <nav class="portada-heladera__accesos" aria-label="Elegir heladera o freezer">
+    <a class="filtro" href="/web/comidas?medio=refrigerada">Heladera</a>
+    <a class="filtro" href="/web/comidas?medio=congelada">Freezer</a>
+  </nav>
+
+  <div class="portada-heladera__escena">
+    <canvas class="escena3d__lienzo" aria-hidden="true"></canvas>
+    <p class="portada-heladera__pista">Hacé clic en la heladera o en el freezer</p>
+    <p class="escena3d__aviso" hidden>
+      Tu navegador no puede mostrar la heladera 3D.
+      <a href="/web/comidas?medio=refrigerada">Ver heladera</a> o
+      <a href="/web/comidas?medio=congelada">Ver freezer</a>.
+    </p>
+    <noscript>
+      <style>
+        .portada-heladera__pista { display: none; }
+      </style>
+      <p class="portada-heladera__sin-js">
+        <a href="/web/comidas?medio=refrigerada">Ver heladera</a>
+        <span aria-hidden="true">·</span>
+        <a href="/web/comidas?medio=congelada">Ver freezer</a>
+      </p>
+    </noscript>
+  </div>
+</section>
+{% endif %}
+{% endblock %}
 
 {% block scripts %}
+{% if not medio_activo %}
 <script type="module" src="/web/estatico/heladera3d.js"></script>
+{% endif %}
 {% endblock %}

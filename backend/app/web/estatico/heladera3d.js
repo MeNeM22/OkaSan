@@ -1,12 +1,14 @@
-// Heladera 3D de OkaSan. La escena es decorativa: los enlaces "Ver heladera"
-// y "Ver freezer" funcionan aunque WebGL o Three.js no estén disponibles.
-// Al hacer clic en una puerta se navega a la misma página filtrada por medio.
+// Heladera 3D de OkaSan. La portada solo muestra la escena: al hacer clic en
+// una puerta se desvanece y navega a la lista filtrada por ese medio.
+// Los enlaces de respaldo cubren los casos sin WebGL o sin JavaScript.
 
 import * as THREE from "/web/estatico/vendor/three.module.js";
 
 const contenedor = document.querySelector("[data-heladera-3d]");
 const lienzo = contenedor?.querySelector(".escena3d__lienzo");
 const aviso = contenedor?.querySelector(".escena3d__aviso");
+
+const ESPERA_TRANSICION_MS = 260;
 
 const MEDIDAS = {
   ancho: 2.4,
@@ -72,11 +74,11 @@ function iniciarHeladera() {
   luzPrincipal.castShadow = true;
   luzPrincipal.shadow.mapSize.set(1024, 1024);
   luzPrincipal.shadow.camera.near = 1;
-  luzPrincipal.shadow.camera.far = 20;
-  luzPrincipal.shadow.camera.left = -6;
-  luzPrincipal.shadow.camera.right = 6;
-  luzPrincipal.shadow.camera.top = 7;
-  luzPrincipal.shadow.camera.bottom = -1;
+  luzPrincipal.shadow.camera.far = 30;
+  luzPrincipal.shadow.camera.left = -9;
+  luzPrincipal.shadow.camera.right = 9;
+  luzPrincipal.shadow.camera.top = 10;
+  luzPrincipal.shadow.camera.bottom = -4;
   escena.add(luzPrincipal);
 
   const luzRelleno = new THREE.DirectionalLight(0xd7e4f2, 1.1);
@@ -87,13 +89,18 @@ function iniciarHeladera() {
   luzCalida.position.set(0, 2.2, 4);
   escena.add(luzCalida);
 
-  const piso = new THREE.Mesh(
-    new THREE.PlaneGeometry(16, 16),
-    new THREE.ShadowMaterial({ color: 0x3a2f26, opacity: 0.16 }),
+  // Sombra de contacto suave: más estable que proyectar sobre un plano.
+  const sombraContacto = new THREE.Mesh(
+    new THREE.PlaneGeometry(5.2, 3.6),
+    new THREE.MeshBasicMaterial({
+      map: crearTexturaSombra(),
+      transparent: true,
+      depthWrite: false,
+    }),
   );
-  piso.rotation.x = -Math.PI / 2;
-  piso.receiveShadow = true;
-  escena.add(piso);
+  sombraContacto.rotation.x = -Math.PI / 2;
+  sombraContacto.position.y = 0.005;
+  escena.add(sombraContacto);
 
   const materialCuerpo = new THREE.MeshStandardMaterial({
     color: COLORES.cuerpo,
@@ -172,6 +179,7 @@ function iniciarHeladera() {
   const raycaster = new THREE.Raycaster();
   const puntero = new THREE.Vector2();
   let zonaActiva = null;
+  let navegando = false;
   let punteroX = 0;
   let punteroY = 0;
 
@@ -202,14 +210,43 @@ function iniciarHeladera() {
     // estaba la puerta y no donde está ahora. Si ya hay una zona activa,
     // manda esa; si no, calcula la zona en el punto del clic (táctil).
     const zona = zonaActiva || zonaEnEvento(evento);
-    if (zona) window.location.href = zona.destino;
+    if (!zona || navegando) return;
+    navegando = true;
+    irA(zona.destino);
   });
+
+  function irA(destino) {
+    if (movimientoReducido) {
+      window.location.href = destino;
+      return;
+    }
+    contenedor.classList.add("portada-heladera--saliendo");
+    window.setTimeout(() => {
+      window.location.href = destino;
+    }, ESPERA_TRANSICION_MS);
+  }
 
   lienzo.addEventListener("webglcontextlost", (evento) => {
     evento.preventDefault();
     renderer.setAnimationLoop(null);
     mostrarAvisoSinWebgl();
   });
+
+  function crearTexturaSombra() {
+    const canvas = document.createElement("canvas");
+    canvas.width = 256;
+    canvas.height = 256;
+    const contexto = canvas.getContext("2d");
+    const degradado = contexto.createRadialGradient(128, 128, 8, 128, 128, 124);
+    degradado.addColorStop(0, "rgba(58, 47, 38, 0.3)");
+    degradado.addColorStop(0.5, "rgba(58, 47, 38, 0.14)");
+    degradado.addColorStop(1, "rgba(58, 47, 38, 0)");
+    contexto.fillStyle = degradado;
+    contexto.fillRect(0, 0, canvas.width, canvas.height);
+    const textura = new THREE.CanvasTexture(canvas);
+    textura.colorSpace = THREE.SRGBColorSpace;
+    return textura;
+  }
 
   function agregarCuerpo() {
     const { ancho, alto, profundidad, grosor } = MEDIDAS;
@@ -408,7 +445,7 @@ function iniciarHeladera() {
     etiqueta.position.set(
       anchoPuerta / 2,
       -alto / 2 + 0.22,
-      MEDIDAS.profundidadPuerta / 2 + 0.002,
+      MEDIDAS.profundidadPuerta / 2 + 0.05,
     );
     grupo.add(etiqueta);
 
@@ -505,7 +542,7 @@ function iniciarHeladera() {
     camara.updateProjectionMatrix();
 
     const escala = ancho < 640 ? 1.38 : 1;
-    posicionBaseCamara.set(4.6 * escala, 3.3, 9.2 * escala);
+    posicionBaseCamara.set(4.3 * escala, 3.2, 8.6 * escala);
     camara.position.copy(posicionBaseCamara);
     camara.lookAt(0, MEDIDAS.centroHeladera, 0);
   }

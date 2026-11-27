@@ -256,14 +256,14 @@ La página sigue el patrón de vistas de Lima, pero con **Jinja2**, el equivalen
 
 El diseño es propio, bajo el nombre **"casa cálida"**: fondo de lino con luces muy tenues, tarjetas claras, tipografía serif en los títulos y una paleta sobria (terracota para acciones, verde para la heladera y las tareas terminadas, azul apagado para el freezer, mostaza para "en curso"). Los efectos son deliberadamente tranquilos: apariciones escalonadas, botones con brillo y onda al apretarlos, badges con pulso y contadores que suben desde cero. Todo está en `app/web/estatico/estilos.css`; las plantillas solo eligen clases. Las fuentes se piden a Google Fonts y, si no hay conexión, caen a fuentes del sistema. Se respeta `prefers-reduced-motion`: quien lo pide ve todo sin animaciones.
 
-La página de comidas tiene una **heladera 3D interactiva** hecha con Three.js: la puerta grande es la heladera y la de arriba el freezer. Al pasar el mouse la puerta se entreabre y muestra los estantes; al hacer clic (o tocar, en el celular) se navega a `/web/comidas?medio=refrigerada` o `?medio=congelada`, que filtra el listado. Las pestañas **Todo / Heladera / Freezer** permiten volver. Three.js se sirve localmente desde `app/web/estatico/vendor/three.module.js` (licencia MIT incluida), así que la escena no depende de un CDN. Si WebGL no está disponible, quedan los botones "Ver heladera" y "Ver freezer".
+La página de comidas abre con una **portada 3D** hecha con Three.js: solo la heladera, un botón discreto para agregar comida y una pista translúcida que invita a tocar una puerta. La puerta grande es la heladera y la de arriba el freezer. Al pasar el mouse la puerta se entreabre y muestra los estantes; al hacer clic (o tocar, en el celular) la escena se desvanece y navega a `/web/comidas?medio=refrigerada` o `?medio=congelada`. La vista filtrada muestra únicamente esa lista, con las pestañas **← Vista 3D / Heladera / Freezer** para volver o cambiar. Three.js se sirve localmente desde `app/web/estatico/vendor/three.module.js` (licencia MIT incluida), así que la escena no depende de un CDN. Si WebGL no está disponible, la portada muestra enlaces de respaldo a cada medio.
 
 La web **no toca el repositorio ni el dominio**: sus controladores llaman al mismo `ServicioHogar` que usa la API. Por eso una comida cargada en un formulario aparece en `GET /comidas` y una tarea creada por HTTP aparece en la página. Las rutas de la web están bajo `/web` para no pisar los endpoints JSON; `/` muestra el inicio.
 
 | Método | Ruta | Qué hace |
 | --- | --- | --- |
 | `GET` | `/` y `/web` | Inicio |
-| `GET` | `/web/comidas` | Heladera y freezer con sus comidas; `?medio=refrigerada` o `?medio=congelada` filtra uno solo |
+| `GET` | `/web/comidas` | Portada 3D para elegir heladera o freezer; `?medio=refrigerada` o `?medio=congelada` muestra la lista de ese medio |
 | `GET` | `/web/comidas/nueva` | Formulario de alta |
 | `POST` | `/web/comidas/nueva` | Agrega una comida |
 | `POST` | `/web/comidas/mover` | Mueve una comida entre medios |

@@ -632,40 +632,76 @@ select:focus-visible {
 .metrica--pendientes { --acento: var(--primario); }
 .metrica--vencidas { --acento: var(--coral); }
 
-/* Heladera 3D: el texto explica y el canvas invita a tocar las puertas. */
-.escena3d {
-  display: grid;
-  grid-template-columns: minmax(250px, 0.8fr) minmax(320px, 1.2fr);
-  align-items: center;
-  gap: 1.5rem;
-  margin-bottom: 1.1rem;
-  padding: 1.4rem;
+/* Portada de comidas: solo la heladera 3D y una pista que no tapa la escena. */
+.solo-lectores {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.portada-heladera {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 620px;
+  padding: 1rem 1.2rem 1.2rem;
   border: 1px solid var(--borde);
-  border-radius: var(--radio);
-  background: linear-gradient(145deg, #fffdf9, #f1e8da);
+  border-radius: calc(var(--radio) + 6px);
+  background:
+    radial-gradient(circle at 50% 45%, rgba(255, 255, 255, 0.9), transparent 55%),
+    linear-gradient(150deg, #fffdf9, #f1e8da);
   box-shadow: var(--sombra);
   overflow: hidden;
+  transition: opacity 0.25s ease, transform 0.25s ease;
 }
 
-.escena3d__titulo {
-  margin: 0.9rem 0 0;
-  font-family: "Fraunces", Georgia, serif;
-  font-size: clamp(1.5rem, 2.8vw, 2rem);
-  line-height: 1.15;
-  letter-spacing: -0.025em;
+.portada-heladera--saliendo {
+  opacity: 0;
+  transform: scale(0.985);
+  pointer-events: none;
 }
 
-.escena3d__enlaces {
+.portada-heladera__agregar {
+  position: absolute;
+  z-index: 2;
+  top: 1rem;
+  right: 1.2rem;
+}
+
+/* Accesos para teclado y lectores: invisibles hasta que reciben foco. */
+.portada-heladera__accesos {
+  position: absolute;
+  z-index: 2;
+  left: 1.2rem;
+  bottom: 0.9rem;
   display: flex;
-  gap: 0.6rem;
-  flex-wrap: wrap;
-  margin-top: 1.2rem;
+  gap: 0.35rem;
+  padding: 0.3rem;
+  border: 1px solid var(--borde);
+  border-radius: 999px;
+  background: rgba(255, 253, 249, 0.9);
+  opacity: 0;
+  transform: translateY(4px);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+  pointer-events: none;
 }
 
-.escena3d__lienzo-caja {
+.portada-heladera__accesos:focus-within {
+  opacity: 1;
+  transform: none;
+  pointer-events: auto;
+}
+
+.portada-heladera__escena {
   position: relative;
-  height: 430px;
-  min-width: 0;
+  flex: 1;
+  min-height: 540px;
 }
 
 .escena3d__lienzo {
@@ -676,39 +712,79 @@ select:focus-visible {
   touch-action: pan-y;
 }
 
-.escena3d__pista {
+.portada-heladera__pista {
   position: absolute;
   left: 50%;
-  bottom: 0.15rem;
-  padding: 0.3rem 0.7rem;
-  border: 1px solid var(--borde);
+  bottom: 0.9rem;
+  margin: 0;
+  padding: 0.45rem 0.95rem;
+  border: 1px solid rgba(226, 216, 200, 0.65);
   border-radius: 999px;
-  background: rgba(255, 253, 249, 0.88);
+  background: rgba(255, 253, 249, 0.5);
   color: var(--texto-suave);
-  font-size: 0.72rem;
+  font-size: 0.78rem;
   font-weight: 800;
+  letter-spacing: 0.02em;
   white-space: nowrap;
+  backdrop-filter: blur(8px);
   transform: translateX(-50%);
+  animation: flotar-pista 4.5s ease-in-out infinite;
   pointer-events: none;
 }
 
+@keyframes flotar-pista {
+  0%, 100% { transform: translate(-50%, 0); opacity: 0.68; }
+  50% { transform: translate(-50%, -4px); opacity: 0.95; }
+}
+
 .escena3d__aviso {
-  grid-column: 1 / -1;
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: min(420px, 90%);
   margin: 0;
-  padding: 0.8rem 1rem;
+  padding: 0.9rem 1.1rem;
   border: 1px solid var(--borde);
-  border-radius: 10px;
+  border-radius: 12px;
   background: var(--panel);
   color: var(--texto-suave);
   font-size: 0.85rem;
+  text-align: center;
+  transform: translate(-50%, -50%);
 }
 
-.escena3d--sin-webgl .escena3d__lienzo-caja {
+.escena3d__aviso a {
+  color: var(--primario-oscuro);
+  font-weight: 800;
+}
+
+.escena3d--sin-webgl .escena3d__lienzo,
+.escena3d--sin-webgl .portada-heladera__pista {
   display: none;
 }
 
 .escena3d--sin-webgl .escena3d__aviso {
   display: block;
+}
+
+.portada-heladera__sin-js {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  margin: 0;
+  padding: 0.6rem 1rem;
+  border: 1px solid var(--borde);
+  border-radius: 999px;
+  background: var(--panel);
+  color: var(--texto-suave);
+  font-size: 0.85rem;
+  white-space: nowrap;
+  transform: translate(-50%, -50%);
+}
+
+.portada-heladera__sin-js a {
+  color: var(--primario-oscuro);
+  font-weight: 800;
 }
 
 .filtros {
@@ -1080,14 +1156,17 @@ select:focus-visible {
     grid-template-columns: 1fr;
   }
 
-  .escena3d {
-    grid-template-columns: 1fr;
-    gap: 0.8rem;
-    padding: 1rem;
+  .portada-heladera {
+    min-height: 520px;
+    padding: 0.8rem 0.8rem 1rem;
   }
 
-  .escena3d__lienzo-caja {
-    height: 330px;
+  .portada-heladera__escena {
+    min-height: 440px;
+  }
+
+  .portada-heladera__pista {
+    font-size: 0.72rem;
   }
 
   .panel__cabecera,

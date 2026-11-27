@@ -65,7 +65,7 @@ def test_agregar_comida_por_formulario_se_ve_en_la_web_y_en_la_api(tmp_path):
     respuesta = cliente.post("/web/comidas/nueva", data=_comida())
 
     assert respuesta.status_code == 303
-    pagina = cliente.get("/web/comidas")
+    pagina = cliente.get("/web/comidas", params={"medio": "refrigerada"})
     assert "Bife" in pagina.text
     assert "Carne" in pagina.text
     assert "estimada" in pagina.text
@@ -120,9 +120,17 @@ def test_heladera_3d_y_three_se_sirven_solo_en_comidas(tmp_path):
 
     comidas = cliente.get("/web/comidas")
     assert "data-heladera-3d" in comidas.text
+    assert "portada-heladera__pista" in comidas.text
     assert "/web/estatico/heladera3d.js" in comidas.text
+    assert 'id="heladera"' not in comidas.text
+    assert 'id="freezer"' not in comidas.text
     assert cliente.get("/web/estatico/heladera3d.js").status_code == 200
     assert cliente.get("/web/estatico/vendor/three.module.js").status_code == 200
+
+    filtrada = cliente.get("/web/comidas", params={"medio": "refrigerada"})
+    assert "data-heladera-3d" not in filtrada.text
+    assert "/web/estatico/heladera3d.js" not in filtrada.text
+    assert "← Vista 3D" in filtrada.text
 
     assert "/web/estatico/heladera3d.js" not in cliente.get("/web/tareas").text
 
@@ -138,7 +146,7 @@ def test_mover_y_quitar_comida_por_formulario(tmp_path):
 
     assert movida.status_code == 303
     assert cliente.get("/comidas", params={"medio": "refrigerada"}).json() == []
-    pagina = cliente.get("/web/comidas")
+    pagina = cliente.get("/web/comidas", params={"medio": "congelada"})
     assert "Freezer" in pagina.text
     assert "Mover a Heladera" in pagina.text
 
