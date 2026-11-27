@@ -12,9 +12,14 @@ backend/
     domain/
       errores.py    # errores del dominio
       comida.py     # Comida (clase padre) y TipoComida
+      carne.py      # Carne (fija TipoComida.CARNE)
+      pescado.py    # Pescado (fija TipoComida.PESCADO)
+      fruta.py      # Fruta (fija TipoComida.FRUTA)
+      verdura.py    # Verdura (fija TipoComida.VERDURA)
       heladera.py   # Heladera, contenedor de comida
   tests/
     test_comida.py
+    test_subclases.py
     test_heladera.py
 ```
 
@@ -31,7 +36,18 @@ El dominio no importa frameworks ni persistencia. Cuando se agregue una interfaz
 - `esta_vencida(fecha_actual=None)`
 - `combinar_con(otra_comida)`: suma cantidades y conserva la fecha de vencimiento más próxima.
 
-`Heladera` guarda comidas y ofrece:
+Las clases hijas (`Carne`, `Pescado`, `Fruta`, `Verdura`) fijan su `tipo` automáticamente, por lo que no hace falta pasarlo al crearlas. Agregán sus propios datos y una recomendación orientativa de conservación en heladera:
+
+| Clase | Dato propio | `get_dias_conservacion_recomendados()` |
+| --- | --- | --- |
+| `Carne` | `get_corte()` | 3 (sin congelar) |
+| `Pescado` | `get_origen()` | 2 (sin congelar) |
+| `Fruta` | `get_temporada()` | 7 |
+| `Verdura` | `get_temporada()` | 5 |
+
+Ejemplo: al elegir "Carne" en la futura página se crea `Carne.crear(nombre="Bife de chorizo", ...)`, sin pasar `tipo="carne"` a mano. El `Freezer` se agregará más adelante para separar conservación refrigerada de congelada.
+
+`Heladera` guarda comidas (incluidas las subclases) y ofrece:
 
 - `agregar_comida(comida)`: si el nombre ya existe, **suma la cantidad** en vez de duplicar.
 - `get_comidas()`: devuelve una copia de la lista.
@@ -80,6 +96,6 @@ uv run ruff check .
 
 ## Después
 
-1. Clases hijas (`Carne`, `Pescado`, `Fruta`, `Verdura`, ...) cuando tengan datos propios.
+1. Clase `Freezer` para distinguir conservación refrigerada de congelada.
 2. Puertos y repositorios para persistencia.
 3. Adaptador HTTP y, por último, la página web / app.
