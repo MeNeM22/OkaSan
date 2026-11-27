@@ -13,6 +13,7 @@ from typing import Annotated, Any
 
 from fastapi import APIRouter, FastAPI, Form, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
+from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
 from app.domain.comidas import Carne, Comida, Fruta, Pescado, TipoComida, Verdura
@@ -23,6 +24,7 @@ from app.infraestructura.mapper import comida_a_datos, tarea_a_datos
 from app.servicio_hogar import ServicioHogar
 
 RUTA_PLANTILLAS = Path(__file__).parent / "plantillas"
+RUTA_ESTATICA = Path(__file__).parent / "estatico"
 PLANTILLAS = Jinja2Templates(directory=RUTA_PLANTILLAS)
 
 RUTA_INICIO = "/web"
@@ -229,6 +231,7 @@ def registrar_web(app: FastAPI) -> None:
         return _redirigir(RUTA_TAREAS)
 
     app.include_router(router)
+    app.mount("/web/estatico", StaticFiles(directory=RUTA_ESTATICA), name="web-estatico")
 
 
 def _servicio(request: Request) -> ServicioHogar:

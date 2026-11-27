@@ -225,6 +225,7 @@ Endpoints:
 
 | Método | Ruta | Qué hace |
 | --- | --- | --- |
+| `GET` | `/health` | Chequeo simple: devuelve `{"status": "ok"}` |
 | `GET` | `/estado` | Estado completo, con el mismo formato del JSON guardado |
 | `GET` | `/comidas?medio=refrigerada` | Comidas de un contenedor (`refrigerada` / `congelada`) |
 | `POST` | `/comidas` | Agrega una comida |
@@ -271,7 +272,7 @@ La web **no toca el repositorio ni el dominio**: sus controladores llaman al mis
 
 Los formularios siguen el patrón POST → redirección (`303`) → GET, así al recargar la página no se repite el alta. Si los datos están mal o el dominio rechaza la operación, se vuelve a mostrar la misma página con el mensaje y código `400`, sin guardar nada.
 
-El único JavaScript está en el formulario de comidas y sirve para mostrar u ocultar los campos `origen` y `temporada` según el tipo elegido. No hay `fetch` ni estado en el navegador: el HTML se renderiza en el servidor.
+Hay solo dos scripts chicos: el del formulario de comidas, que muestra u oculta `origen` y `temporada` según el tipo, y `formularios.js`, que hace que **Enter pase al siguiente campo vacío** en vez de enviar el formulario. Cuando ya no queda ningún campo vacío, Enter envía como siempre. No hay `fetch` ni estado en el navegador: el HTML se renderiza en el servidor.
 
 ## Cómo correrlo
 

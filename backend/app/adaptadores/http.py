@@ -150,6 +150,11 @@ def crear_app(servicio: ServicioHogar) -> FastAPI:
     async def error_de_guardado(_request: Request, exc: ErrorDeDatosGuardados) -> JSONResponse:
         return JSONResponse(status_code=500, content={"detalle": str(exc)})
 
+    @app.get("/health")
+    def health() -> dict[str, str]:
+        """Chequeo simple: si responde, la aplicación está levantada."""
+        return {"status": "ok"}
+
     @app.get("/estado")
     def get_estado(request: Request) -> dict[str, Any]:
         return estado_a_datos(_servicio(request).get_estado())

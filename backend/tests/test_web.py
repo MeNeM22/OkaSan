@@ -31,6 +31,14 @@ def test_inicio_y_navegacion(tmp_path):
     assert 'href="/web/tareas"' in pagina.text
 
 
+def test_layout_carga_el_script_de_formularios(tmp_path):
+    cliente = _client(tmp_path)
+
+    pagina = cliente.get("/web")
+    assert "/web/estatico/formularios.js" in pagina.text
+    assert cliente.get("/web/estatico/formularios.js").status_code == 200
+
+
 def test_agregar_comida_por_formulario_se_ve_en_la_web_y_en_la_api(tmp_path):
     cliente = _client(tmp_path)
 

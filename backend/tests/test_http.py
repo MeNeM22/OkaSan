@@ -16,6 +16,13 @@ def _client(tmp_path) -> TestClient:
     return TestClient(crear_app(ServicioHogar(RepositorioJson(tmp_path / "datos.json"))))
 
 
+def test_health_responde_sin_necesidad_de_datos(tmp_path):
+    respuesta = _client(tmp_path).get("/health")
+
+    assert respuesta.status_code == 200
+    assert respuesta.json() == {"status": "ok"}
+
+
 def test_get_estado_vacio(tmp_path):
     respuesta = _client(tmp_path).get("/estado")
 
