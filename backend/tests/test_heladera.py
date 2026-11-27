@@ -4,10 +4,10 @@ from datetime import date
 
 import pytest
 
+from app.domain.comidas.carne import Carne
+from app.domain.comidas.comida import Comida
 from app.domain.errores import ComidaNoEncontradaError, ComidasDistintasError
-from app.domain.heladera.carne import Carne
-from app.domain.heladera.comida import Comida
-from app.domain.heladera.heladera import Heladera
+from app.domain.heladera import Heladera
 
 
 def hacer_comida(

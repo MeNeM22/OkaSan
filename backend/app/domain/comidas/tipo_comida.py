@@ -1,4 +1,4 @@
-"""Categorías de comida que puede guardarse en la heladera."""
+"""Categorías de comida que puede guardarse en heladera o freezer."""
 
 from enum import StrEnum
 

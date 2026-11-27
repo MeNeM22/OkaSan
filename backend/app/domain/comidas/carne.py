@@ -1,11 +1,11 @@
-"""Carne: comida que se conserva poco en heladera si no se congela."""
+"""Carne: comida que se conserva poco en heladera y varios meses en freezer."""
 
 from __future__ import annotations
 
 from dataclasses import dataclass
 
-from app.domain.heladera.comida import Comida
-from app.domain.heladera.tipo_comida import TipoComida
+from app.domain.comidas.comida import Comida
+from app.domain.comidas.tipo_comida import TipoComida
 
 
 @dataclass(slots=True)

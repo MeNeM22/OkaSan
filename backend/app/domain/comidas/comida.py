@@ -1,18 +1,22 @@
-"""Comida: clase padre de todo lo que puede guardarse en la heladera."""
+"""Comida: clase padre de todo lo que puede guardarse en heladera o freezer."""
 
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import date, timedelta
+from datetime import date
 from typing import ClassVar
 
+from app.domain.comidas.conservacion import (
+    MedioConservacion,
+    estimar_vencimiento,
+    plazo_recomendado,
+)
+from app.domain.comidas.tipo_comida import TipoComida
 from app.domain.errores import (
     CantidadInvalidaError,
     ComidasDistintasError,
     NombreInvalidoError,
 )
-from app.domain.heladera.conservacion import dias_conservacion_recomendados
-from app.domain.heladera.tipo_comida import TipoComida
 from app.domain.nombres import normalizar_nombre
 
 
@@ -25,8 +29,9 @@ def _validar_cantidad(cantidad: int, mensaje: str) -> None:
 class Comida:
     """Un alimento con nombre, vencimiento, cantidad y tipo.
 
-    Si no se informa `fecha_vencimiento`, se estima según el tipo.
-    `get_fecha_es_estimada()` permite saber si se estimó o la puso el usuario.
+    Si no se informa `fecha_vencimiento`, se estima para heladera según el tipo.
+    Al guardarla en otro medio, el contenedor recalcula la estimación.
+    `get_fecha_es_estimada()` permite saber si la fecha la puso el usuario.
     """
 
     TIPO: ClassVar[TipoComida] = TipoComida.OTRO
@@ -46,10 +51,7 @@ class Comida:
         self._nombre = nombre
         self._tipo = TipoComida(type(self).TIPO)
         if self._fecha_vencimiento is None:
-            dias = dias_conservacion_recomendados(self._tipo)
-            if dias is not None:
-                self._fecha_vencimiento = date.today() + timedelta(days=dias)
-                self._fecha_es_estimada = True
+            self._estimar_vencimiento(MedioConservacion.REFRIGERADA)
 
     @classmethod
     def crear(
@@ -77,9 +79,33 @@ class Comida:
     def get_fecha_es_estimada(self) -> bool:
         return self._fecha_es_estimada
 
+    def get_plazo_conservacion(self, medio: MedioConservacion) -> int | None:
+        """Días o meses estimados en el medio indicado, o None si no hay estimación."""
+        return plazo_recomendado(self._tipo, medio)
+
     def get_dias_conservacion_recomendados(self) -> int | None:
         """Días estimados en heladera, o None si el tipo no tiene estimación."""
-        return dias_conservacion_recomendados(self._tipo)
+        return self.get_plazo_conservacion(MedioConservacion.REFRIGERADA)
+
+    def get_meses_conservacion_recomendados(self) -> int | None:
+        """Meses estimados en freezer, o None si el tipo no tiene estimación."""
+        return self.get_plazo_conservacion(MedioConservacion.CONGELADA)
+
+    def actualizar_vencimiento_estimado(self, medio: MedioConservacion) -> None:
+        """Recalcula la fecha estimada al cambiar de medio.
+
+        No toca las fechas puestas por el usuario: solo recalcula cuando la
+        fecha estaba estimada por el sistema.
+        """
+        if not self._fecha_es_estimada:
+            return
+        self._estimar_vencimiento(medio)
+
+    def _estimar_vencimiento(self, medio: MedioConservacion) -> None:
+        estimada = estimar_vencimiento(self._tipo, medio)
+        if estimada is not None:
+            self._fecha_vencimiento = estimada
+            self._fecha_es_estimada = True
 
     def aumentar_cantidad(self, cantidad: int) -> None:
         """Suma unidades a esta misma comida."""

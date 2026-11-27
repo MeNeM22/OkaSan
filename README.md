@@ -10,18 +10,20 @@ Fase 1: **solo dominio**. No hay API, base de datos ni interfaz. Todo vive en ob
 backend/
   app/
     domain/
-      errores.py       # errores compartidos del dominio
-      nombres.py       # normalizar_nombre(), regla compartida de búsqueda
-      heladera/        # contexto de comida y conservación
+      errores.py            # errores compartidos del dominio
+      nombres.py            # normalizar_nombre(), regla compartida de búsqueda
+      comidas/              # la comida y sus tipos, separada de los contenedores
         comida.py
         tipo_comida.py
-        conservacion.py  # días estimados y fuentes
+        conservacion.py     # plazos en heladera y freezer, con fuentes
         carne.py
         pescado.py
         fruta.py
         verdura.py
-        heladera.py
-      tareas/          # contexto de tareas del hogar
+      contenedor_comida.py  # lógica compartida de heladera y freezer
+      heladera.py           # contenedor refrigerado
+      freezer.py            # contenedor congelado
+      tareas/
         persona.py
         tarea.py
         lista_tareas.py
@@ -29,6 +31,7 @@ backend/
     test_comida.py
     test_subclases.py
     test_heladera.py
+    test_freezer.py
     test_persona.py
     test_tarea.py
     test_lista_tareas.py
@@ -36,54 +39,57 @@ backend/
 
 El dominio no importa frameworks ni persistencia. Cuando se agregue una interfaz, los errores de dominio se traducirán afuera (en un adaptador HTTP, por ejemplo).
 
-## Modelo: heladera
+## Modelo: comida
 
 `Comida` es mutable y tiene:
 
 - `get_nombre()`, `get_fecha_vencimiento()`, `get_cantidad()`, `get_tipo()`
 - `get_fecha_es_estimada()`: indica si el vencimiento lo calculó el sistema o lo puso el usuario.
-- `get_dias_conservacion_recomendados()`
+- `get_dias_conservacion_recomendados()` y `get_meses_conservacion_recomendados()`.
+- `get_plazo_conservacion(medio)`: días o meses según `MedioConservacion`.
 - `aumentar_cantidad(cantidad)`: suma unidades **sobre la misma comida**.
 - `esta_vencida(fecha_actual=None)`
 - `combinar_con(otra_comida)`: suma cantidades, conserva la fecha más próxima y exige mismo nombre y tipo (`ComidasDistintasError` si no).
-
-La fecha de vencimiento es **opcional**: si no se pasa, se estima con el día conservador de cada tipo (`date.today() + días`) y se marca como estimada. `Comida` genérica (`TipoComida.OTRO`) no tiene estimación y se guarda sin fecha.
+- `actualizar_vencimiento_estimado(medio)`: recalcula la fecha **solo si era estimada**; nunca cambia una fecha puesta por el usuario.
 
 Las clases hijas fijan su `tipo` automáticamente y no hace falta pasarlo:
 
-| Clase | Dato propio | Días estimados en heladera |
-| --- | --- | --- |
-| `Carne` | — | 3 (cortes frescos, sin congelar) |
-| `Pescado` | `get_origen()` | 1 (pescado fresco) |
-| `Fruta` | `get_temporada()` | 7 |
-| `Verdura` | `get_temporada()` | 5 |
+| Clase | Dato propio | Heladera | Freezer |
+| --- | --- | --- | --- |
+| `Carne` | — | 3 días | 4 meses |
+| `Pescado` | `get_origen()` | 1 día | 3 meses |
+| `Fruta` | `get_temporada()` | 7 días | 8 meses |
+| `Verdura` | `get_temporada()` | 5 días | 8 meses |
 
-Los días y sus fuentes (USDA FSIS, FoodSafety.gov y FoodKeeper) están documentados en `backend/app/domain/heladera/conservacion.py`. Son orientativos: no reemplazan el control visual del alimento. `Carne` no tiene `corte`: el nombre ya identifica el producto. El `Freezer` se agregará más adelante para separar conservación refrigerada de congelada.
+Los plazos y sus fuentes (USDA FSIS, FoodSafety.gov, FoodKeeper y NCHFP) están en `backend/app/domain/comidas/conservacion.py`. Son orientativos: no reemplazan el control visual del alimento. En freezer son plazos de **calidad**, no de seguridad: congelado a -18 °C el alimento sigue siendo seguro mientras no se descongele.
 
-`Heladera` guarda comidas (incluidas las subclases) y ofrece:
+## Modelo: heladera y freezer
 
-- `agregar_comida(comida)`: si el nombre ya existe, **suma la cantidad** en vez de duplicar.
-- `get_comidas()`: devuelve una copia de la lista.
-- `get_comida_por_nombre(nombre)`: búsqueda ignorando mayúsculas y espacios.
-- `quitar_comida(nombre)`: devuelve la comida quitada o falla con `ComidaNoEncontradaError`.
+`ContenedorComida` es la base compartida: guarda comida, suma cantidades si el nombre ya existe, busca ignorando mayúsculas y espacios, quita y traslada. `Heladera` y `Freezer` solo definen su `medio` y con eso recalculan el vencimiento estimado al agregar.
+
+Ambos ofrecen:
+
+- `agregar_comida(comida)`
+- `get_comidas()` (copia), `get_comida_por_nombre(nombre)`, `quitar_comida(nombre)`
+- `mover_comida(nombre, destino)`: quita la comida de este contenedor y la guarda en el otro, recalculando la fecha estimada. Si el destino ya tiene esa comida, suma la cantidad; si el tipo choca, falla sin perderla.
 
 Ejemplo:
 
 ```python
-from datetime import date
-
-from app.domain.heladera import Fruta, Heladera
+from app.domain.comidas import Carne
+from app.domain.freezer import Freezer
+from app.domain.heladera import Heladera
 
 heladera = Heladera()
-heladera.agregar_comida(
-    Fruta.crear(nombre="Manzanas", fecha_vencimiento=date(2026, 12, 10), cantidad=3)
-)
-heladera.agregar_comida(
-    Fruta.crear(nombre="Manzanas", fecha_vencimiento=date(2026, 12, 15), cantidad=1)
-)
+freezer = Freezer()
+bife = Carne.crear(nombre="Bife de chorizo", cantidad=3)
 
-assert heladera.get_comidas()[0].get_cantidad() == 4
-assert heladera.get_comidas()[0].get_fecha_vencimiento() == date(2026, 12, 10)
+heladera.agregar_comida(bife)
+heladera.mover_comida("bife de chorizo", freezer)
+
+assert freezer.get_comidas() == [bife]
+assert bife.get_cantidad() == 3
+assert bife.get_fecha_es_estimada() is True
 ```
 
 ## Modelo: tareas
@@ -104,7 +110,7 @@ assert heladera.get_comidas()[0].get_fecha_vencimiento() == date(2026, 12, 10)
 - `marcar_como_hecha(nombre)`: cambia el estado de la misma tarea.
 - `quitar_tarea(nombre)`.
 
-`tareas_pendientes()` devuelve **solo** las que están en estado `PENDIENTE` (no incluye `EN_CURSO`). La búsqueda por nombre ignora mayúsculas y espacios, igual que en la heladera.
+`tareas_pendientes()` devuelve **solo** las que están en estado `PENDIENTE` (no incluye `EN_CURSO`). La búsqueda por nombre ignora mayúsculas y espacios, igual que en los contenedores de comida.
 
 Ejemplo:
 
@@ -141,6 +147,5 @@ uv run ruff check .
 ## Después
 
 1. Calendario familiar, reutilizando tareas y comidas como eventos.
-2. Clase `Freezer` para distinguir conservación refrigerada de congelada.
-3. Puertos y repositorios para persistencia.
-4. Adaptador HTTP y, por último, la página web / app.
+2. Puertos y repositorios para persistencia.
+3. Adaptador HTTP y, por último, la página web / app.

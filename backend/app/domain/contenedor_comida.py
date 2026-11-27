@@ -1,0 +1,81 @@
+"""Contenedor base para guardar comida: heladera o freezer."""
+
+from __future__ import annotations
+
+from abc import ABC, abstractmethod
+from dataclasses import dataclass, field
+
+from app.domain.comidas.comida import Comida
+from app.domain.comidas.conservacion import MedioConservacion
+from app.domain.errores import ComidaNoEncontradaError, ComidasDistintasError
+from app.domain.nombres import normalizar_nombre
+
+
+@dataclass(slots=True)
+class ContenedorComida(ABC):
+    """Guarda comida, suma cantidades repetidas y la traslada a otro contenedor."""
+
+    _comidas: list[Comida] = field(default_factory=list)
+
+    @property
+    @abstractmethod
+    def medio(self) -> MedioConservacion:
+        """Medio de conservación que aplica este contenedor."""
+
+    def agregar_comida(self, comida: Comida) -> None:
+        """Agrega la comida o suma la cantidad si ya existe con el mismo nombre."""
+        comida.actualizar_vencimiento_estimado(self.medio)
+        existente = self.get_comida_por_nombre(comida.get_nombre())
+        if existente is not None:
+            existente.combinar_con(comida)
+            return
+        self._comidas.append(comida)
+
+    def get_comidas(self) -> list[Comida]:
+        """Devuelve una copia de la lista para no exponer el estado interno."""
+        return list(self._comidas)
+
+    def get_comida_por_nombre(self, nombre: str) -> Comida | None:
+        """Busca una comida por nombre, sin importar mayúsculas ni espacios."""
+        buscado = normalizar_nombre(nombre)
+        for comida in self._comidas:
+            if normalizar_nombre(comida.get_nombre()) == buscado:
+                return comida
+        return None
+
+    def quitar_comida(self, nombre: str) -> Comida:
+        """Saca una comida del contenedor y la devuelve."""
+        buscado = normalizar_nombre(nombre)
+        for indice, comida in enumerate(self._comidas):
+            if normalizar_nombre(comida.get_nombre()) == buscado:
+                return self._comidas.pop(indice)
+        raise ComidaNoEncontradaError(f"No hay comida llamada '{nombre}' en el contenedor")
+
+    def mover_comida(self, nombre: str, destino: ContenedorComida) -> Comida:
+        """Quita la comida de este contenedor y la guarda en el destino.
+
+        Si la fecha era estimada, el destino la recalcula para su medio.
+        Si el destino ya tiene comida del mismo nombre, se suma la cantidad.
+        """
+        comida = self._buscar_comida_o_fallar(nombre)
+        destino._validar_agregado(comida)
+        self._quitar_por_identidad(comida)
+        destino.agregar_comida(comida)
+        return comida
+
+    def _validar_agregado(self, comida: Comida) -> None:
+        existente = self.get_comida_por_nombre(comida.get_nombre())
+        if existente is not None and existente.get_tipo() is not comida.get_tipo():
+            raise ComidasDistintasError("Ya hay comida con ese nombre pero de otro tipo")
+
+    def _buscar_comida_o_fallar(self, nombre: str) -> Comida:
+        comida = self.get_comida_por_nombre(nombre)
+        if comida is None:
+            raise ComidaNoEncontradaError(f"No hay comida llamada '{nombre}' en el contenedor")
+        return comida
+
+    def _quitar_por_identidad(self, comida: Comida) -> None:
+        for indice, existente in enumerate(self._comidas):
+            if existente is comida:
+                self._comidas.pop(indice)
+                return

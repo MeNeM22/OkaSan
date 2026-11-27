@@ -1,19 +1,19 @@
-"""Verdura: comida de conservación media en heladera."""
+"""Fruta: conservación variable en heladera y larga en freezer."""
 
 from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import date
 
-from app.domain.heladera.comida import Comida
-from app.domain.heladera.tipo_comida import TipoComida
+from app.domain.comidas.comida import Comida
+from app.domain.comidas.tipo_comida import TipoComida
 
 
 @dataclass(slots=True)
-class Verdura(Comida):
-    """Una verdura. El tipo VERDURA queda fijado por la clase."""
+class Fruta(Comida):
+    """Una fruta. El tipo FRUTA queda fijado por la clase."""
 
-    TIPO = TipoComida.VERDURA
+    TIPO = TipoComida.FRUTA
 
     _temporada: str | None = None
 
@@ -25,8 +25,8 @@ class Verdura(Comida):
         fecha_vencimiento: date | None = None,
         cantidad: int,
         temporada: str | None = None,
-    ) -> Verdura:
-        """Crea una verdura, con temporada opcional."""
+    ) -> Fruta:
+        """Crea una fruta, con temporada opcional."""
         return cls(nombre, fecha_vencimiento, cantidad, _temporada=temporada)
 
     def get_temporada(self) -> str | None:

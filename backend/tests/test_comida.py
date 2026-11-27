@@ -4,15 +4,19 @@ from datetime import date, timedelta
 
 import pytest
 
+from app.domain.comidas.carne import Carne
+from app.domain.comidas.comida import Comida
+from app.domain.comidas.conservacion import (
+    MedioConservacion,
+    estimar_vencimiento,
+)
+from app.domain.comidas.fruta import Fruta
+from app.domain.comidas.tipo_comida import TipoComida
 from app.domain.errores import (
     CantidadInvalidaError,
     ComidasDistintasError,
     NombreInvalidoError,
 )
-from app.domain.heladera.carne import Carne
-from app.domain.heladera.comida import Comida
-from app.domain.heladera.fruta import Fruta
-from app.domain.heladera.tipo_comida import TipoComida
 
 
 def test_crear_comida_expone_sus_datos_con_getters():
@@ -135,3 +139,31 @@ def test_combinar_con_rechaza_comidas_distintas():
 
     with pytest.raises(ComidasDistintasError):
         manzana.combinar_con(carne_llamada_manzana)
+
+
+def test_estimar_vencimiento_congelado_suma_meses_y_ajusta_el_dia_del_mes():
+    assert estimar_vencimiento(
+        TipoComida.CARNE,
+        MedioConservacion.CONGELADA,
+        fecha_desde=date(2026, 12, 31),
+    ) == date(2027, 4, 30)
+
+
+def test_cambiar_de_medio_recalcula_solo_la_fecha_estimada():
+    fruta = Fruta.crear(nombre="Manzanas", cantidad=1)
+    vencimiento_en_heladera = fruta.get_fecha_vencimiento()
+
+    fruta.actualizar_vencimiento_estimado(MedioConservacion.CONGELADA)
+
+    assert fruta.get_fecha_vencimiento() > vencimiento_en_heladera
+    assert fruta.get_fecha_es_estimada() is True
+
+    explicita = Fruta.crear(
+        nombre="Peras",
+        fecha_vencimiento=date(2026, 12, 10),
+        cantidad=1,
+    )
+    explicita.actualizar_vencimiento_estimado(MedioConservacion.CONGELADA)
+
+    assert explicita.get_fecha_vencimiento() == date(2026, 12, 10)
+    assert explicita.get_fecha_es_estimada() is False

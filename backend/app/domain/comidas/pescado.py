@@ -1,12 +1,12 @@
-"""Pescado: comida con conservación corta en heladera."""
+"""Pescado: comida con conservación corta en heladera y media en freezer."""
 
 from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import date
 
-from app.domain.heladera.comida import Comida
-from app.domain.heladera.tipo_comida import TipoComida
+from app.domain.comidas.comida import Comida
+from app.domain.comidas.tipo_comida import TipoComida
 
 
 @dataclass(slots=True)

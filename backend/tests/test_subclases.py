@@ -1,17 +1,12 @@
-"""Tests de las clases hijas de Comida y su uso dentro de Heladera."""
+"""Tests de las clases hijas de Comida y su uso dentro de los contenedores."""
 
 from datetime import date
 
 import pytest
 
+from app.domain.comidas import Carne, Comida, Fruta, Pescado, TipoComida, Verdura
 from app.domain.errores import CantidadInvalidaError, NombreInvalidoError
-from app.domain.heladera.carne import Carne
-from app.domain.heladera.comida import Comida
-from app.domain.heladera.fruta import Fruta
-from app.domain.heladera.heladera import Heladera
-from app.domain.heladera.pescado import Pescado
-from app.domain.heladera.tipo_comida import TipoComida
-from app.domain.heladera.verdura import Verdura
+from app.domain.heladera import Heladera
 
 
 def test_carne_fija_su_tipo_y_su_conservacion():
@@ -28,6 +23,7 @@ def test_carne_fija_su_tipo_y_su_conservacion():
     assert bife.get_fecha_vencimiento() == vencimiento
     assert bife.get_cantidad() == 1
     assert bife.get_dias_conservacion_recomendados() == 3
+    assert bife.get_meses_conservacion_recomendados() == 4
 
 
 def test_pescado_fija_su_tipo_y_expone_su_origen():
@@ -41,6 +37,7 @@ def test_pescado_fija_su_tipo_y_expone_su_origen():
     assert pescado.get_tipo() is TipoComida.PESCADO
     assert pescado.get_origen() == "mar"
     assert pescado.get_dias_conservacion_recomendados() == 1
+    assert pescado.get_meses_conservacion_recomendados() == 3
 
 
 def test_fruta_fija_su_tipo_y_expone_su_temporada():
@@ -54,6 +51,7 @@ def test_fruta_fija_su_tipo_y_expone_su_temporada():
     assert fruta.get_tipo() is TipoComida.FRUTA
     assert fruta.get_temporada() == "otoño"
     assert fruta.get_dias_conservacion_recomendados() == 7
+    assert fruta.get_meses_conservacion_recomendados() == 8
 
 
 def test_verdura_fija_su_tipo_y_expone_su_temporada():
@@ -67,6 +65,7 @@ def test_verdura_fija_su_tipo_y_expone_su_temporada():
     assert verdura.get_tipo() is TipoComida.VERDURA
     assert verdura.get_temporada() == "invierno"
     assert verdura.get_dias_conservacion_recomendados() == 5
+    assert verdura.get_meses_conservacion_recomendados() == 8
 
 
 def test_las_subclases_mantienen_las_validaciones_de_comida():
@@ -77,9 +76,11 @@ def test_las_subclases_mantienen_las_validaciones_de_comida():
         Pescado.crear(nombre="Merluza", cantidad=0)
 
 
-def test_las_subclases_estiman_su_vencimiento():
-    assert Carne.crear(nombre="Bife", cantidad=1).get_fecha_es_estimada() is True
-    assert Carne.crear(nombre="Bife", cantidad=1).get_tipo() is TipoComida.CARNE
+def test_las_subclases_estiman_su_vencimiento_en_heladera():
+    carne = Carne.crear(nombre="Bife", cantidad=1)
+
+    assert carne.get_fecha_es_estimada() is True
+    assert carne.get_tipo() is TipoComida.CARNE
 
 
 def test_combinar_con_conserva_la_subclase_y_sus_datos():
