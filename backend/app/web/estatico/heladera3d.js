@@ -1,0 +1,539 @@
+// Heladera 3D de OkaSan. La escena es decorativa: los enlaces "Ver heladera"
+// y "Ver freezer" funcionan aunque WebGL o Three.js no estén disponibles.
+// Al hacer clic en una puerta se navega a la misma página filtrada por medio.
+
+import * as THREE from "/web/estatico/vendor/three.module.js";
+
+const contenedor = document.querySelector("[data-heladera-3d]");
+const lienzo = contenedor?.querySelector(".escena3d__lienzo");
+const aviso = contenedor?.querySelector(".escena3d__aviso");
+
+const MEDIDAS = {
+  ancho: 2.4,
+  alto: 4.6,
+  profundidad: 1.8,
+  grosor: 0.1,
+  altoPuertaFreezer: 1.15,
+  altoPuertaHeladera: 2.9,
+  separacionPuertas: 0.1,
+  profundidadPuerta: 0.14,
+  radioPuerta: 0.08,
+  margenSuperior: 0.225,
+  centroHeladera: 2.2,
+};
+
+const COLORES = {
+  cuerpo: 0xe7ded0,
+  puertaHeladera: 0xf4eee4,
+  puertaFreezer: 0xdfe8e2,
+  interior: 0xf2e9dc,
+  estante: 0xd6c6b2,
+  manija: 0x6f5a45,
+  bisagra: 0x8c7b67,
+  pata: 0x5f5144,
+  etiqueta: "#8a7761",
+  luzInterior: 0xffd9a8,
+};
+
+if (contenedor && lienzo) {
+  iniciarHeladera();
+}
+
+function iniciarHeladera() {
+  const movimientoReducido = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const cajaLienzo = lienzo.parentElement;
+  const destinoHeladera = contenedor.dataset.urlHeladera || "/web/comidas?medio=refrigerada";
+  const destinoFreezer = contenedor.dataset.urlFreezer || "/web/comidas?medio=congelada";
+
+  let renderer;
+  try {
+    renderer = new THREE.WebGLRenderer({ canvas: lienzo, antialias: true, alpha: true });
+  } catch {
+    mostrarAvisoSinWebgl();
+    return;
+  }
+
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.1;
+
+  const escena = new THREE.Scene();
+  const camara = new THREE.PerspectiveCamera(32, 1, 0.1, 100);
+  const posicionBaseCamara = new THREE.Vector3();
+
+  const luzAmbiente = new THREE.HemisphereLight(0xfff8ec, 0x8a7562, 2.1);
+  escena.add(luzAmbiente);
+
+  const luzPrincipal = new THREE.DirectionalLight(0xfff1dd, 2.8);
+  luzPrincipal.position.set(5, 8, 6);
+  luzPrincipal.castShadow = true;
+  luzPrincipal.shadow.mapSize.set(1024, 1024);
+  luzPrincipal.shadow.camera.near = 1;
+  luzPrincipal.shadow.camera.far = 20;
+  luzPrincipal.shadow.camera.left = -6;
+  luzPrincipal.shadow.camera.right = 6;
+  luzPrincipal.shadow.camera.top = 7;
+  luzPrincipal.shadow.camera.bottom = -1;
+  escena.add(luzPrincipal);
+
+  const luzRelleno = new THREE.DirectionalLight(0xd7e4f2, 1.1);
+  luzRelleno.position.set(-6, 4, 4);
+  escena.add(luzRelleno);
+
+  const luzCalida = new THREE.PointLight(0xffd9a8, 0.7, 12);
+  luzCalida.position.set(0, 2.2, 4);
+  escena.add(luzCalida);
+
+  const piso = new THREE.Mesh(
+    new THREE.PlaneGeometry(16, 16),
+    new THREE.ShadowMaterial({ color: 0x3a2f26, opacity: 0.16 }),
+  );
+  piso.rotation.x = -Math.PI / 2;
+  piso.receiveShadow = true;
+  escena.add(piso);
+
+  const materialCuerpo = new THREE.MeshStandardMaterial({
+    color: COLORES.cuerpo,
+    roughness: 0.72,
+    metalness: 0.04,
+  });
+  const materialPuertaHeladera = new THREE.MeshStandardMaterial({
+    color: COLORES.puertaHeladera,
+    roughness: 0.55,
+    metalness: 0.02,
+  });
+  const materialPuertaFreezer = new THREE.MeshStandardMaterial({
+    color: COLORES.puertaFreezer,
+    roughness: 0.5,
+    metalness: 0.03,
+  });
+  const materialInterior = new THREE.MeshStandardMaterial({
+    color: COLORES.interior,
+    roughness: 0.9,
+  });
+  const materialEstante = new THREE.MeshStandardMaterial({
+    color: COLORES.estante,
+    roughness: 0.8,
+  });
+  const materialManija = new THREE.MeshStandardMaterial({
+    color: COLORES.manija,
+    roughness: 0.32,
+    metalness: 0.7,
+  });
+  const materialBisagra = new THREE.MeshStandardMaterial({
+    color: COLORES.bisagra,
+    roughness: 0.35,
+    metalness: 0.65,
+  });
+  const materialPata = new THREE.MeshStandardMaterial({
+    color: COLORES.pata,
+    roughness: 0.7,
+  });
+
+  const heladera = new THREE.Group();
+  escena.add(heladera);
+
+  const objetosClickables = [];
+  const zonas = [];
+
+  agregarCuerpo();
+  agregarInterior();
+  agregarAlimentos();
+
+  crearPuerta({
+    alto: MEDIDAS.altoPuertaFreezer,
+    centroY:
+      MEDIDAS.alto -
+      MEDIDAS.margenSuperior -
+      MEDIDAS.altoPuertaFreezer / 2,
+    material: materialPuertaFreezer,
+    texto: "FREEZER",
+    destino: destinoFreezer,
+    apertura: -0.5,
+  });
+  crearPuerta({
+    alto: MEDIDAS.altoPuertaHeladera,
+    centroY:
+      MEDIDAS.margenSuperior +
+      MEDIDAS.altoPuertaHeladera / 2,
+    material: materialPuertaHeladera,
+    texto: "HELADERA",
+    destino: destinoHeladera,
+    apertura: -0.55,
+  });
+
+  const luzInterior = new THREE.PointLight(COLORES.luzInterior, 0, 5);
+  luzInterior.position.set(0, 2.1, 0.2);
+  heladera.add(luzInterior);
+
+  const raycaster = new THREE.Raycaster();
+  const puntero = new THREE.Vector2();
+  let zonaActiva = null;
+  let punteroX = 0;
+  let punteroY = 0;
+
+  ajustarCamara();
+  renderer.setAnimationLoop(animar);
+
+  if (window.ResizeObserver) {
+    new ResizeObserver(ajustarCamara).observe(cajaLienzo);
+  } else {
+    window.addEventListener("resize", ajustarCamara);
+  }
+
+  lienzo.addEventListener("pointermove", (evento) => {
+    const rect = lienzo.getBoundingClientRect();
+    punteroX = ((evento.clientX - rect.left) / rect.width) * 2 - 1;
+    punteroY = -((evento.clientY - rect.top) / rect.height) * 2 + 1;
+    activarZona(zonaEnEvento(evento));
+  });
+
+  lienzo.addEventListener("pointerleave", () => {
+    activarZona(null);
+    punteroX = 0;
+    punteroY = 0;
+  });
+
+  lienzo.addEventListener("click", (evento) => {
+    // La puerta se abre al pasar el mouse, así que el clic puede caer donde
+    // estaba la puerta y no donde está ahora. Si ya hay una zona activa,
+    // manda esa; si no, calcula la zona en el punto del clic (táctil).
+    const zona = zonaActiva || zonaEnEvento(evento);
+    if (zona) window.location.href = zona.destino;
+  });
+
+  lienzo.addEventListener("webglcontextlost", (evento) => {
+    evento.preventDefault();
+    renderer.setAnimationLoop(null);
+    mostrarAvisoSinWebgl();
+  });
+
+  function agregarCuerpo() {
+    const { ancho, alto, profundidad, grosor } = MEDIDAS;
+
+    agregarCaja(ancho, alto, grosor, materialCuerpo, 0, alto / 2, -profundidad / 2 + grosor / 2);
+    agregarCaja(grosor, alto, profundidad, materialCuerpo, -ancho / 2 + grosor / 2, alto / 2, 0);
+    agregarCaja(grosor, alto, profundidad, materialCuerpo, ancho / 2 - grosor / 2, alto / 2, 0);
+    agregarCaja(ancho, grosor, profundidad, materialCuerpo, 0, alto - grosor / 2, 0);
+    agregarCaja(ancho, grosor, profundidad, materialCuerpo, 0, grosor / 2, 0);
+
+    const separacion =
+      MEDIDAS.margenSuperior +
+      MEDIDAS.altoPuertaHeladera +
+      MEDIDAS.separacionPuertas / 2;
+    agregarCaja(ancho - grosor * 2, 0.12, 0.2, materialCuerpo, 0, separacion, profundidad / 2 - 0.1);
+
+    // Marco frontal: tapa los espacios entre las puertas y el cuerpo.
+    const fondoMarco = profundidad / 2 - 0.1;
+    agregarCaja(ancho, 0.24, 0.12, materialCuerpo, 0, alto - 0.12, fondoMarco);
+    agregarCaja(ancho, 0.24, 0.12, materialCuerpo, 0, 0.12, fondoMarco);
+    agregarCaja(0.16, alto, 0.12, materialCuerpo, -ancho / 2 + 0.08, alto / 2, fondoMarco);
+    agregarCaja(0.16, alto, 0.12, materialCuerpo, ancho / 2 - 0.08, alto / 2, fondoMarco);
+
+    [-1, 1].forEach((sentidoX) => {
+      [-1, 1].forEach((sentidoZ) => {
+        const pata = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.055, 0.055, 0.1, 12),
+          materialPata,
+        );
+        pata.position.set(sentidoX * 0.85, 0.05, sentidoZ * 0.55);
+        pata.castShadow = true;
+        heladera.add(pata);
+      });
+    });
+  }
+
+  function agregarInterior() {
+    const { ancho, alto, profundidad, grosor } = MEDIDAS;
+    agregarCaja(
+      ancho - grosor * 2,
+      alto - grosor * 2,
+      0.02,
+      materialInterior,
+      0,
+      alto / 2,
+      -profundidad / 2 + grosor + 0.01,
+    );
+
+    [0.8, 1.5, 2.2, 3.7].forEach((altura) => {
+      agregarCaja(
+        ancho - grosor * 2 - 0.06,
+        0.035,
+        profundidad - 0.35,
+        materialEstante,
+        0,
+        altura,
+        0.03,
+      );
+    });
+  }
+
+  function agregarAlimentos() {
+    const materiales = {
+      leche: new THREE.MeshStandardMaterial({ color: 0xf1eadc, roughness: 0.55 }),
+      frasco: new THREE.MeshStandardMaterial({ color: 0xc77b4e, roughness: 0.5 }),
+      manzana: new THREE.MeshStandardMaterial({ color: 0x9caf6a, roughness: 0.65 }),
+      queso: new THREE.MeshStandardMaterial({ color: 0xe0b45a, roughness: 0.6 }),
+      botella: new THREE.MeshStandardMaterial({ color: 0x6f8fa8, roughness: 0.4 }),
+      caja: new THREE.MeshStandardMaterial({ color: 0xd7c3a1, roughness: 0.7 }),
+      fruta: new THREE.MeshStandardMaterial({ color: 0xc46a5a, roughness: 0.6 }),
+      yogur: new THREE.MeshStandardMaterial({ color: 0xf0e4d0, roughness: 0.5 }),
+      verdura: new THREE.MeshStandardMaterial({ color: 0x7f9b6d, roughness: 0.7 }),
+      helado: new THREE.MeshStandardMaterial({ color: 0xb8cfd8, roughness: 0.5 }),
+    };
+
+    agregarAlimento(new THREE.BoxGeometry(0.22, 0.34, 0.18), materiales.leche, -0.65, 0.99, 0.15);
+    agregarAlimento(
+      new THREE.CylinderGeometry(0.075, 0.075, 0.24, 16),
+      materiales.frasco,
+      -0.15,
+      0.94,
+      0.1,
+    );
+    agregarAlimento(new THREE.SphereGeometry(0.11, 16, 12), materiales.manzana, 0.35, 0.93, 0.2);
+    agregarAlimento(new THREE.BoxGeometry(0.26, 0.12, 0.2), materiales.queso, 0.75, 0.88, 0.1);
+
+    agregarAlimento(
+      new THREE.CylinderGeometry(0.06, 0.07, 0.38, 16),
+      materiales.botella,
+      -0.55,
+      1.71,
+      0.05,
+    );
+    agregarAlimento(new THREE.BoxGeometry(0.28, 0.22, 0.2), materiales.caja, -0.05, 1.63, 0.15);
+    agregarAlimento(new THREE.SphereGeometry(0.1, 16, 12), materiales.fruta, 0.4, 1.62, 0.1);
+    agregarAlimento(
+      new THREE.CylinderGeometry(0.07, 0.08, 0.16, 16),
+      materiales.yogur,
+      0.75,
+      1.6,
+      0.15,
+    );
+
+    agregarAlimento(
+      new THREE.CylinderGeometry(0.07, 0.07, 0.24, 16),
+      materiales.frasco,
+      -0.55,
+      2.34,
+      0.1,
+    );
+    agregarAlimento(new THREE.BoxGeometry(0.26, 0.2, 0.2), materiales.caja, 0.0, 2.32, 0.1);
+    agregarAlimento(new THREE.SphereGeometry(0.1, 16, 12), materiales.manzana, 0.45, 2.32, 0.1);
+
+    agregarAlimento(new THREE.BoxGeometry(0.26, 0.18, 0.2), materiales.helado, -0.55, 3.81, 0.1);
+    agregarAlimento(new THREE.BoxGeometry(0.26, 0.18, 0.2), materiales.verdura, 0.0, 3.81, 0.1);
+    agregarAlimento(new THREE.BoxGeometry(0.26, 0.18, 0.2), materiales.fruta, 0.55, 3.81, 0.1);
+  }
+
+  function agregarCaja(ancho, alto, profundidad, material, x, y, z) {
+    const malla = new THREE.Mesh(new THREE.BoxGeometry(ancho, alto, profundidad), material);
+    malla.position.set(x, y, z);
+    malla.castShadow = true;
+    malla.receiveShadow = true;
+    heladera.add(malla);
+    return malla;
+  }
+
+  function agregarAlimento(geometria, material, x, y, z) {
+    const malla = new THREE.Mesh(geometria, material);
+    malla.position.set(x, y, z);
+    malla.castShadow = true;
+    malla.receiveShadow = true;
+    heladera.add(malla);
+    return malla;
+  }
+
+  function crearPuerta({ alto, centroY, material, texto, destino, apertura }) {
+    const anchoPuerta = MEDIDAS.ancho - 0.16;
+    const grupo = new THREE.Group();
+    grupo.position.set(
+      -MEDIDAS.ancho / 2 + 0.08,
+      centroY,
+      MEDIDAS.profundidad / 2 + MEDIDAS.profundidadPuerta / 2,
+    );
+    heladera.add(grupo);
+
+    const puerta = new THREE.Mesh(
+      crearCajaRedondeada(
+        anchoPuerta,
+        alto,
+        MEDIDAS.profundidadPuerta,
+        MEDIDAS.radioPuerta,
+      ),
+      material,
+    );
+    puerta.position.x = anchoPuerta / 2;
+    puerta.castShadow = true;
+    puerta.receiveShadow = true;
+    grupo.add(puerta);
+
+    const largoManija = alto * 0.32;
+    const manija = new THREE.Mesh(
+      new THREE.CapsuleGeometry(0.035, largoManija, 6, 12),
+      materialManija,
+    );
+    manija.position.set(
+      anchoPuerta - 0.2,
+      0,
+      MEDIDAS.profundidadPuerta / 2 + 0.09,
+    );
+    manija.castShadow = true;
+    grupo.add(manija);
+
+    [-1, 1].forEach((sentido) => {
+      const soporte = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.02, 0.02, 0.09, 10),
+        materialManija,
+      );
+      soporte.rotation.x = Math.PI / 2;
+      soporte.position.set(
+        anchoPuerta - 0.2,
+        sentido * (largoManija / 2),
+        MEDIDAS.profundidadPuerta / 2 + 0.045,
+      );
+      grupo.add(soporte);
+
+      const bisagra = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.035, 0.035, 0.18, 12),
+        materialBisagra,
+      );
+      bisagra.position.set(0, sentido * (alto / 2 - 0.18), 0);
+      grupo.add(bisagra);
+    });
+
+    const etiqueta = crearEtiqueta(texto);
+    etiqueta.position.set(
+      anchoPuerta / 2,
+      -alto / 2 + 0.22,
+      MEDIDAS.profundidadPuerta / 2 + 0.002,
+    );
+    grupo.add(etiqueta);
+
+    const zona = { grupo, destino, apertura, hover: false };
+    grupo.traverse((objeto) => {
+      if (objeto.isMesh) {
+        objeto.userData.zona = zona;
+        objetosClickables.push(objeto);
+      }
+    });
+    zonas.push(zona);
+
+    return grupo;
+  }
+
+  function crearCajaRedondeada(ancho, alto, profundidad, radio) {
+    const forma = new THREE.Shape();
+    const x = -ancho / 2;
+    const y = -alto / 2;
+
+    forma.moveTo(x + radio, y);
+    forma.lineTo(x + ancho - radio, y);
+    forma.quadraticCurveTo(x + ancho, y, x + ancho, y + radio);
+    forma.lineTo(x + ancho, y + alto - radio);
+    forma.quadraticCurveTo(x + ancho, y + alto, x + ancho - radio, y + alto);
+    forma.lineTo(x + radio, y + alto);
+    forma.quadraticCurveTo(x, y + alto, x, y + alto - radio);
+    forma.lineTo(x, y + radio);
+    forma.quadraticCurveTo(x, y, x + radio, y);
+
+    const geometria = new THREE.ExtrudeGeometry(forma, {
+      depth: profundidad,
+      bevelEnabled: true,
+      bevelSegments: 3,
+      bevelSize: 0.02,
+      bevelThickness: 0.02,
+      curveSegments: 8,
+    });
+    geometria.center();
+    return geometria;
+  }
+
+  function crearEtiqueta(texto) {
+    const canvas = document.createElement("canvas");
+    canvas.width = 512;
+    canvas.height = 128;
+    const contexto = canvas.getContext("2d");
+    contexto.clearRect(0, 0, canvas.width, canvas.height);
+    contexto.fillStyle = COLORES.etiqueta;
+    contexto.font = "700 46px Georgia, serif";
+    contexto.textAlign = "center";
+    contexto.textBaseline = "middle";
+    contexto.fillText(texto, canvas.width / 2, canvas.height / 2 + 4);
+
+    const textura = new THREE.CanvasTexture(canvas);
+    textura.colorSpace = THREE.SRGBColorSpace;
+    textura.anisotropy = renderer.capabilities.getMaxAnisotropy();
+
+    return new THREE.Mesh(
+      new THREE.PlaneGeometry(1.1, 0.275),
+      new THREE.MeshBasicMaterial({
+        map: textura,
+        transparent: true,
+        depthWrite: false,
+      }),
+    );
+  }
+
+  function zonaEnEvento(evento) {
+    const rect = lienzo.getBoundingClientRect();
+    puntero.x = ((evento.clientX - rect.left) / rect.width) * 2 - 1;
+    puntero.y = -((evento.clientY - rect.top) / rect.height) * 2 + 1;
+    raycaster.setFromCamera(puntero, camara);
+    const interseccion = raycaster.intersectObjects(objetosClickables, false)[0];
+    return interseccion?.object.userData.zona || null;
+  }
+
+  function activarZona(zona) {
+    if (zona === zonaActiva) return;
+    zonaActiva = zona;
+    lienzo.style.cursor = zona ? "pointer" : "grab";
+    zonas.forEach((candidata) => {
+      candidata.hover = candidata === zona;
+    });
+  }
+
+  function ajustarCamara() {
+    const ancho = cajaLienzo.clientWidth;
+    const alto = cajaLienzo.clientHeight;
+    if (!ancho || !alto) return;
+
+    renderer.setSize(ancho, alto, false);
+    camara.aspect = ancho / alto;
+    camara.updateProjectionMatrix();
+
+    const escala = ancho < 640 ? 1.38 : 1;
+    posicionBaseCamara.set(4.6 * escala, 3.3, 9.2 * escala);
+    camara.position.copy(posicionBaseCamara);
+    camara.lookAt(0, MEDIDAS.centroHeladera, 0);
+  }
+
+  function animar() {
+    const suavizado = movimientoReducido ? 1 : 0.12;
+
+    zonas.forEach((zona) => {
+      const objetivo = zona.hover ? zona.apertura : 0;
+      zona.grupo.rotation.y += (objetivo - zona.grupo.rotation.y) * suavizado;
+    });
+
+    const hayHover = zonas.some((zona) => zona.hover);
+    luzInterior.intensity += ((hayHover ? 1.4 : 0) - luzInterior.intensity) * 0.08;
+
+    if (!movimientoReducido) {
+      camara.position.x +=
+        (posicionBaseCamara.x + punteroX * 0.35 - camara.position.x) * 0.05;
+      camara.position.y +=
+        (posicionBaseCamara.y - punteroY * 0.18 - camara.position.y) * 0.05;
+      camara.lookAt(0, MEDIDAS.centroHeladera, 0);
+    }
+
+    renderer.render(escena, camara);
+  }
+
+  function mostrarAvisoSinWebgl() {
+    contenedor.classList.add("escena3d--sin-webgl");
+    if (aviso) aviso.hidden = false;
+  }
+}

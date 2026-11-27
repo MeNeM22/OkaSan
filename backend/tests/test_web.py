@@ -86,6 +86,47 @@ def test_formulario_con_fecha_invalida_muestra_error_y_no_guarda(tmp_path):
     assert cliente.get("/estado").json()["heladera"] == []
 
 
+def test_comidas_filtra_por_heladera_o_freezer(tmp_path):
+    cliente = _client(tmp_path)
+    cliente.post("/web/comidas/nueva", data=_comida("Bife"))
+    cliente.post("/web/comidas/nueva", data=_comida("Helado", medio="congelada"))
+
+    heladera = cliente.get("/web/comidas", params={"medio": "refrigerada"})
+    assert heladera.status_code == 200
+    assert "Bife" in heladera.text
+    assert "Helado" not in heladera.text
+    assert 'id="heladera"' in heladera.text
+    assert 'id="freezer"' not in heladera.text
+
+    freezer = cliente.get("/web/comidas", params={"medio": "congelada"})
+    assert freezer.status_code == 200
+    assert "Helado" in freezer.text
+    assert "Bife" not in freezer.text
+    assert 'id="freezer"' in freezer.text
+    assert 'id="heladera"' not in freezer.text
+
+
+def test_comidas_con_medio_invalido_muestra_error(tmp_path):
+    cliente = _client(tmp_path)
+
+    respuesta = cliente.get("/web/comidas", params={"medio": "tibio"})
+
+    assert respuesta.status_code == 400
+    assert "Medio de conservación desconocido" in respuesta.text
+
+
+def test_heladera_3d_y_three_se_sirven_solo_en_comidas(tmp_path):
+    cliente = _client(tmp_path)
+
+    comidas = cliente.get("/web/comidas")
+    assert "data-heladera-3d" in comidas.text
+    assert "/web/estatico/heladera3d.js" in comidas.text
+    assert cliente.get("/web/estatico/heladera3d.js").status_code == 200
+    assert cliente.get("/web/estatico/vendor/three.module.js").status_code == 200
+
+    assert "/web/estatico/heladera3d.js" not in cliente.get("/web/tareas").text
+
+
 def test_mover_y_quitar_comida_por_formulario(tmp_path):
     cliente = _client(tmp_path)
     cliente.post("/web/comidas/nueva", data=_comida())

@@ -110,8 +110,8 @@ def registrar_web(app: FastAPI) -> None:
         return _pagina_inicio(request)
 
     @router.get("/comidas", response_class=HTMLResponse)
-    def ver_comidas(request: Request) -> HTMLResponse:
-        return _pagina_comidas(request)
+    def ver_comidas(request: Request, medio: str | None = None) -> HTMLResponse:
+        return _pagina_comidas(request, medio=medio)
 
     @router.get("/comidas/nueva", response_class=HTMLResponse)
     def formulario_comida(request: Request) -> HTMLResponse:
@@ -160,7 +160,9 @@ def registrar_web(app: FastAPI) -> None:
                 hacia=_medio_desde_texto(hacia),
             )
         except ERRORES_FORMULARIO as error:
-            return _pagina_comidas(request, str(error), CODIGO_FORMULARIO_INCORRECTO)
+            return _pagina_comidas(
+                request, error=str(error), codigo=CODIGO_FORMULARIO_INCORRECTO
+            )
         return _redirigir(RUTA_COMIDAS)
 
     @router.post("/comidas/quitar", response_class=HTMLResponse, response_model=None)
@@ -172,7 +174,9 @@ def registrar_web(app: FastAPI) -> None:
         try:
             _servicio(request).quitar_comida(nombre, medio=_medio_desde_texto(medio))
         except ERRORES_FORMULARIO as error:
-            return _pagina_comidas(request, str(error), CODIGO_FORMULARIO_INCORRECTO)
+            return _pagina_comidas(
+                request, error=str(error), codigo=CODIGO_FORMULARIO_INCORRECTO
+            )
         return _redirigir(RUTA_COMIDAS)
 
     @router.get("/tareas", response_class=HTMLResponse)
@@ -278,22 +282,40 @@ def _pagina_inicio(request: Request) -> HTMLResponse:
 
 def _pagina_comidas(
     request: Request,
+    medio: str | None = None,
     error: str | None = None,
     codigo: int = CODIGO_OK,
 ) -> HTMLResponse:
+    medio_activo: MedioConservacion | None = None
+    if medio:
+        try:
+            medio_activo = _medio_desde_texto(medio)
+        except ValueError as error_de_medio:
+            error = error or str(error_de_medio)
+            codigo = CODIGO_FORMULARIO_INCORRECTO
+
+    medios_visibles = [
+        (opcion, etiqueta)
+        for opcion, etiqueta in MEDIOS
+        if medio_activo is None or opcion is medio_activo
+    ]
     servicio = _servicio(request)
     comidas = {
-        medio.value: [_vista_comida(comida, medio) for comida in servicio.get_comidas(medio)]
-        for medio, _etiqueta in MEDIOS
+        opcion.value: [
+            _vista_comida(comida, opcion) for comida in servicio.get_comidas(opcion)
+        ]
+        for opcion, _etiqueta in medios_visibles
     }
+    titulo = ETIQUETAS_MEDIO[medio_activo] if medio_activo is not None else "Comidas"
     return PLANTILLAS.TemplateResponse(
         request,
         "comidas.html",
         {
-            "titulo": "Comidas",
+            "titulo": titulo,
             "seccion": "comidas",
-            "medios": MEDIOS,
+            "medios": medios_visibles,
             "comidas": comidas,
+            "medio_activo": medio_activo.value if medio_activo is not None else None,
             "error": error,
         },
         status_code=codigo,

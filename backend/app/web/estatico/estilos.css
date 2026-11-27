@@ -632,6 +632,115 @@ select:focus-visible {
 .metrica--pendientes { --acento: var(--primario); }
 .metrica--vencidas { --acento: var(--coral); }
 
+/* Heladera 3D: el texto explica y el canvas invita a tocar las puertas. */
+.escena3d {
+  display: grid;
+  grid-template-columns: minmax(250px, 0.8fr) minmax(320px, 1.2fr);
+  align-items: center;
+  gap: 1.5rem;
+  margin-bottom: 1.1rem;
+  padding: 1.4rem;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio);
+  background: linear-gradient(145deg, #fffdf9, #f1e8da);
+  box-shadow: var(--sombra);
+  overflow: hidden;
+}
+
+.escena3d__titulo {
+  margin: 0.9rem 0 0;
+  font-family: "Fraunces", Georgia, serif;
+  font-size: clamp(1.5rem, 2.8vw, 2rem);
+  line-height: 1.15;
+  letter-spacing: -0.025em;
+}
+
+.escena3d__enlaces {
+  display: flex;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+  margin-top: 1.2rem;
+}
+
+.escena3d__lienzo-caja {
+  position: relative;
+  height: 430px;
+  min-width: 0;
+}
+
+.escena3d__lienzo {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+  touch-action: pan-y;
+}
+
+.escena3d__pista {
+  position: absolute;
+  left: 50%;
+  bottom: 0.15rem;
+  padding: 0.3rem 0.7rem;
+  border: 1px solid var(--borde);
+  border-radius: 999px;
+  background: rgba(255, 253, 249, 0.88);
+  color: var(--texto-suave);
+  font-size: 0.72rem;
+  font-weight: 800;
+  white-space: nowrap;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.escena3d__aviso {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding: 0.8rem 1rem;
+  border: 1px solid var(--borde);
+  border-radius: 10px;
+  background: var(--panel);
+  color: var(--texto-suave);
+  font-size: 0.85rem;
+}
+
+.escena3d--sin-webgl .escena3d__lienzo-caja {
+  display: none;
+}
+
+.escena3d--sin-webgl .escena3d__aviso {
+  display: block;
+}
+
+.filtros {
+  display: flex;
+  gap: 0.35rem;
+  flex-wrap: wrap;
+  margin-bottom: 1.2rem;
+}
+
+.filtro {
+  padding: 0.45rem 0.9rem;
+  border: 1px solid var(--borde);
+  border-radius: 999px;
+  background: var(--panel);
+  color: var(--texto-suave);
+  font-size: 0.85rem;
+  font-weight: 800;
+  text-decoration: none;
+  transition: color 0.2s, background 0.2s, border-color 0.2s;
+}
+
+.filtro:hover {
+  color: var(--texto);
+  border-color: var(--primario);
+}
+
+.filtro.activo {
+  color: #fffaf4;
+  background: var(--primario);
+  border-color: var(--primario);
+}
+
 /* Tablero de tareas: una columna por estado, como un issue board. */
 /* Siempre una al lado de la otra. Si la pantalla es angosta, el tablero se
    desplaza horizontalmente en vez de apilarse. */
@@ -969,6 +1078,16 @@ select:focus-visible {
 
   .formulario__rejilla {
     grid-template-columns: 1fr;
+  }
+
+  .escena3d {
+    grid-template-columns: 1fr;
+    gap: 0.8rem;
+    padding: 1rem;
+  }
+
+  .escena3d__lienzo-caja {
+    height: 330px;
   }
 
   .panel__cabecera,

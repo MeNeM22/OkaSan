@@ -39,6 +39,7 @@ backend/
       http.py               # rutas FastAPI y traducción de errores
     web/
       controladores.py      # páginas HTML: formularios y renderizado
+      estatico/             # CSS, JS y Three.js vendorizado
       plantillas/           # layout, inicio, comidas y tareas
   tests/
     test_comida.py
@@ -255,12 +256,14 @@ La página sigue el patrón de vistas de Lima, pero con **Jinja2**, el equivalen
 
 El diseño es propio, bajo el nombre **"casa cálida"**: fondo de lino con luces muy tenues, tarjetas claras, tipografía serif en los títulos y una paleta sobria (terracota para acciones, verde para la heladera y las tareas terminadas, azul apagado para el freezer, mostaza para "en curso"). Los efectos son deliberadamente tranquilos: apariciones escalonadas, botones con brillo y onda al apretarlos, badges con pulso y contadores que suben desde cero. Todo está en `app/web/estatico/estilos.css`; las plantillas solo eligen clases. Las fuentes se piden a Google Fonts y, si no hay conexión, caen a fuentes del sistema. Se respeta `prefers-reduced-motion`: quien lo pide ve todo sin animaciones.
 
+La página de comidas tiene una **heladera 3D interactiva** hecha con Three.js: la puerta grande es la heladera y la de arriba el freezer. Al pasar el mouse la puerta se entreabre y muestra los estantes; al hacer clic (o tocar, en el celular) se navega a `/web/comidas?medio=refrigerada` o `?medio=congelada`, que filtra el listado. Las pestañas **Todo / Heladera / Freezer** permiten volver. Three.js se sirve localmente desde `app/web/estatico/vendor/three.module.js` (licencia MIT incluida), así que la escena no depende de un CDN. Si WebGL no está disponible, quedan los botones "Ver heladera" y "Ver freezer".
+
 La web **no toca el repositorio ni el dominio**: sus controladores llaman al mismo `ServicioHogar` que usa la API. Por eso una comida cargada en un formulario aparece en `GET /comidas` y una tarea creada por HTTP aparece en la página. Las rutas de la web están bajo `/web` para no pisar los endpoints JSON; `/` muestra el inicio.
 
 | Método | Ruta | Qué hace |
 | --- | --- | --- |
 | `GET` | `/` y `/web` | Inicio |
-| `GET` | `/web/comidas` | Heladera y freezer con sus comidas |
+| `GET` | `/web/comidas` | Heladera y freezer con sus comidas; `?medio=refrigerada` o `?medio=congelada` filtra uno solo |
 | `GET` | `/web/comidas/nueva` | Formulario de alta |
 | `POST` | `/web/comidas/nueva` | Agrega una comida |
 | `POST` | `/web/comidas/mover` | Mueve una comida entre medios |
@@ -276,7 +279,7 @@ La web **no toca el repositorio ni el dominio**: sus controladores llaman al mis
 
 Los formularios siguen el patrón POST → redirección (`303`) → GET, así al recargar la página no se repite el alta. Si los datos están mal o el dominio rechaza la operación, se vuelve a mostrar la misma página con el mensaje y código `400`, sin guardar nada.
 
-Hay solo dos scripts chicos: `formularios.js`, que hace que **Enter pase al siguiente campo vacío** en vez de enviar el formulario (cuando ya no queda ninguno, envía como siempre), y `efectos.js`, que muestra u oculta `origen` y `temporada`, anima los contadores, dibuja la fecha de hoy, genera la onda de los botones y permite arrastrar las tarjetas del tablero. Ninguno es necesario para *leer* la página: si el JS falla, los datos siguen funcionando y el alta de tareas y comidas sigue disponible. No hay `fetch` ni estado en el navegador: el HTML se renderiza en el servidor.
+Hay tres scripts chicos: `formularios.js`, que hace que **Enter pase al siguiente campo vacío** en vez de enviar el formulario (cuando ya no queda ninguno, envía como siempre); `efectos.js`, que muestra u oculta `origen` y `temporada`, anima los contadores, dibuja la fecha de hoy, genera la onda de los botones y permite arrastrar las tarjetas del tablero; y `heladera3d.js`, que dibuja la heladera con Three.js y navega al medio elegido. Ninguno es necesario para *leer* la página: si el JS falla, los datos siguen funcionando y el alta de tareas y comidas sigue disponible. No hay `fetch` ni estado en el navegador: el HTML se renderiza en el servidor.
 
 ## Cómo correrlo
 
