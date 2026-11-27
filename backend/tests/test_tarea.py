@@ -5,8 +5,8 @@ from datetime import date
 import pytest
 
 from app.domain.errores import EstadoInvalidoError, NombreInvalidoError
-from app.domain.persona import Persona
-from app.domain.tarea import EstadoTarea, Tarea
+from app.domain.tareas.persona import Persona
+from app.domain.tareas.tarea import EstadoTarea, Tarea
 
 
 def test_crear_tarea_usa_valores_por_defecto():

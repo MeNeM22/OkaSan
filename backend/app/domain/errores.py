@@ -17,8 +17,8 @@ class CantidadInvalidaError(DominioError):
     """La cantidad de comida no es válida."""
 
 
-class TipoInvalidoError(DominioError):
-    """El tipo de comida no es reconocido."""
+class ComidasDistintasError(DominioError):
+    """Se intentó combinar comidas de nombre o tipo distinto."""
 
 
 class ComidaNoEncontradaError(DominioError):

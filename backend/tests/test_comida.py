@@ -1,80 +1,71 @@
-"""Tests de la clase Comida: sus getters y sus reglas."""
+"""Tests de la clase Comida: getters, estimación de vencimiento y reglas."""
 
-from datetime import date
+from datetime import date, timedelta
 
 import pytest
 
-from app.domain.comida import Comida, TipoComida
 from app.domain.errores import (
     CantidadInvalidaError,
+    ComidasDistintasError,
     NombreInvalidoError,
-    TipoInvalidoError,
 )
+from app.domain.heladera.carne import Carne
+from app.domain.heladera.comida import Comida
+from app.domain.heladera.fruta import Fruta
+from app.domain.heladera.tipo_comida import TipoComida
 
 
 def test_crear_comida_expone_sus_datos_con_getters():
     vencimiento = date(2026, 12, 10)
 
-    comida = Comida.crear(
-        nombre="  Manzanas  ",
-        fecha_vencimiento=vencimiento,
-        cantidad=3,
-        tipo="fruta",
-    )
+    comida = Comida.crear(nombre="  Manzanas  ", fecha_vencimiento=vencimiento, cantidad=3)
 
     assert comida.get_nombre() == "Manzanas"
     assert comida.get_fecha_vencimiento() == vencimiento
     assert comida.get_cantidad() == 3
-    assert comida.get_tipo() is TipoComida.FRUTA
-
-
-def test_crear_comida_por_defecto_es_tipo_otro():
-    comida = Comida.crear(nombre="Arroz", fecha_vencimiento=None, cantidad=1)
-
     assert comida.get_tipo() is TipoComida.OTRO
+    assert comida.get_fecha_es_estimada() is False
+
+
+def test_el_vencimiento_se_estima_segun_el_tipo_cuando_no_se_pasa():
+    fruta = Fruta.crear(nombre="Manzanas", cantidad=3)
+
+    assert fruta.get_fecha_vencimiento() == date.today() + timedelta(days=7)
+    assert fruta.get_fecha_es_estimada() is True
+    assert fruta.get_dias_conservacion_recomendados() == 7
+
+    generica = Comida.crear(nombre="Arroz", cantidad=1)
+    assert generica.get_fecha_vencimiento() is None
+    assert generica.get_fecha_es_estimada() is False
+    assert generica.get_dias_conservacion_recomendados() is None
+
+
+def test_una_fecha_explicita_no_se_marca_como_estimada():
+    vencimiento = date(2026, 12, 10)
+
+    comida = Fruta.crear(nombre="Manzanas", fecha_vencimiento=vencimiento, cantidad=3)
+
+    assert comida.get_fecha_vencimiento() == vencimiento
+    assert comida.get_fecha_es_estimada() is False
 
 
 @pytest.mark.parametrize(
-    ("nombre", "cantidad", "tipo", "error"),
+    ("nombre", "cantidad", "error"),
     [
-        ("   ", 1, "fruta", NombreInvalidoError),
-        ("Manzanas", 0, "fruta", CantidadInvalidaError),
-        ("Manzanas", 1, "insecto", TipoInvalidoError),
+        ("   ", 1, NombreInvalidoError),
+        ("Manzanas", 0, CantidadInvalidaError),
+        ("Manzanas", -1, CantidadInvalidaError),
+        ("Manzanas", "3", CantidadInvalidaError),
+        ("Manzanas", True, CantidadInvalidaError),
     ],
 )
-def test_crear_valida_los_datos(nombre, cantidad, tipo, error):
+def test_crear_valida_los_datos(nombre, cantidad, error):
     with pytest.raises(error):
-        Comida.crear(
-            nombre=nombre,
-            fecha_vencimiento=None,
-            cantidad=cantidad,
-            tipo=tipo,
-        )
-
-
-def test_esta_vencida():
-    comida = Comida.crear(
-        nombre="Manzanas",
-        fecha_vencimiento=date(2026, 12, 10),
-        cantidad=3,
-        tipo="fruta",
-    )
-
-    assert comida.esta_vencida(date(2026, 12, 9)) is False
-    assert comida.esta_vencida(date(2026, 12, 10)) is False
-    assert comida.esta_vencida(date(2026, 12, 11)) is True
-
-    sin_vencimiento = Comida.crear(nombre="Arroz", fecha_vencimiento=None, cantidad=1)
-    assert sin_vencimiento.esta_vencida(date(2030, 1, 1)) is False
+        Comida.crear(nombre=nombre, cantidad=cantidad)
 
 
 def test_aumentar_cantidad_modifica_la_misma_comida():
-    comida = Comida.crear(
-        nombre="Manzanas",
-        fecha_vencimiento=date(2026, 12, 10),
-        cantidad=3,
-        tipo="fruta",
-    )
+    comida = Comida.crear(nombre="Manzanas", cantidad=3)
 
     comida.aumentar_cantidad(1)
 
@@ -84,18 +75,31 @@ def test_aumentar_cantidad_modifica_la_misma_comida():
         comida.aumentar_cantidad(0)
 
 
-def test_combinar_con_suma_cantidades_y_conserva_la_fecha_mas_proxima():
-    primera = Comida.crear(
+def test_esta_vencida():
+    comida = Comida.crear(
         nombre="Manzanas",
         fecha_vencimiento=date(2026, 12, 10),
         cantidad=3,
-        tipo="fruta",
     )
-    segunda = Comida.crear(
+
+    assert comida.esta_vencida(date(2026, 12, 9)) is False
+    assert comida.esta_vencida(date(2026, 12, 10)) is False
+    assert comida.esta_vencida(date(2026, 12, 11)) is True
+
+    sin_vencimiento = Comida.crear(nombre="Arroz", cantidad=1)
+    assert sin_vencimiento.esta_vencida(date(2030, 1, 1)) is False
+
+
+def test_combinar_con_suma_cantidades_y_conserva_la_fecha_mas_proxima():
+    primera = Fruta.crear(
+        nombre="Manzanas",
+        fecha_vencimiento=date(2026, 12, 10),
+        cantidad=3,
+    )
+    segunda = Fruta.crear(
         nombre="Manzanas",
         fecha_vencimiento=date(2026, 12, 15),
         cantidad=1,
-        tipo="fruta",
     )
 
     primera.combinar_con(segunda)
@@ -105,19 +109,29 @@ def test_combinar_con_suma_cantidades_y_conserva_la_fecha_mas_proxima():
 
 
 def test_combinar_con_toma_la_fecha_mas_proxima_incluso_si_viene_despues():
-    antigua = Comida.crear(
+    antigua = Fruta.crear(
         nombre="Manzanas",
         fecha_vencimiento=date(2026, 12, 10),
         cantidad=3,
-        tipo="fruta",
     )
-    nueva = Comida.crear(
+    nueva = Fruta.crear(
         nombre="Manzanas",
         fecha_vencimiento=date(2026, 12, 15),
         cantidad=1,
-        tipo="fruta",
     )
 
     nueva.combinar_con(antigua)
 
     assert nueva.get_fecha_vencimiento() == date(2026, 12, 10)
+
+
+def test_combinar_con_rechaza_comidas_distintas():
+    manzana = Fruta.crear(nombre="Manzanas", cantidad=3)
+    pera = Fruta.crear(nombre="Peras", cantidad=1)
+    carne_llamada_manzana = Carne.crear(nombre="Manzanas", cantidad=1)
+
+    with pytest.raises(ComidasDistintasError):
+        manzana.combinar_con(pera)
+
+    with pytest.raises(ComidasDistintasError):
+        manzana.combinar_con(carne_llamada_manzana)

@@ -5,9 +5,9 @@ from datetime import date
 import pytest
 
 from app.domain.errores import TareaNoEncontradaError, TareaYaExisteError
-from app.domain.lista_tareas import ListaDeTareas
-from app.domain.persona import Persona
-from app.domain.tarea import EstadoTarea, Tarea
+from app.domain.tareas.lista_tareas import ListaDeTareas
+from app.domain.tareas.persona import Persona
+from app.domain.tareas.tarea import EstadoTarea, Tarea
 
 
 def test_agregar_y_listar_tareas():
@@ -38,7 +38,7 @@ def test_buscar_por_nombre_ignora_mayusculas_y_espacios():
     assert lista.get_tarea_por_nombre("Cocinar") is None
 
 
-def test_tareas_pendientes_y_marcar_como_hecha():
+def test_tareas_pendientes_no_incluye_las_que_estan_en_curso():
     lista = ListaDeTareas()
     barrer = Tarea.crear(nombre="Barrer")
     lista.agregar_tarea(barrer)
@@ -58,7 +58,7 @@ def test_marcar_tarea_inexistente():
         ListaDeTareas().marcar_como_hecha("Barrer")
 
 
-def test_tareas_por_responsable():
+def test_tareas_por_responsable_compara_por_nombre():
     ana = Persona.crear(nombre="Ana")
     beto = Persona.crear(nombre="Beto")
     lista = ListaDeTareas()

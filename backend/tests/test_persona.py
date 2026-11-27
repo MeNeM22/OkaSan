@@ -3,7 +3,7 @@
 import pytest
 
 from app.domain.errores import NombreInvalidoError
-from app.domain.persona import Persona
+from app.domain.tareas.persona import Persona
 
 
 def test_crear_persona_limpia_el_nombre_y_lo_expone():

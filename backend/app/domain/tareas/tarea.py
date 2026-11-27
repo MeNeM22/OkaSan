@@ -7,7 +7,7 @@ from datetime import date
 from enum import StrEnum
 
 from app.domain.errores import EstadoInvalidoError, NombreInvalidoError
-from app.domain.persona import Persona
+from app.domain.tareas.persona import Persona
 
 
 class EstadoTarea(StrEnum):

@@ -10,16 +10,21 @@ Fase 1: **solo dominio**. No hay API, base de datos ni interfaz. Todo vive en ob
 backend/
   app/
     domain/
-      errores.py    # errores del dominio
-      comida.py     # Comida (clase padre) y TipoComida
-      carne.py      # Carne (fija TipoComida.CARNE)
-      pescado.py    # Pescado (fija TipoComida.PESCADO)
-      fruta.py      # Fruta (fija TipoComida.FRUTA)
-      verdura.py    # Verdura (fija TipoComida.VERDURA)
-      heladera.py   # Heladera, contenedor de comida
-      persona.py    # Persona, responsable de tareas
-      tarea.py      # Tarea y EstadoTarea
-      lista_tareas.py  # ListaDeTareas, contenedor de tareas
+      errores.py       # errores compartidos del dominio
+      nombres.py       # normalizar_nombre(), regla compartida de búsqueda
+      heladera/        # contexto de comida y conservación
+        comida.py
+        tipo_comida.py
+        conservacion.py  # días estimados y fuentes
+        carne.py
+        pescado.py
+        fruta.py
+        verdura.py
+        heladera.py
+      tareas/          # contexto de tareas del hogar
+        persona.py
+        tarea.py
+        lista_tareas.py
   tests/
     test_comida.py
     test_subclases.py
@@ -35,24 +40,25 @@ El dominio no importa frameworks ni persistencia. Cuando se agregue una interfaz
 
 `Comida` es mutable y tiene:
 
-- `get_nombre()`
-- `get_fecha_vencimiento()`
-- `get_cantidad()`
-- `get_tipo()` (`TipoComida`: `FRUTA`, `VERDURA`, `CARNE`, `PESCADO`, `PASTA`, `LACTEO`, `OTRO`)
+- `get_nombre()`, `get_fecha_vencimiento()`, `get_cantidad()`, `get_tipo()`
+- `get_fecha_es_estimada()`: indica si el vencimiento lo calculó el sistema o lo puso el usuario.
+- `get_dias_conservacion_recomendados()`
 - `aumentar_cantidad(cantidad)`: suma unidades **sobre la misma comida**.
 - `esta_vencida(fecha_actual=None)`
-- `combinar_con(otra_comida)`: usa `aumentar_cantidad()` y conserva la fecha de vencimiento más próxima.
+- `combinar_con(otra_comida)`: suma cantidades, conserva la fecha más próxima y exige mismo nombre y tipo (`ComidasDistintasError` si no).
 
-Las clases hijas (`Carne`, `Pescado`, `Fruta`, `Verdura`) fijan su `tipo` automáticamente, por lo que no hace falta pasarlo al crearlas. Agregán sus propios datos y una recomendación orientativa de conservación en heladera:
+La fecha de vencimiento es **opcional**: si no se pasa, se estima con el día conservador de cada tipo (`date.today() + días`) y se marca como estimada. `Comida` genérica (`TipoComida.OTRO`) no tiene estimación y se guarda sin fecha.
 
-| Clase | Dato propio | `get_dias_conservacion_recomendados()` |
+Las clases hijas fijan su `tipo` automáticamente y no hace falta pasarlo:
+
+| Clase | Dato propio | Días estimados en heladera |
 | --- | --- | --- |
-| `Carne` | `get_corte()` | 3 (sin congelar) |
-| `Pescado` | `get_origen()` | 2 (sin congelar) |
+| `Carne` | — | 3 (cortes frescos, sin congelar) |
+| `Pescado` | `get_origen()` | 1 (pescado fresco) |
 | `Fruta` | `get_temporada()` | 7 |
 | `Verdura` | `get_temporada()` | 5 |
 
-Ejemplo: al elegir "Carne" en la futura página se crea `Carne.crear(nombre="Bife de chorizo", ...)`, sin pasar `tipo="carne"` a mano. El `Freezer` se agregará más adelante para separar conservación refrigerada de congelada.
+Los días y sus fuentes (USDA FSIS, FoodSafety.gov y FoodKeeper) están documentados en `backend/app/domain/heladera/conservacion.py`. Son orientativos: no reemplazan el control visual del alimento. `Carne` no tiene `corte`: el nombre ya identifica el producto. El `Freezer` se agregará más adelante para separar conservación refrigerada de congelada.
 
 `Heladera` guarda comidas (incluidas las subclases) y ofrece:
 
@@ -66,25 +72,14 @@ Ejemplo:
 ```python
 from datetime import date
 
-from app.domain.comida import Comida
-from app.domain.heladera import Heladera
+from app.domain.heladera import Fruta, Heladera
 
 heladera = Heladera()
 heladera.agregar_comida(
-    Comida.crear(
-        nombre="Manzanas",
-        fecha_vencimiento=date(2026, 12, 10),
-        cantidad=3,
-        tipo="fruta",
-    )
+    Fruta.crear(nombre="Manzanas", fecha_vencimiento=date(2026, 12, 10), cantidad=3)
 )
 heladera.agregar_comida(
-    Comida.crear(
-        nombre="Manzanas",
-        fecha_vencimiento=date(2026, 12, 15),
-        cantidad=1,
-        tipo="fruta",
-    )
+    Fruta.crear(nombre="Manzanas", fecha_vencimiento=date(2026, 12, 15), cantidad=1)
 )
 
 assert heladera.get_comidas()[0].get_cantidad() == 4
@@ -105,20 +100,18 @@ assert heladera.get_comidas()[0].get_fecha_vencimiento() == date(2026, 12, 10)
 
 - `agregar_tarea(tarea)`: dos tareas con el mismo nombre no se permiten (`TareaYaExisteError`).
 - `get_tareas()`, `get_tarea_por_nombre(nombre)`, `tareas_pendientes()`.
-- `get_tareas_por_responsable(persona)`.
+- `get_tareas_por_responsable(persona)`: compara por nombre, porque `Persona` todavía no tiene identificador.
 - `marcar_como_hecha(nombre)`: cambia el estado de la misma tarea.
 - `quitar_tarea(nombre)`.
 
-La búsqueda por nombre ignora mayúsculas y espacios, igual que en la heladera.
+`tareas_pendientes()` devuelve **solo** las que están en estado `PENDIENTE` (no incluye `EN_CURSO`). La búsqueda por nombre ignora mayúsculas y espacios, igual que en la heladera.
 
 Ejemplo:
 
 ```python
 from datetime import date
 
-from app.domain.lista_tareas import ListaDeTareas
-from app.domain.persona import Persona
-from app.domain.tarea import Tarea
+from app.domain.tareas import ListaDeTareas, Persona, Tarea
 
 ana = Persona.crear(nombre="Ana")
 lista = ListaDeTareas()

@@ -5,12 +5,9 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 from app.domain.errores import TareaNoEncontradaError, TareaYaExisteError
-from app.domain.persona import Persona
-from app.domain.tarea import EstadoTarea, Tarea
-
-
-def _normalizar(nombre: str) -> str:
-    return nombre.strip().casefold()
+from app.domain.nombres import normalizar_nombre
+from app.domain.tareas.persona import Persona
+from app.domain.tareas.tarea import EstadoTarea, Tarea
 
 
 @dataclass(slots=True)
@@ -31,41 +28,45 @@ class ListaDeTareas:
 
     def get_tarea_por_nombre(self, nombre: str) -> Tarea | None:
         """Busca una tarea por nombre, sin importar mayúsculas ni espacios."""
-        buscado = _normalizar(nombre)
+        buscado = normalizar_nombre(nombre)
         for tarea in self._tareas:
-            if _normalizar(tarea.get_nombre()) == buscado:
+            if normalizar_nombre(tarea.get_nombre()) == buscado:
                 return tarea
         return None
 
     def tareas_pendientes(self) -> list[Tarea]:
-        """Devuelve las tareas que todavía no están hechas."""
+        """Devuelve las tareas en estado PENDIENTE (no incluye EN_CURSO)."""
         return [tarea for tarea in self._tareas if tarea.get_estado() is EstadoTarea.PENDIENTE]
 
     def get_tareas_por_responsable(self, persona: Persona) -> list[Tarea]:
-        """Devuelve las tareas asignadas a una persona."""
-        nombre = _normalizar(persona.get_nombre())
+        """Devuelve las tareas asignadas a una persona, comparando por nombre.
+
+        `Persona` todavía no tiene identificador, así que dos objetos con el
+        mismo nombre se consideran la misma persona.
+        """
+        nombre = normalizar_nombre(persona.get_nombre())
         return [
             tarea
             for tarea in self._tareas
             if tarea.get_responsable() is not None
-            and _normalizar(tarea.get_responsable().get_nombre()) == nombre
+            and normalizar_nombre(tarea.get_responsable().get_nombre()) == nombre
         ]
 
     def marcar_como_hecha(self, nombre: str) -> Tarea:
         """Marca como hecha la tarea buscada y la devuelve."""
-        tarea = self._obtener(nombre)
+        tarea = self._buscar_tarea_o_fallar(nombre)
         tarea.cambiar_estado(EstadoTarea.HECHA)
         return tarea
 
     def quitar_tarea(self, nombre: str) -> Tarea:
         """Saca una tarea de la lista y la devuelve."""
-        buscado = _normalizar(nombre)
+        buscado = normalizar_nombre(nombre)
         for indice, tarea in enumerate(self._tareas):
-            if _normalizar(tarea.get_nombre()) == buscado:
+            if normalizar_nombre(tarea.get_nombre()) == buscado:
                 return self._tareas.pop(indice)
         raise TareaNoEncontradaError(f"No existe la tarea '{nombre}'")
 
-    def _obtener(self, nombre: str) -> Tarea:
+    def _buscar_tarea_o_fallar(self, nombre: str) -> Tarea:
         tarea = self.get_tarea_por_nombre(nombre)
         if tarea is None:
             raise TareaNoEncontradaError(f"No existe la tarea '{nombre}'")

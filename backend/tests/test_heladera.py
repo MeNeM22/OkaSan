@@ -4,29 +4,28 @@ from datetime import date
 
 import pytest
 
-from app.domain.comida import Comida
-from app.domain.errores import ComidaNoEncontradaError
-from app.domain.heladera import Heladera
+from app.domain.errores import ComidaNoEncontradaError, ComidasDistintasError
+from app.domain.heladera.carne import Carne
+from app.domain.heladera.comida import Comida
+from app.domain.heladera.heladera import Heladera
 
 
 def hacer_comida(
     nombre: str = "Manzanas",
     fecha_vencimiento: date | None = date(2026, 12, 10),
     cantidad: int = 3,
-    tipo: str = "fruta",
 ) -> Comida:
     return Comida.crear(
         nombre=nombre,
         fecha_vencimiento=fecha_vencimiento,
         cantidad=cantidad,
-        tipo=tipo,
     )
 
 
 def test_agregar_y_listar_comidas():
     heladera = Heladera()
     manzanas = hacer_comida()
-    costillas = hacer_comida(nombre="Costillas", tipo="carne")
+    costillas = Carne.crear(nombre="Costillas", cantidad=1)
 
     heladera.agregar_comida(manzanas)
     heladera.agregar_comida(costillas)
@@ -46,6 +45,14 @@ def test_agregar_misma_comida_aumenta_la_cantidad():
     assert comidas[0] is primera  # sigue siendo el mismo objeto, no uno nuevo
     assert comidas[0].get_cantidad() == 4
     assert comidas[0].get_fecha_vencimiento() == date(2026, 12, 10)
+
+
+def test_no_combina_comidas_con_el_mismo_nombre_pero_tipo_distinto():
+    heladera = Heladera()
+    heladera.agregar_comida(hacer_comida(nombre="Manzanas"))
+
+    with pytest.raises(ComidasDistintasError):
+        heladera.agregar_comida(Carne.crear(nombre="Manzanas", cantidad=1))
 
 
 def test_buscar_por_nombre_ignora_mayusculas_y_espacios():
