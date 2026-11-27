@@ -1,5 +1,7 @@
 """Tests de las páginas HTML: formularios, renderizado y uso del servicio."""
 
+import re
+
 from fastapi.testclient import TestClient
 
 from app.adaptadores.http import crear_app
@@ -37,6 +39,24 @@ def test_layout_carga_el_script_de_formularios(tmp_path):
     pagina = cliente.get("/web")
     assert "/web/estatico/formularios.js" in pagina.text
     assert cliente.get("/web/estatico/formularios.js").status_code == 200
+
+
+def test_inicio_muestra_resumen_y_navegacion_activa(tmp_path):
+    cliente = _client(tmp_path)
+    cliente.post("/web/comidas/nueva", data=_comida())
+    cliente.post("/web/tareas/nueva", data={"nombre": "Lavar"})
+
+    inicio = cliente.get("/web")
+    assert 'data-valor="1"' in inicio.text
+    assert "Todo al día" in inicio.text
+    assert 'class="enlace activo" href="/web/comidas"' in cliente.get("/web/comidas").text
+
+
+def test_estilos_y_efectos_se_sirven(tmp_path):
+    cliente = _client(tmp_path)
+
+    assert cliente.get("/web/estatico/estilos.css").status_code == 200
+    assert cliente.get("/web/estatico/efectos.js").status_code == 200
 
 
 def test_agregar_comida_por_formulario_se_ve_en_la_web_y_en_la_api(tmp_path):
@@ -129,6 +149,33 @@ def test_tareas_por_formulario(tmp_path):
         == 303
     )
     assert cliente.get("/tareas").json() == []
+
+
+def test_tareas_se_agrupan_en_un_tablero_de_tres_columnas(tmp_path):
+    cliente = _client(tmp_path)
+    cliente.post("/web/tareas/nueva", data={"nombre": "Lavar los platos"})
+    cliente.post("/web/tareas/nueva", data={"nombre": "Regar las plantas"})
+    cliente.post("/web/tareas/nueva", data={"nombre": "Pagar la luz"})
+    cliente.post(
+        "/web/tareas/estado",
+        data={"nombre": "Regar las plantas", "estado": "en_curso"},
+    )
+    cliente.post(
+        "/web/tareas/estado",
+        data={"nombre": "Pagar la luz", "estado": "hecha"},
+    )
+
+    pagina = cliente.get("/web/tareas")
+
+    assert pagina.text.count('class="tablero__columna aparecer"') == 3
+    for estado in ("pendiente", "en_curso", "hecha"):
+        assert f'data-estado="{estado}"' in pagina.text
+    assert re.search(
+        r'data-estado="pendiente".*?Lavar los platos', pagina.text, flags=re.DOTALL
+    )
+    assert re.search(r'data-estado="en_curso".*?Regar las plantas', pagina.text, flags=re.DOTALL)
+    assert re.search(r'data-estado="hecha".*?Pagar la luz', pagina.text, flags=re.DOTALL)
+    assert "Hecha" in pagina.text
 
 
 def test_estado_de_tarea_invalido_muestra_error(tmp_path):

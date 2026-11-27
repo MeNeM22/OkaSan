@@ -1,27 +1,45 @@
 {% extends "layout.html" %} {% block contenido %}
-<div class="row justify-content-center">
-  <div class="col-md-8 col-lg-6">
-    <div class="card shadow-sm">
-      <div class="card-body p-4">
-        <h1 class="h3 mb-4">Agregar tarea</h1>
-        <form method="post" action="/web/tareas/nueva" novalidate>
-          <div class="mb-3">
-            <label for="nombre" class="form-label">Nombre</label>
-            <input id="nombre" name="nombre" type="text" value="{{ valores.nombre }}" class="form-control" required />
-          </div>
-          <div class="mb-3">
-            <label for="responsable" class="form-label">Responsable (opcional)</label>
-            <input id="responsable" name="responsable" type="text" value="{{ valores.responsable }}" class="form-control" />
-          </div>
-          <div class="mb-4">
-            <label for="fecha_limite" class="form-label">Fecha límite (opcional)</label>
-            <input id="fecha_limite" name="fecha_limite" type="date" value="{{ valores.fecha_limite }}" class="form-control" />
-          </div>
-          <button type="submit" class="btn btn-primary w-100">Agregar</button>
-        </form>
-        <p class="text-center mt-3 mb-0"><a href="/web/tareas">Volver a Tareas</a></p>
-      </div>
+<div class="cabecera aparecer">
+  <div>
+    <h1 class="titulo titulo--chico">Agregar tarea</h1>
+    <p class="bajada">Una cosa pendiente menos. Podés dejar el responsable y la fecha para después.</p>
+  </div>
+  <a class="boton boton--suave" href="/web/tareas">Volver</a>
+</div>
+
+<section class="panel panel--tareas aparecer" style="--retraso: 0.1s">
+  <div class="panel__cabecera">
+    <span class="panel__icono" aria-hidden="true">＋</span>
+    <div>
+      <h2 class="panel__titulo">Datos de la tarea</h2>
+      <p class="panel__subtitulo">Arranca en estado pendiente</p>
     </div>
   </div>
-</div>
+
+  <div class="panel__cuerpo">
+    <form class="formulario" method="post" action="/web/tareas/nueva" novalidate>
+      <div class="campo">
+        <label for="nombre">Nombre</label>
+        <input id="nombre" name="nombre" type="text" value="{{ valores.nombre }}" placeholder="Ej: Sacar la basura" required />
+      </div>
+      <div class="formulario__rejilla">
+        <div class="campo">
+          <label for="responsable">Responsable (opcional)</label>
+          <input id="responsable" name="responsable" type="text" value="{{ valores.responsable }}" placeholder="Ej: Ana" />
+        </div>
+        <div class="campo">
+          <label for="fecha_limite">Fecha límite (opcional)</label>
+          <input id="fecha_limite" name="fecha_limite" type="date" value="{{ valores.fecha_limite }}" />
+        </div>
+      </div>
+
+      <div class="formulario__acciones">
+        <button type="submit" class="boton">Guardar tarea <span aria-hidden="true">→</span></button>
+        <a class="boton boton--suave" href="/web/tareas">Cancelar</a>
+      </div>
+    </form>
+  </div>
+</section>
+
+<p class="nota"><span class="punto" aria-hidden="true"></span> Los cambios se guardan en el hogar, no solo en esta pantalla.</p>
 {% endblock %}

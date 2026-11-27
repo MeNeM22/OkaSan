@@ -1,12 +1,54 @@
 {% extends "layout.html" %} {% block contenido %}
-<div class="p-5 bg-body border rounded-3">
-  <h1 class="display-5 fw-bold">OkaSan</h1>
-  <p class="lead mb-3">
-    Todo lo que hay en la heladera y en el freezer, y las tareas del hogar, en un solo lugar.
-  </p>
-  <div class="d-flex gap-2">
-    <a class="btn btn-primary" href="/web/comidas">Ver comidas</a>
-    <a class="btn btn-outline-primary" href="/web/tareas">Ver tareas</a>
+<section class="hero">
+  <div class="aparecer">
+    <span class="pill">
+      <span class="punto {% if conteo.vencidas %}punto--alerta{% endif %}" aria-hidden="true"></span>
+      {% if conteo.vencidas %}{{ conteo.vencidas }} tareas vencidas{% else %}Todo al día{% endif %}
+      · <span id="hoy"></span>
+    </span>
+    <h1 class="titulo">Tu casa, <span class="titulo__degrade">bien ordenada.</span></h1>
+    <p class="bajada">
+      Qué comidas hay, cuáles se van a vencer y qué falta hacer. Todo junto, sin hojas de cálculo ni
+      mensajes perdidos.
+    </p>
+    <div class="hero__acciones">
+      <a class="boton" href="/web/comidas">Ver comidas <span aria-hidden="true">→</span></a>
+      <a class="boton boton--suave" href="/web/tareas">Ver tareas</a>
+    </div>
   </div>
-</div>
+
+  <div class="hero__visual aparecer" style="--retraso: 0.12s" aria-hidden="true">
+    <div class="tarjeta-flotante tarjeta-flotante--heladera">
+      <span>🥬</span>
+      <span><strong>Heladera</strong><small>siempre a la vista</small></span>
+    </div>
+    <div class="tarjeta-flotante tarjeta-flotante--freezer">
+      <span>❄️</span>
+      <span><strong>Freezer</strong><small>sin sorpresas</small></span>
+    </div>
+    <div class="tarjeta-flotante tarjeta-flotante--tareas">
+      <span>✨</span>
+      <span><strong>Tareas</strong><small>cada una en su lugar</small></span>
+    </div>
+  </div>
+</section>
+
+<section class="metricas aparecer" style="--retraso: 0.2s" aria-label="Resumen del hogar">
+  <a class="metrica metrica--heladera" href="/web/comidas">
+    <span class="metrica__numero" data-valor="{{ conteo.heladera }}">0</span>
+    <span class="metrica__etiqueta">Comidas en la heladera</span>
+  </a>
+  <a class="metrica metrica--freezer" href="/web/comidas">
+    <span class="metrica__numero" data-valor="{{ conteo.freezer }}">0</span>
+    <span class="metrica__etiqueta">Comidas en el freezer</span>
+  </a>
+  <a class="metrica metrica--pendientes" href="/web/tareas">
+    <span class="metrica__numero" data-valor="{{ conteo.pendientes }}">0</span>
+    <span class="metrica__etiqueta">Tareas pendientes</span>
+  </a>
+  <a class="metrica metrica--vencidas" href="/web/tareas">
+    <span class="metrica__numero" data-valor="{{ conteo.vencidas }}">0</span>
+    <span class="metrica__etiqueta">Tareas vencidas</span>
+  </a>
+</section>
 {% endblock %}

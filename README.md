@@ -251,7 +251,9 @@ Ejemplo de comida:
 
 ## Web con plantillas
 
-La página sigue el patrón de vistas de Lima, pero con **Jinja2**, el equivalente de Handlebars en Python: `{{ variable }}`, `{% if %}`, `{% for %}` y `{% extends %}` en vez de `{{#if}}`, `{{#each}}` y `layout.hbs`. No hay npm ni build: FastAPI sirve el HTML ya armado y Bootstrap se carga desde un CDN (necesita conexión).
+La página sigue el patrón de vistas de Lima, pero con **Jinja2**, el equivalente de Handlebars en Python: `{{ variable }}`, `{% if %}`, `{% for %}` y `{% extends %}` en vez de `{{#if}}`, `{{#each}}` y `layout.hbs`. No hay npm ni build: FastAPI sirve el HTML ya armado.
+
+El diseño es propio, bajo el nombre **"casa cálida"**: fondo de lino con luces muy tenues, tarjetas claras, tipografía serif en los títulos y una paleta sobria (terracota para acciones, verde para la heladera y las tareas terminadas, azul apagado para el freezer, mostaza para "en curso"). Los efectos son deliberadamente tranquilos: apariciones escalonadas, botones con brillo y onda al apretarlos, badges con pulso y contadores que suben desde cero. Todo está en `app/web/estatico/estilos.css`; las plantillas solo eligen clases. Las fuentes se piden a Google Fonts y, si no hay conexión, caen a fuentes del sistema. Se respeta `prefers-reduced-motion`: quien lo pide ve todo sin animaciones.
 
 La web **no toca el repositorio ni el dominio**: sus controladores llaman al mismo `ServicioHogar` que usa la API. Por eso una comida cargada en un formulario aparece en `GET /comidas` y una tarea creada por HTTP aparece en la página. Las rutas de la web están bajo `/web` para no pisar los endpoints JSON; `/` muestra el inicio.
 
@@ -263,16 +265,18 @@ La web **no toca el repositorio ni el dominio**: sus controladores llaman al mis
 | `POST` | `/web/comidas/nueva` | Agrega una comida |
 | `POST` | `/web/comidas/mover` | Mueve una comida entre medios |
 | `POST` | `/web/comidas/quitar` | Quita una comida |
-| `GET` | `/web/tareas` | Listado de tareas |
+| `GET` | `/web/tareas` | Tablero de tareas en 3 columnas: Pendiente, En curso y Hecha |
 | `GET` | `/web/tareas/nueva` | Formulario de alta |
 | `POST` | `/web/tareas/nueva` | Agrega una tarea |
 | `POST` | `/web/tareas/estado` | Cambia el estado |
 | `POST` | `/web/tareas/responsable` | Asigna o quita responsable |
 | `POST` | `/web/tareas/quitar` | Quita una tarea |
 
+`/web/tareas` es un **tablero de tres columnas**, una por estado (`pendiente`, `en_curso`, `hecha`), parecido a un issue board. Cada tarjeta muestra responsable y fecha, y tiene botones para mandarla a otra columna; el controlador agrupa las tareas con el mismo `EstadoTarea` que usa la API, así no hay estados duplicados ni magia en la plantilla. En pantallas chicas las columnas se apilan.
+
 Los formularios siguen el patrón POST → redirección (`303`) → GET, así al recargar la página no se repite el alta. Si los datos están mal o el dominio rechaza la operación, se vuelve a mostrar la misma página con el mensaje y código `400`, sin guardar nada.
 
-Hay solo dos scripts chicos: el del formulario de comidas, que muestra u oculta `origen` y `temporada` según el tipo, y `formularios.js`, que hace que **Enter pase al siguiente campo vacío** en vez de enviar el formulario. Cuando ya no queda ningún campo vacío, Enter envía como siempre. No hay `fetch` ni estado en el navegador: el HTML se renderiza en el servidor.
+Hay solo dos scripts chicos: `formularios.js`, que hace que **Enter pase al siguiente campo vacío** en vez de enviar el formulario (cuando ya no queda ninguno, envía como siempre), y `efectos.js`, que muestra u oculta `origen` y `temporada`, anima los contadores, dibuja la fecha de hoy y genera la onda de los botones. Ninguno es necesario para usar la página: si el JS falla, los datos siguen funcionando. No hay `fetch` ni estado en el navegador: el HTML se renderiza en el servidor.
 
 ## Cómo correrlo
 

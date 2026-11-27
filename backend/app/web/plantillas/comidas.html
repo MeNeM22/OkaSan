@@ -1,61 +1,76 @@
 {% extends "layout.html" %} {% block contenido %}
-<div class="d-flex justify-content-between align-items-start my-3">
+<div class="cabecera aparecer">
   <div>
-    <h1 class="h2 fw-bold mb-1">Comidas</h1>
-    <p class="text-muted mb-0">Las que están en la heladera y las que están en el freezer.</p>
+    <h1 class="titulo titulo--chico">Lo que hay para comer</h1>
+    <p class="bajada">Heladera y freezer de un vistazo. Mové, quitá o sumá algo nuevo.</p>
   </div>
-  <a class="btn btn-primary" href="/web/comidas/nueva">Agregar comida</a>
+  <a class="boton" href="/web/comidas/nueva">Agregar comida <span aria-hidden="true">＋</span></a>
 </div>
 
 {% for medio, titulo in medios %}
-<section class="card mb-4">
-  <div class="card-header fw-semibold">{{ titulo }}</div>
-  <div class="card-body p-0">
+<section
+  class="panel aparecer {% if medio.value == 'refrigerada' %}panel--heladera{% else %}panel--freezer{% endif %}"
+  style="--retraso: {{ 0.08 + loop.index0 * 0.1 }}s"
+>
+  <div class="panel__cabecera">
+    <span class="panel__icono" aria-hidden="true">{% if medio.value == 'refrigerada' %}🥬{% else %}❄️{% endif %}</span>
+    <div>
+      <h2 class="panel__titulo">{{ titulo }}</h2>
+      <p class="panel__subtitulo">
+        {% if medio.value == 'refrigerada' %}Frescas y listas para usar{% else %}Guardadas para después{% endif %}
+      </p>
+    </div>
+  </div>
+
+  <div class="panel__cuerpo">
     {% if comidas[medio] %}
-    <div class="table-responsive">
-      <table class="table table-bordered align-middle mb-0">
-        <thead class="table-light">
+    <div class="desplazable">
+      <table class="tabla">
+        <thead>
           <tr>
             <th>Nombre</th>
             <th>Tipo</th>
             <th>Cantidad</th>
             <th>Vencimiento</th>
-            <th class="text-center">Acciones</th>
+            <th style="text-align: right">Acciones</th>
           </tr>
         </thead>
         <tbody>
           {% for comida in comidas[medio] %}
-          <tr>
+          <tr class="aparecer" style="--retraso: {{ 0.12 + loop.index0 * 0.04 }}s">
             <td>{{ comida.nombre }}</td>
             <td>{{ comida.tipo_texto }}</td>
             <td>{{ comida.cantidad }}</td>
             <td>
               {% if comida.fecha_vencimiento %}
                 {{ comida.fecha_vencimiento }}
-                {% if comida.fecha_es_estimada %}<span class="badge bg-secondary">estimada</span>{% endif %}
+                {% if comida.fecha_es_estimada %}
+                <span class="etiqueta etiqueta--estimada">estimada</span>
+                {% endif %}
               {% else %}
-                <span class="text-muted">—</span>
+                <span class="etiqueta">sin fecha</span>
               {% endif %}
             </td>
-            <td class="text-center">
-              <form class="d-inline" method="post" action="/web/comidas/mover">
-                <input type="hidden" name="nombre" value="{{ comida.nombre }}" />
-                <input type="hidden" name="desde" value="{{ medio }}" />
-                <input type="hidden" name="hacia" value="{{ comida.medio_opuesto }}" />
-                <button type="submit" class="btn btn-outline-primary btn-sm">
-                  Mover a {{ comida.destino }}
-                </button>
-              </form>
-              <form
-                class="d-inline"
-                method="post"
-                action="/web/comidas/quitar"
-                onsubmit="return confirm('¿Quitar {{ comida.nombre }}?')"
-              >
-                <input type="hidden" name="nombre" value="{{ comida.nombre }}" />
-                <input type="hidden" name="medio" value="{{ medio }}" />
-                <button type="submit" class="btn btn-outline-danger btn-sm">Quitar</button>
-              </form>
+            <td>
+              <div class="acciones">
+                <form method="post" action="/web/comidas/mover">
+                  <input type="hidden" name="nombre" value="{{ comida.nombre }}" />
+                  <input type="hidden" name="desde" value="{{ medio }}" />
+                  <input type="hidden" name="hacia" value="{{ comida.medio_opuesto }}" />
+                  <button type="submit" class="boton boton--suave boton--chico">
+                    Mover a {{ comida.destino }}
+                  </button>
+                </form>
+                <form
+                  method="post"
+                  action="/web/comidas/quitar"
+                  onsubmit="return confirm('¿Quitar {{ comida.nombre }}?')"
+                >
+                  <input type="hidden" name="nombre" value="{{ comida.nombre }}" />
+                  <input type="hidden" name="medio" value="{{ medio }}" />
+                  <button type="submit" class="boton boton--peligro boton--chico">Quitar</button>
+                </form>
+              </div>
             </td>
           </tr>
           {% endfor %}
@@ -63,7 +78,10 @@
       </table>
     </div>
     {% else %}
-    <div class="p-4 text-muted">Todavía no hay comidas acá.</div>
+    <div class="vacio">
+      <span class="vacio__icono" aria-hidden="true">{% if medio.value == 'refrigerada' %}🥬{% else %}❄️{% endif %}</span>
+      <p>Todavía no hay comidas acá.</p>
+    </div>
     {% endif %}
   </div>
 </section>

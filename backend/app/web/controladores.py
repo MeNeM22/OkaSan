@@ -68,6 +68,26 @@ ESTADOS_FORMULARIO = [
     {"value": estado.value, "label": etiqueta} for estado, etiqueta in ETIQUETAS_ESTADO.items()
 ]
 
+# Cada columna del tablero. El orden es el de la vida de una tarea: se empieza,
+# se hace y se termina. `detalle` solo ayuda a entender la columna.
+COLUMNAS_TABLERO = [
+    {
+        "estado": EstadoTarea.PENDIENTE.value,
+        "titulo": ETIQUETAS_ESTADO[EstadoTarea.PENDIENTE],
+        "detalle": "Por empezar",
+    },
+    {
+        "estado": EstadoTarea.EN_CURSO.value,
+        "titulo": ETIQUETAS_ESTADO[EstadoTarea.EN_CURSO],
+        "detalle": "Se está haciendo",
+    },
+    {
+        "estado": EstadoTarea.HECHA.value,
+        "titulo": ETIQUETAS_ESTADO[EstadoTarea.HECHA],
+        "detalle": "Listo",
+    },
+]
+
 FABRICAS_DE_COMIDA = {
     TipoComida.CARNE: Carne.crear,
     TipoComida.PESCADO: Pescado.crear,
@@ -243,8 +263,18 @@ def _redirigir(ruta: str) -> RedirectResponse:
 
 
 def _pagina_inicio(request: Request) -> HTMLResponse:
+    servicio = _servicio(request)
+    conteo = {
+        "heladera": len(servicio.get_comidas(MedioConservacion.REFRIGERADA)),
+        "freezer": len(servicio.get_comidas(MedioConservacion.CONGELADA)),
+        "pendientes": len(servicio.get_tareas_pendientes()),
+        "vencidas": len(servicio.get_tareas_vencidas()),
+    }
     return PLANTILLAS.TemplateResponse(
-        request, "inicio.html", {"titulo": "Inicio"}, status_code=CODIGO_OK
+        request,
+        "inicio.html",
+        {"titulo": "Inicio", "seccion": "inicio", "conteo": conteo},
+        status_code=CODIGO_OK,
     )
 
 
@@ -261,7 +291,13 @@ def _pagina_comidas(
     return PLANTILLAS.TemplateResponse(
         request,
         "comidas.html",
-        {"titulo": "Comidas", "medios": MEDIOS, "comidas": comidas, "error": error},
+        {
+            "titulo": "Comidas",
+            "seccion": "comidas",
+            "medios": MEDIOS,
+            "comidas": comidas,
+            "error": error,
+        },
         status_code=codigo,
     )
 
@@ -277,6 +313,7 @@ def _pagina_comida_nueva(
         "comida_nueva.html",
         {
             "titulo": "Agregar comida",
+            "seccion": "comidas",
             "valores": valores if valores is not None else _valores_comida_vacios(),
             "tipos": TIPOS_FORMULARIO,
             "medios": MEDIOS_FORMULARIO,
@@ -292,12 +329,21 @@ def _pagina_tareas(
     codigo: int = CODIGO_OK,
 ) -> HTMLResponse:
     tareas = [_vista_tarea(tarea) for tarea in _servicio(request).get_tareas()]
+    columnas = [
+        {
+            **columna,
+            "tareas": [tarea for tarea in tareas if tarea["estado"] == columna["estado"]],
+        }
+        for columna in COLUMNAS_TABLERO
+    ]
     return PLANTILLAS.TemplateResponse(
         request,
         "tareas.html",
         {
             "titulo": "Tareas",
-            "tareas": tareas,
+            "seccion": "tareas",
+            "columnas": columnas,
+            "total_tareas": len(tareas),
             "estados": ESTADOS_FORMULARIO,
             "error": error,
         },
@@ -316,6 +362,7 @@ def _pagina_tarea_nueva(
         "tarea_nueva.html",
         {
             "titulo": "Agregar tarea",
+            "seccion": "tareas",
             "valores": valores if valores is not None else _valores_tarea_vacios(),
             "error": error,
         },
