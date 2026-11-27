@@ -7,6 +7,8 @@ pero quien lo usa no tiene que acordarse de llamar a `guardar()`.
 
 from __future__ import annotations
 
+from datetime import date
+
 from app.domain.comidas.comida import Comida
 from app.domain.comidas.conservacion import MedioConservacion
 from app.domain.contenedor_comida import ContenedorComida
@@ -35,6 +37,15 @@ class ServicioHogar:
     def get_tareas(self) -> list[Tarea]:
         """Devuelve la copia de la lista de tareas."""
         return self._estado.tareas.get_tareas()
+
+    def get_tareas_pendientes(self) -> list[Tarea]:
+        return self._estado.tareas.tareas_pendientes()
+
+    def get_tareas_vencidas(self, fecha_actual: date | None = None) -> list[Tarea]:
+        return self._estado.tareas.tareas_vencidas(fecha_actual)
+
+    def get_tareas_proximas(self, fecha_actual: date | None = None) -> list[Tarea]:
+        return self._estado.tareas.tareas_proximas(fecha_actual)
 
     def agregar_comida(self, comida: Comida, *, medio: MedioConservacion) -> None:
         self._contenedor(medio).agregar_comida(comida)

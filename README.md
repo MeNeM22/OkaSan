@@ -4,11 +4,12 @@ Aplicación de gestión del hogar: inventario de heladeras y tareas del hogar. S
 
 ## Estado actual
 
-Fase 1: **dominio + persistencia en JSON + servicio de aplicación**. No hay API ni interfaz todavía. Las reglas viven en objetos Python, el estado se guarda en un archivo y un servicio coordina carga y guardado; todo se prueba con pytest.
+Fase 1: **dominio + persistencia en JSON + servicio de aplicación + API HTTP**. Todavía no hay página web. Las reglas viven en objetos Python, el estado se guarda en un archivo, un servicio coordina carga y guardado, y un adaptador HTTP expone todo; se prueba con pytest.
 
 ```
 backend/
   app/
+    main.py                 # punto de entrada de uvicorn
     estado.py               # foto del hogar: heladera, freezer y tareas
     puertos.py              # contrato de guardado, sin saber dónde se guarda
     servicio_hogar.py       # carga al arrancar y guarda cada cambio
@@ -34,6 +35,8 @@ backend/
       mapper.py             # dominio <-> datos simples
       repositorio_json.py   # escribe y lee datos.json
       errores.py            # errores de guardado, separados del dominio
+    adaptadores/
+      http.py               # rutas FastAPI y traducción de errores
   tests/
     test_comida.py
     test_subclases.py
@@ -44,6 +47,7 @@ backend/
     test_lista_tareas.py
     test_persistencia.py
     test_servicio_hogar.py
+    test_http.py
 ```
 
 El dominio no importa frameworks ni persistencia. La aplicación solo conoce el puerto `RepositorioEstado`; el JSON es un adaptador que se puede cambiar por SQLite sin tocar las reglas. Cuando se agregue una interfaz, los errores de dominio se traducirán afuera (en un adaptador HTTP, por ejemplo).
@@ -82,7 +86,7 @@ Ambos ofrecen:
 - `get_comidas()` (copia), `get_comida_por_nombre(nombre)`, `quitar_comida(nombre)`
 - `mover_comida(nombre, destino)`: quita la comida de este contenedor y la guarda en el otro, recalculando la fecha estimada. Si el destino ya tiene esa comida, suma la cantidad; si el tipo choca, falla sin perderla.
 
-Una comida pertenece a un solo contenedor: agregar el mismo objeto dos veces o a otro contenedor falla con `ComidaEnUsoError`. Para cambiarla de medio se usa `mover_comida()`. Al combinar, la comida entrante no se modifica: solo cambia la que ya estaba guardada.
+Una comida pertenece a un solo contenedor: agregar el mismo objeto dos veces o a otro contenedor falla con `ComidaEnUsoError`. Para cambiarla de medio se usa `mover_comida()`. Al combinar, la comida entrante no se modifica: solo cambia la que ya estaba guardada. Si se mueve a un contenedor que ya tiene esa comida, la fecha del medio anterior se recalcula antes de combinar, para que no aparezca una fecha de heladera en el freezer.
 
 Ejemplo:
 
@@ -209,6 +213,37 @@ Operaciones que guardan: `agregar_comida`, `quitar_comida`, `mover_comida`, `agr
 
 La regla es que **toda modificación pasa por el servicio**. Si alguien toma una comida o tarea devuelta y la muta directamente (`comida.aumentar_cantidad(2)`, por ejemplo), el cambio queda solo en memoria hasta que se llame a una operación del servicio. Si una operación falla, no se guarda nada; si falla el guardado, el error se propaga (`ErrorDeDatosGuardados`).
 
+## Adaptador HTTP
+
+`app/adaptadores/http.py` expone el servicio con FastAPI. `crear_app(servicio)` permite inyectar cualquier servicio (útil en los tests); `app/main.py` arma el servicio real con el repositorio JSON.
+
+Endpoints:
+
+| Método | Ruta | Qué hace |
+| --- | --- | --- |
+| `GET` | `/estado` | Estado completo, con el mismo formato del JSON guardado |
+| `GET` | `/comidas?medio=refrigerada` | Comidas de un contenedor (`refrigerada` / `congelada`) |
+| `POST` | `/comidas` | Agrega una comida |
+| `POST` | `/comidas/mover` | Mueve una comida entre contenedores |
+| `DELETE` | `/comidas/{nombre}?medio=...` | Quita una comida |
+| `GET` | `/tareas` | Todas las tareas |
+| `GET` | `/tareas/pendientes` | Solo `PENDIENTE` |
+| `GET` | `/tareas/vencidas?fecha_actual=...` | Sin hacer y vencidas |
+| `GET` | `/tareas/proximas?fecha_actual=...` | Sin hacer y próximas |
+| `POST` | `/tareas` | Agrega una tarea |
+| `PATCH` | `/tareas/{nombre}/estado` | Cambia el estado |
+| `PUT` | `/tareas/{nombre}/responsable` | Asigna una persona por nombre |
+| `DELETE` | `/tareas/{nombre}/responsable` | Quita el responsable |
+| `DELETE` | `/tareas/{nombre}` | Quita la tarea |
+
+Las fechas se envían como `YYYY-MM-DD`. Los errores de dominio se traducen a `404` (no encontrado), `409` (conflicto: duplicado, en uso o tipo distinto) y `400` (resto); los datos inválidos del cuerpo dan `422` y un fallo al guardar da `500`. Si el archivo guardado está roto, el servicio falla al arrancar en vez de empezar vacío y sobrescribirlo.
+
+Ejemplo de comida:
+
+```json
+{"nombre": "Merluza", "cantidad": 1, "medio": "congelada", "tipo": "pescado", "origen": "mar"}
+```
+
 ## Cómo correrlo
 
 Desde `backend/`:
@@ -217,10 +252,14 @@ Desde `backend/`:
 uv sync
 uv run pytest -q
 uv run ruff check .
+
+# Servidor HTTP (elige el archivo de datos con OKASAN_DATOS si querés)
+uv run uvicorn app.main:app --reload
 ```
+
+La documentación interactiva queda en `http://127.0.0.1:8000/docs`.
 
 ## Después
 
-1. Adaptador HTTP para exponer el servicio.
-2. La página web / app, que usaría HTTP (no SQL) para hablar con ese adaptador.
-3. Si hace falta, cambiar el repositorio JSON por SQLite sin tocar el dominio.
+1. La página web / app, que usaría HTTP (no SQL) para hablar con este adaptador.
+2. Si hace falta, cambiar el repositorio JSON por SQLite sin tocar el dominio.
