@@ -1,4 +1,4 @@
-"""Errores del dominio de la heladera.
+"""Errores del dominio del hogar.
 
 El núcleo define sus propias excepciones. Todavía no hay nadie afuera que las
 traduzca: eso se verá cuando se agregue una interfaz.
@@ -10,7 +10,7 @@ class DominioError(Exception):
 
 
 class NombreInvalidoError(DominioError):
-    """El nombre de la comida no es válido."""
+    """El nombre de una comida, persona o tarea no es válido."""
 
 
 class CantidadInvalidaError(DominioError):
@@ -23,3 +23,15 @@ class TipoInvalidoError(DominioError):
 
 class ComidaNoEncontradaError(DominioError):
     """No hay comida con ese nombre en la heladera."""
+
+
+class EstadoInvalidoError(DominioError):
+    """El estado de una tarea no es reconocido."""
+
+
+class TareaNoEncontradaError(DominioError):
+    """No existe una tarea con ese nombre."""
+
+
+class TareaYaExisteError(DominioError):
+    """Ya existe una tarea con ese nombre."""

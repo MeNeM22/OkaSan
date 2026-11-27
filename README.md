@@ -17,15 +17,21 @@ backend/
       fruta.py      # Fruta (fija TipoComida.FRUTA)
       verdura.py    # Verdura (fija TipoComida.VERDURA)
       heladera.py   # Heladera, contenedor de comida
+      persona.py    # Persona, responsable de tareas
+      tarea.py      # Tarea y EstadoTarea
+      lista_tareas.py  # ListaDeTareas, contenedor de tareas
   tests/
     test_comida.py
     test_subclases.py
     test_heladera.py
+    test_persona.py
+    test_tarea.py
+    test_lista_tareas.py
 ```
 
 El dominio no importa frameworks ni persistencia. Cuando se agregue una interfaz, los errores de dominio se traducirán afuera (en un adaptador HTTP, por ejemplo).
 
-## Modelo
+## Modelo: heladera
 
 `Comida` es mutable y tiene:
 
@@ -85,6 +91,50 @@ assert heladera.get_comidas()[0].get_cantidad() == 4
 assert heladera.get_comidas()[0].get_fecha_vencimiento() == date(2026, 12, 10)
 ```
 
+## Modelo: tareas
+
+`Persona` es alguien del hogar con `get_nombre()` validado. Todavía no es un usuario con login.
+
+`Tarea` es mutable y tiene:
+
+- `get_nombre()`, `get_estado()`, `get_responsable()`, `get_fecha_limite()`
+- `cambiar_estado(estado)`: `EstadoTarea` es `PENDIENTE`, `EN_CURSO` o `HECHA` (por defecto `PENDIENTE`).
+- `asignar_responsable(persona)` y `quitar_responsable()`.
+
+`ListaDeTareas` ofrece:
+
+- `agregar_tarea(tarea)`: dos tareas con el mismo nombre no se permiten (`TareaYaExisteError`).
+- `get_tareas()`, `get_tarea_por_nombre(nombre)`, `tareas_pendientes()`.
+- `get_tareas_por_responsable(persona)`.
+- `marcar_como_hecha(nombre)`: cambia el estado de la misma tarea.
+- `quitar_tarea(nombre)`.
+
+La búsqueda por nombre ignora mayúsculas y espacios, igual que en la heladera.
+
+Ejemplo:
+
+```python
+from datetime import date
+
+from app.domain.lista_tareas import ListaDeTareas
+from app.domain.persona import Persona
+from app.domain.tarea import Tarea
+
+ana = Persona.crear(nombre="Ana")
+lista = ListaDeTareas()
+lista.agregar_tarea(
+    Tarea.crear(
+        nombre="Sacar la basura",
+        responsable=ana,
+        fecha_limite=date(2026, 12, 1),
+    )
+)
+
+assert lista.get_tareas_por_responsable(ana)[0].get_responsable().get_nombre() == "Ana"
+lista.marcar_como_hecha("sacar la basura")
+assert lista.tareas_pendientes() == []
+```
+
 ## Cómo correrlo
 
 Desde `backend/`:
@@ -97,6 +147,7 @@ uv run ruff check .
 
 ## Después
 
-1. Clase `Freezer` para distinguir conservación refrigerada de congelada.
-2. Puertos y repositorios para persistencia.
-3. Adaptador HTTP y, por último, la página web / app.
+1. Calendario familiar, reutilizando tareas y comidas como eventos.
+2. Clase `Freezer` para distinguir conservación refrigerada de congelada.
+3. Puertos y repositorios para persistencia.
+4. Adaptador HTTP y, por último, la página web / app.
