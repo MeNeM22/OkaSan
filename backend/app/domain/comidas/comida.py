@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date
-from typing import ClassVar
+from typing import TYPE_CHECKING, ClassVar
 
 from app.domain.comidas.conservacion import (
     MedioConservacion,
@@ -14,10 +14,14 @@ from app.domain.comidas.conservacion import (
 from app.domain.comidas.tipo_comida import TipoComida
 from app.domain.errores import (
     CantidadInvalidaError,
+    ComidaEnUsoError,
     ComidasDistintasError,
     NombreInvalidoError,
 )
 from app.domain.nombres import normalizar_nombre
+
+if TYPE_CHECKING:
+    from app.domain.contenedor_comida import ContenedorComida
 
 
 def _validar_cantidad(cantidad: int, mensaje: str) -> None:
@@ -41,6 +45,9 @@ class Comida:
     _cantidad: int
     _tipo: TipoComida = TipoComida.OTRO
     _fecha_es_estimada: bool = False
+    _contenedor: ContenedorComida | None = field(
+        default=None, init=False, repr=False, compare=False
+    )
 
     def __post_init__(self) -> None:
         nombre = self._nombre.strip()
@@ -132,3 +139,14 @@ class Comida:
         ):
             self._fecha_vencimiento = otra_fecha
             self._fecha_es_estimada = otra.get_fecha_es_estimada()
+
+    def _asignar_contenedor(self, contenedor: ContenedorComida) -> None:
+        """Registra el contenedor que guarda esta comida."""
+        if self._contenedor is not None:
+            raise ComidaEnUsoError("Esta comida ya está guardada en un contenedor")
+        self._contenedor = contenedor
+
+    def _liberar_contenedor(self, contenedor: ContenedorComida) -> None:
+        """Quita el registro del contenedor al sacar la comida."""
+        if self._contenedor is contenedor:
+            self._contenedor = None

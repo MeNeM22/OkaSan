@@ -4,7 +4,11 @@ from datetime import date
 
 import pytest
 
-from app.domain.errores import EstadoInvalidoError, NombreInvalidoError
+from app.domain.errores import (
+    EstadoInvalidoError,
+    NombreInvalidoError,
+    ResponsableInvalidoError,
+)
 from app.domain.tareas.persona import Persona
 from app.domain.tareas.tarea import EstadoTarea, Tarea
 
@@ -62,6 +66,17 @@ def test_asignar_y_quitar_responsable():
     assert tarea.get_responsable() is ana
 
     tarea.quitar_responsable()
+    assert tarea.get_responsable() is None
+
+
+def test_responsable_debe_ser_persona():
+    with pytest.raises(ResponsableInvalidoError):
+        Tarea.crear(nombre="Barrer", responsable="Ana")
+
+    tarea = Tarea.crear(nombre="Barrer")
+    with pytest.raises(ResponsableInvalidoError):
+        tarea.asignar_responsable("Ana")
+
     assert tarea.get_responsable() is None
 
 

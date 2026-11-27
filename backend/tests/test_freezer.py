@@ -11,7 +11,11 @@ from app.domain.comidas import (
     TipoComida,
     estimar_vencimiento,
 )
-from app.domain.errores import ComidaNoEncontradaError, ComidasDistintasError
+from app.domain.errores import (
+    ComidaEnUsoError,
+    ComidaNoEncontradaError,
+    ComidasDistintasError,
+)
 from app.domain.freezer import Freezer
 from app.domain.heladera import Heladera
 
@@ -48,6 +52,42 @@ def test_agregar_misma_comida_congelada_suma_en_el_mismo_objeto():
 
     assert freezer.get_comidas() == [primera]
     assert primera.get_cantidad() == 4
+
+
+def test_no_permite_la_misma_comida_en_dos_contenedores():
+    bife = Carne.crear(nombre="Bife", cantidad=1)
+    heladera = Heladera()
+    heladera.agregar_comida(bife)
+    vencimiento_en_heladera = bife.get_fecha_vencimiento()
+
+    with pytest.raises(ComidaEnUsoError):
+        Freezer().agregar_comida(bife)
+
+    assert bife.get_fecha_vencimiento() == vencimiento_en_heladera
+    assert heladera.get_comidas() == [bife]
+
+
+def test_combinar_no_cambia_la_fecha_de_la_comida_entrante():
+    freezer = Freezer()
+    freezer.agregar_comida(Carne.crear(nombre="Bife", cantidad=1))
+    entrante = Carne.crear(nombre="Bife", cantidad=1)
+    fecha_entrante = entrante.get_fecha_vencimiento()
+
+    freezer.agregar_comida(entrante)
+
+    assert entrante.get_fecha_vencimiento() == fecha_entrante
+    assert freezer.get_comidas()[0].get_cantidad() == 2
+
+
+def test_mover_libera_la_comida_del_contenedor_anterior():
+    heladera = Heladera()
+    freezer = Freezer()
+    bife = Carne.crear(nombre="Bife", cantidad=1)
+    heladera.agregar_comida(bife)
+    heladera.mover_comida("Bife", freezer)
+
+    with pytest.raises(ComidaEnUsoError):
+        heladera.agregar_comida(bife)
 
 
 def test_mover_de_heladera_a_freezer_recalcula_el_vencimiento():

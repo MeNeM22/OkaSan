@@ -73,6 +73,8 @@ Ambos ofrecen:
 - `get_comidas()` (copia), `get_comida_por_nombre(nombre)`, `quitar_comida(nombre)`
 - `mover_comida(nombre, destino)`: quita la comida de este contenedor y la guarda en el otro, recalculando la fecha estimada. Si el destino ya tiene esa comida, suma la cantidad; si el tipo choca, falla sin perderla.
 
+Una comida pertenece a un solo contenedor: agregar el mismo objeto dos veces o a otro contenedor falla con `ComidaEnUsoError`. Para cambiarla de medio se usa `mover_comida()`. Al combinar, la comida entrante no se modifica: solo cambia la que ya estaba guardada.
+
 Ejemplo:
 
 ```python
@@ -100,7 +102,7 @@ assert bife.get_fecha_es_estimada() is True
 
 - `get_nombre()`, `get_estado()`, `get_responsable()`, `get_fecha_limite()`
 - `cambiar_estado(estado)`: `EstadoTarea` es `PENDIENTE`, `EN_CURSO` o `HECHA` (por defecto `PENDIENTE`).
-- `asignar_responsable(persona)` y `quitar_responsable()`.
+- `asignar_responsable(persona)` y `quitar_responsable()`. El responsable debe ser una `Persona`; si se pasa otro tipo se lanza `ResponsableInvalidoError`.
 
 `ListaDeTareas` ofrece:
 

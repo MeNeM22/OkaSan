@@ -6,7 +6,11 @@ import pytest
 
 from app.domain.comidas.carne import Carne
 from app.domain.comidas.comida import Comida
-from app.domain.errores import ComidaNoEncontradaError, ComidasDistintasError
+from app.domain.errores import (
+    ComidaEnUsoError,
+    ComidaNoEncontradaError,
+    ComidasDistintasError,
+)
 from app.domain.heladera import Heladera
 
 
@@ -45,6 +49,17 @@ def test_agregar_misma_comida_aumenta_la_cantidad():
     assert comidas[0] is primera  # sigue siendo el mismo objeto, no uno nuevo
     assert comidas[0].get_cantidad() == 4
     assert comidas[0].get_fecha_vencimiento() == date(2026, 12, 10)
+
+
+def test_no_permite_agregar_la_misma_comida_dos_veces():
+    heladera = Heladera()
+    manzanas = hacer_comida()
+    heladera.agregar_comida(manzanas)
+
+    with pytest.raises(ComidaEnUsoError):
+        heladera.agregar_comida(manzanas)
+
+    assert manzanas.get_cantidad() == 3
 
 
 def test_no_combina_comidas_con_el_mismo_nombre_pero_tipo_distinto():

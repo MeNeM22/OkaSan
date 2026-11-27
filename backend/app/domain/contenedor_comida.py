@@ -7,7 +7,11 @@ from dataclasses import dataclass, field
 
 from app.domain.comidas.comida import Comida
 from app.domain.comidas.conservacion import MedioConservacion
-from app.domain.errores import ComidaNoEncontradaError, ComidasDistintasError
+from app.domain.errores import (
+    ComidaEnUsoError,
+    ComidaNoEncontradaError,
+    ComidasDistintasError,
+)
 from app.domain.nombres import normalizar_nombre
 
 
@@ -23,12 +27,19 @@ class ContenedorComida(ABC):
         """Medio de conservación que aplica este contenedor."""
 
     def agregar_comida(self, comida: Comida) -> None:
-        """Agrega la comida o suma la cantidad si ya existe con el mismo nombre."""
-        comida.actualizar_vencimiento_estimado(self.medio)
+        """Agrega la comida o suma la cantidad si ya existe con el mismo nombre.
+
+        Una comida pertenece a un solo contenedor. Si se va a combinar, la
+        comida entrante no se modifica: solo cambia la que ya estaba guardada.
+        """
         existente = self.get_comida_por_nombre(comida.get_nombre())
         if existente is not None:
+            if existente is comida:
+                raise ComidaEnUsoError("Esta comida ya está guardada en este contenedor")
             existente.combinar_con(comida)
             return
+        comida._asignar_contenedor(self)
+        comida.actualizar_vencimiento_estimado(self.medio)
         self._comidas.append(comida)
 
     def get_comidas(self) -> list[Comida]:
@@ -48,6 +59,7 @@ class ContenedorComida(ABC):
         buscado = normalizar_nombre(nombre)
         for indice, comida in enumerate(self._comidas):
             if normalizar_nombre(comida.get_nombre()) == buscado:
+                comida._liberar_contenedor(self)
                 return self._comidas.pop(indice)
         raise ComidaNoEncontradaError(f"No hay comida llamada '{nombre}' en el contenedor")
 
@@ -78,4 +90,5 @@ class ContenedorComida(ABC):
         for indice, existente in enumerate(self._comidas):
             if existente is comida:
                 self._comidas.pop(indice)
+                comida._liberar_contenedor(self)
                 return

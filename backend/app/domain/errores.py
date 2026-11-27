@@ -21,12 +21,20 @@ class ComidasDistintasError(DominioError):
     """Se intentó combinar comidas de nombre o tipo distinto."""
 
 
+class ComidaEnUsoError(DominioError):
+    """La comida ya está guardada en un contenedor."""
+
+
 class ComidaNoEncontradaError(DominioError):
-    """No hay comida con ese nombre en la heladera."""
+    """No hay comida con ese nombre en el contenedor."""
 
 
 class EstadoInvalidoError(DominioError):
     """El estado de una tarea no es reconocido."""
+
+
+class ResponsableInvalidoError(DominioError):
+    """El responsable de una tarea debe ser una Persona."""
 
 
 class TareaNoEncontradaError(DominioError):

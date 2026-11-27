@@ -6,7 +6,11 @@ from dataclasses import dataclass
 from datetime import date
 from enum import StrEnum
 
-from app.domain.errores import EstadoInvalidoError, NombreInvalidoError
+from app.domain.errores import (
+    EstadoInvalidoError,
+    NombreInvalidoError,
+    ResponsableInvalidoError,
+)
 from app.domain.tareas.persona import Persona
 
 
@@ -36,6 +40,7 @@ class Tarea:
         except ValueError as exc:
             raise EstadoInvalidoError(f"Estado de tarea desconocido: {self._estado}") from exc
 
+        self._validar_responsable(self._responsable)
         self._nombre = nombre
         self._estado = estado
 
@@ -72,8 +77,14 @@ class Tarea:
 
     def asignar_responsable(self, persona: Persona) -> None:
         """Asigna una persona como responsable de la tarea."""
+        self._validar_responsable(persona)
         self._responsable = persona
 
     def quitar_responsable(self) -> None:
         """Deja la tarea sin responsable."""
         self._responsable = None
+
+    @staticmethod
+    def _validar_responsable(responsable: Persona | None) -> None:
+        if responsable is not None and not isinstance(responsable, Persona):
+            raise ResponsableInvalidoError("El responsable debe ser una Persona")
