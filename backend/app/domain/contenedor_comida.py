@@ -42,6 +42,15 @@ class ContenedorComida(ABC):
         comida.actualizar_vencimiento_estimado(self.medio)
         self._comidas.append(comida)
 
+    def restaurar_comida(self, comida: Comida) -> None:
+        """Guarda una comida ya persistida sin recalcular su vencimiento.
+
+        Es la operación inversa a `agregar_comida()` al cargar datos: la fecha
+        guardada se respeta y se reconstruye la pertenencia al contenedor.
+        """
+        comida._asignar_contenedor(self)
+        self._comidas.append(comida)
+
     def get_comidas(self) -> list[Comida]:
         """Devuelve una copia de la lista para no exponer el estado interno."""
         return list(self._comidas)

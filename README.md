@@ -1,14 +1,16 @@
 # OkaSan
 
-Aplicación de gestión del hogar: inventario de heladeras, tareas del hogar y calendario familiar. Se construye por partes, empezando por el dominio.
+Aplicación de gestión del hogar: inventario de heladeras y tareas del hogar. Se construye por partes, empezando por el dominio.
 
 ## Estado actual
 
-Fase 1: **solo dominio**. No hay API, base de datos ni interfaz. Todo vive en objetos Python y se prueba con pytest.
+Fase 1: **dominio + persistencia en JSON**. No hay API ni interfaz todavía. Las reglas viven en objetos Python y el estado se guarda en un archivo; todo se prueba con pytest.
 
 ```
 backend/
   app/
+    estado.py               # foto del hogar: heladera, freezer y tareas
+    puertos.py              # contrato de guardado, sin saber dónde se guarda
     domain/
       errores.py            # errores compartidos del dominio
       nombres.py            # normalizar_nombre(), regla compartida de búsqueda
@@ -27,6 +29,10 @@ backend/
         persona.py
         tarea.py
         lista_tareas.py
+    infraestructura/
+      mapper.py             # dominio <-> datos simples
+      repositorio_json.py   # escribe y lee datos.json
+      errores.py            # errores de guardado, separados del dominio
   tests/
     test_comida.py
     test_subclases.py
@@ -35,9 +41,10 @@ backend/
     test_persona.py
     test_tarea.py
     test_lista_tareas.py
+    test_persistencia.py
 ```
 
-El dominio no importa frameworks ni persistencia. Cuando se agregue una interfaz, los errores de dominio se traducirán afuera (en un adaptador HTTP, por ejemplo).
+El dominio no importa frameworks ni persistencia. La aplicación solo conoce el puerto `RepositorioEstado`; el JSON es un adaptador que se puede cambiar por SQLite sin tocar las reglas. Cuando se agregue una interfaz, los errores de dominio se traducirán afuera (en un adaptador HTTP, por ejemplo).
 
 ## Modelo: comida
 
@@ -145,6 +152,32 @@ assert lista.tareas_pendientes() == []
 assert lista.tareas_vencidas(date(2026, 11, 27)) == []
 ```
 
+## Persistencia
+
+Se guarda el estado completo junto: heladera, freezer y lista de tareas. Es una sola fuente de verdad en `datos.json`.
+
+- `app/puertos.py` define `RepositorioEstado` con `cargar()` y `guardar(estado)`. `cargar()` devuelve `None` si todavía no hay archivo.
+- `app/infraestructura/repositorio_json.py` implementa ese contrato. Escribe un archivo temporal y recién después reemplaza el original, para no dejar un JSON a medias si se corta la escritura.
+- `app/infraestructura/mapper.py` convierte dominio ↔ datos. Guarda `nombre`, `fecha_vencimiento`, `cantidad`, `tipo`, `fecha_es_estimada` y, según la clase, `origen` o `temporada`. Las tareas guardan el responsable como su **nombre** porque `Persona` todavía no tiene identificador.
+- El puntero que tiene cada comida hacia su contenedor **no se guarda**: se reconstruye al cargar. Por eso `Comida.restaurar()` y `ContenedorComida.restaurar_comida()` respetan la fecha guardada en vez de volver a estimarla.
+- El JSON incluye `"version": 1`. Si cambia el formato, se sube ese número y se rechazan los archivos viejos con `ErrorDeDatosGuardados`, en vez de leerlos mal.
+
+Ejemplo:
+
+```python
+from app.domain.comidas import Carne
+from app.estado import Estado
+from app.infraestructura.repositorio_json import RepositorioJson
+
+repositorio = RepositorioJson("datos.json")
+estado = repositorio.cargar() or Estado()
+estado.heladera.agregar_comida(Carne.crear(nombre="Bife de chorizo", cantidad=3))
+repositorio.guardar(estado)
+
+otra_vez = repositorio.cargar()
+assert otra_vez.heladera.get_comida_por_nombre("bife de chorizo").get_cantidad() == 3
+```
+
 ## Cómo correrlo
 
 Desde `backend/`:
@@ -157,6 +190,7 @@ uv run ruff check .
 
 ## Después
 
-1. Calendario familiar, reutilizando tareas y comidas como eventos.
-2. Puertos y repositorios para persistencia.
-3. Adaptador HTTP y, por último, la página web / app.
+1. Un servicio de aplicación que cargue al arrancar y guarde después de cada cambio.
+2. Adaptador HTTP para exponer el dominio.
+3. La página web / app, que usaría HTTP (no SQL) para hablar con ese adaptador.
+4. Si hace falta, cambiar el repositorio JSON por SQLite sin tocar el dominio.

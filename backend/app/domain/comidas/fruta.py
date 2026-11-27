@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import date
+from typing import Self
 
 from app.domain.comidas.comida import Comida
 from app.domain.comidas.tipo_comida import TipoComida
@@ -25,9 +26,29 @@ class Fruta(Comida):
         fecha_vencimiento: date | None = None,
         cantidad: int,
         temporada: str | None = None,
-    ) -> Fruta:
+    ) -> Self:
         """Crea una fruta, con temporada opcional."""
         return cls(nombre, fecha_vencimiento, cantidad, _temporada=temporada)
+
+    @classmethod
+    def restaurar(
+        cls,
+        *,
+        nombre: str,
+        fecha_vencimiento: date | None,
+        cantidad: int,
+        fecha_es_estimada: bool = False,
+        temporada: str | None = None,
+    ) -> Self:
+        """Reconstruye una fruta guardada, conservando su temporada y su fecha."""
+        comida = super().restaurar(
+            nombre=nombre,
+            fecha_vencimiento=fecha_vencimiento,
+            cantidad=cantidad,
+            fecha_es_estimada=fecha_es_estimada,
+        )
+        comida._temporada = temporada
+        return comida
 
     def get_temporada(self) -> str | None:
         return self._temporada

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from datetime import date
-from typing import TYPE_CHECKING, ClassVar
+from typing import TYPE_CHECKING, ClassVar, Self
 
 from app.domain.comidas.conservacion import (
     MedioConservacion,
@@ -67,9 +67,23 @@ class Comida:
         nombre: str,
         fecha_vencimiento: date | None = None,
         cantidad: int,
-    ) -> Comida:
+    ) -> Self:
         """Crea una comida, estimando el vencimiento si no se informa."""
         return cls(nombre, fecha_vencimiento, cantidad)
+
+    @classmethod
+    def restaurar(
+        cls,
+        *,
+        nombre: str,
+        fecha_vencimiento: date | None,
+        cantidad: int,
+        fecha_es_estimada: bool = False,
+    ) -> Self:
+        """Reconstruye una comida ya guardada, sin volver a estimar su fecha."""
+        comida = cls(nombre, fecha_vencimiento, cantidad)
+        comida._fecha_es_estimada = fecha_es_estimada
+        return comida
 
     def get_nombre(self) -> str:
         return self._nombre
