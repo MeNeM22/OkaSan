@@ -308,6 +308,22 @@ def test_tareas_se_agrupan_en_un_tablero_de_tres_columnas(tmp_path):
     assert "→ Hecha" not in pagina.text
 
 
+def test_el_tablero_prepara_el_movimiento_sin_recargar(tmp_path):
+    cliente = _client(tmp_path)
+    cliente.post(
+        "/web/tareas/nueva", data={"nombre": "Lavar", "fecha_limite": "2026-12-01"}
+    )
+
+    pagina = cliente.get("/web/tareas")
+    javascript = cliente.get("/web/estatico/efectos.js").text
+
+    assert 'id="aviso-tablero"' in pagina.text
+    assert 'data-fecha-limite="2026-12-01"' in pagina.text
+    assert 'id="formulario-mover"' in pagina.text
+    assert "X-OkaSan-Tablero" in javascript
+    assert "fetch(formularioMover.action" in javascript
+
+
 def test_estado_de_tarea_invalido_muestra_error(tmp_path):
     cliente = _client(tmp_path)
     cliente.post("/web/tareas/nueva", data={"nombre": "Lavar"})

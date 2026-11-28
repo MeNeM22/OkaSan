@@ -936,6 +936,10 @@ select:focus-visible {
   opacity: 0.3;
 }
 
+.tarjeta--moviendo {
+  pointer-events: none;
+}
+
 .tarjeta--fantasma {
   position: fixed;
   z-index: 1000;

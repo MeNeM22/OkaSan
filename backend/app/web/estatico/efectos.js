@@ -60,23 +60,125 @@ if (reloj) {
   reloj.textContent = texto.charAt(0).toUpperCase() + texto.slice(1);
 }
 
-// 5. Tablero de tareas: arrastrar una tarjeta a otra columna.
-// No usa fetch: al soltar, completa el formulario POST de siempre y el servidor
-// guarda el cambio con el mismo endpoint que ya usaba el botón.
+// 5. Tablero de tareas: arrastrar una tarjeta a otra columna sin recargar.
+// La tarjeta se mueve en el acto y el POST se hace por fetch al mismo endpoint.
+// Si falla la red, queda el formulario de siempre como respaldo.
 const tablero = document.querySelector(".tablero");
 const formularioMover = document.getElementById("formulario-mover");
 
 if (tablero && formularioMover) {
   const columnas = Array.from(tablero.querySelectorAll(".tablero__columna"));
+  const aviso = document.getElementById("aviso-tablero");
   const campoNombre = formularioMover.querySelector('input[name="nombre"]');
   const campoEstado = formularioMover.querySelector('input[name="estado"]');
 
-  const mover = (tarjeta, estado) => {
+  const mostrarAviso = (texto) => {
+    if (!aviso) return;
+    aviso.textContent = texto;
+    aviso.hidden = !texto;
+  };
+
+  const actualizarColumna = (columna) => {
+    const lista = columna.querySelector(".tablero__lista");
+    const cantidad = lista.querySelectorAll(".tarjeta").length;
+    const conteo = columna.querySelector(".tablero__conteo");
+    conteo.textContent = String(cantidad);
+    conteo.setAttribute("aria-label", `${cantidad} tareas`);
+    const vacio = columna.querySelector(".tablero__vacio");
+    if (vacio) vacio.hidden = cantidad > 0;
+  };
+
+  const animar = (tarjeta) => {
+    if (reduceMotion) return;
+    tarjeta.classList.remove("aparecer");
+    void tarjeta.offsetWidth;
+    tarjeta.classList.add("aparecer");
+  };
+
+  const insertarAlFinal = (lista, tarjeta) => {
+    const vacio = lista.querySelector(".tablero__vacio");
+    if (vacio) lista.insertBefore(tarjeta, vacio);
+    else lista.appendChild(tarjeta);
+  };
+
+  // La web ya ordena por vencimiento; acá se respeta el mismo criterio:
+  // fecha más próxima primero, sin fecha al final.
+  const insertarOrdenado = (lista, tarjeta) => {
+    const fecha = tarjeta.dataset.fechaLimite || "";
+    const tarjetas = Array.from(lista.children).filter((hijo) =>
+      hijo.classList.contains("tarjeta")
+    );
+    const posterior = fecha
+      ? tarjetas.find((otra) => {
+          const otraFecha = otra.dataset.fechaLimite || "";
+          return !otraFecha || otraFecha > fecha;
+        })
+      : null;
+    if (posterior) lista.insertBefore(tarjeta, posterior);
+    else insertarAlFinal(lista, tarjeta);
+  };
+
+  const mover = async (tarjeta, estado) => {
     const columnaActual = tarjeta.closest(".tablero__columna");
     if (!columnaActual || columnaActual.dataset.estado === estado) return;
-    campoNombre.value = tarjeta.dataset.nombre || "";
+    if (tarjeta.dataset.moviendo) return;
+    const columnaDestino = columnas.find((columna) => columna.dataset.estado === estado);
+    if (!columnaDestino) return;
+
+    const nombre = tarjeta.dataset.nombre || "";
+    const listaOrigen = columnaActual.querySelector(".tablero__lista");
+    const listaDestino = columnaDestino.querySelector(".tablero__lista");
+    const siguiente = tarjeta.nextElementSibling;
+
+    campoNombre.value = nombre;
     campoEstado.value = estado;
-    formularioMover.submit();
+    tarjeta.dataset.moviendo = "1";
+    tarjeta.setAttribute("aria-busy", "true");
+    tarjeta.classList.add("tarjeta--moviendo");
+    mostrarAviso("");
+
+    insertarOrdenado(listaDestino, tarjeta);
+    actualizarColumna(columnaActual);
+    actualizarColumna(columnaDestino);
+    animar(tarjeta);
+
+    try {
+      const respuesta = await fetch(formularioMover.action, {
+        method: "POST",
+        body: new URLSearchParams({ nombre, estado }),
+        headers: { "X-OkaSan-Tablero": "1" },
+        credentials: "same-origin",
+      });
+      if (!respuesta.ok) {
+        const texto = await respuesta.text();
+        let detalle = "No se pudo mover la tarea.";
+        try {
+          detalle = JSON.parse(texto).detalle || detalle;
+        } catch (_) {
+          // El servidor devolvió HTML; se muestra el mensaje genérico.
+        }
+        throw new Error(detalle);
+      }
+    } catch (error) {
+      if (siguiente && siguiente.parentNode === listaOrigen) {
+        listaOrigen.insertBefore(tarjeta, siguiente);
+      } else {
+        insertarAlFinal(listaOrigen, tarjeta);
+      }
+      actualizarColumna(columnaActual);
+      actualizarColumna(columnaDestino);
+      animar(tarjeta);
+
+      if (error instanceof TypeError) {
+        formularioMover.submit();
+        return;
+      }
+      mostrarAviso(error.message);
+    } finally {
+      delete tarjeta.dataset.moviendo;
+      tarjeta.removeAttribute("aria-busy");
+      tarjeta.classList.remove("tarjeta--moviendo");
+    }
   };
 
   const resaltar = (destino) => {
@@ -104,6 +206,7 @@ if (tablero && formularioMover) {
 
     tarjeta.addEventListener("pointerdown", (evento) => {
       if (evento.pointerType === "mouse" && evento.button !== 0) return;
+      if (tarjeta.dataset.moviendo) return;
       if (evento.target.closest("input, button, form, summary, details")) return;
       inicio = { x: evento.clientX, y: evento.clientY };
       arrastrando = false;

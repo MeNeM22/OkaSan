@@ -10,6 +10,8 @@
   <a class="boton" href="/web/tareas/nueva">Agregar tarea <span aria-hidden="true">＋</span></a>
 </div>
 
+<div id="aviso-tablero" class="aviso" role="alert" hidden></div>
+
 <div class="tablero">
   {% for columna in columnas %}
   <section
@@ -33,6 +35,7 @@
       <article
         class="tarjeta aparecer"
         data-nombre="{{ tarea.nombre }}"
+        data-fecha-limite="{{ tarea.fecha_limite or '' }}"
         tabindex="0"
         aria-label="Tarea {{ tarea.nombre }}. Arrastrá a otra columna o usá las flechas del teclado."
         style="--retraso: {{ 0.12 + loop.index0 * 0.04 }}s"
@@ -82,12 +85,11 @@
           </div>
         </details>
       </article>
-      {% else %}
-      <div class="tablero__vacio">
+      {% endfor %}
+      <div class="tablero__vacio" {% if columna.tareas %}hidden{% endif %}>
         <span aria-hidden="true">·</span>
         <p>Nada por acá</p>
       </div>
-      {% endfor %}
     </div>
   </section>
   {% endfor %}
