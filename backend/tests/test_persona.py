@@ -15,3 +15,9 @@ def test_crear_persona_limpia_el_nombre_y_lo_expone():
 def test_crear_persona_valida_el_nombre():
     with pytest.raises(NombreInvalidoError):
         Persona.crear(nombre="   ")
+
+    with pytest.raises(NombreInvalidoError):
+        Persona.crear(nombre=123)
+
+    with pytest.raises(NombreInvalidoError):
+        Persona(123)

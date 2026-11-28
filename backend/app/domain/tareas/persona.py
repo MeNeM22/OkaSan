@@ -18,6 +18,8 @@ class Persona:
     _nombre: str
 
     def __post_init__(self) -> None:
+        if not isinstance(self._nombre, str):
+            raise NombreInvalidoError("El nombre de la persona debe ser texto")
         nombre = self._nombre.strip()
         if not nombre:
             raise NombreInvalidoError("El nombre de la persona no puede estar vacío")

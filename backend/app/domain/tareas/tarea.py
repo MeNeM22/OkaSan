@@ -41,6 +41,8 @@ class Tarea:
     _fecha_limite: date | None
 
     def __post_init__(self) -> None:
+        if not isinstance(self._nombre, str):
+            raise NombreInvalidoError("El nombre de la tarea debe ser texto")
         nombre = self._nombre.strip()
         if not nombre:
             raise NombreInvalidoError("El nombre de la tarea no puede estar vacío")

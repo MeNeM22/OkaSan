@@ -23,6 +23,14 @@ def test_crear_tarea_usa_valores_por_defecto():
     assert tarea.get_fecha_limite() is None
 
 
+def test_no_se_puede_crear_tarea_con_nombre_no_texto():
+    with pytest.raises(NombreInvalidoError):
+        Tarea.crear(nombre=123)
+
+    with pytest.raises(NombreInvalidoError):
+        Tarea(123, "pendiente", None, None)
+
+
 def test_crear_tarea_con_responsable_y_fecha_limite():
     ana = Persona.crear(nombre="Ana")
     limite = date(2026, 12, 1)
