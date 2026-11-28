@@ -6,7 +6,6 @@ contiene reglas de negocio: eso sigue estando en `app/domain`.
 
 from __future__ import annotations
 
-from collections.abc import Callable
 from datetime import date
 from typing import Any
 
@@ -14,16 +13,8 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
-from app.domain.comidas import (
-    Carne,
-    Comida,
-    Fruta,
-    Lacteo,
-    Pasta,
-    Pescado,
-    TipoComida,
-    Verdura,
-)
+from app.adaptadores.fabricas_comida import fabricar_comida
+from app.domain.comidas import Comida, TipoComida
 from app.domain.comidas.conservacion import MedioConservacion
 from app.domain.errores import (
     ComidaEnUsoError,
@@ -44,17 +35,6 @@ RUTA_DATOS_POR_DEFECTO = "datos.json"
 
 NO_ENCONTRADOS = (ComidaNoEncontradaError, TareaNoEncontradaError)
 CONFLICTOS = (ComidaEnUsoError, ComidasDistintasError, TareaYaExisteError)
-
-FABRICAS_DE_COMIDA: dict[TipoComida, Callable[..., Comida]] = {
-    TipoComida.CARNE: Carne.crear,
-    TipoComida.PESCADO: Pescado.crear,
-    TipoComida.FRUTA: Fruta.crear,
-    TipoComida.VERDURA: Verdura.crear,
-    TipoComida.PASTA: Pasta.crear,
-    TipoComida.LACTEO: Lacteo.crear,
-    TipoComida.OTRO: Comida.crear,
-}
-
 
 class ComidaEntrada(BaseModel):
     """Datos que llegan por HTTP para crear una comida."""
@@ -98,16 +78,14 @@ class ResponsableEntrada(BaseModel):
 
 
 def _crear_comida(entrada: ComidaEntrada) -> Comida:
-    datos: dict[str, Any] = {
-        "nombre": entrada.nombre,
-        "cantidad": entrada.cantidad,
-        "fecha_vencimiento": entrada.fecha_vencimiento,
-    }
-    if entrada.tipo is TipoComida.PESCADO:
-        datos["origen"] = entrada.origen
-    elif entrada.tipo in (TipoComida.FRUTA, TipoComida.VERDURA):
-        datos["temporada"] = entrada.temporada
-    return FABRICAS_DE_COMIDA[entrada.tipo](**datos)
+    return fabricar_comida(
+        entrada.tipo,
+        nombre=entrada.nombre,
+        cantidad=entrada.cantidad,
+        fecha_vencimiento=entrada.fecha_vencimiento,
+        origen=entrada.origen,
+        temporada=entrada.temporada,
+    )
 
 
 def _crear_tarea(entrada: TareaEntrada) -> Tarea:

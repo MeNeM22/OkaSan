@@ -18,16 +18,8 @@ from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
-from app.domain.comidas import (
-    Carne,
-    Comida,
-    Fruta,
-    Lacteo,
-    Pasta,
-    Pescado,
-    TipoComida,
-    Verdura,
-)
+from app.adaptadores.fabricas_comida import fabricar_comida
+from app.domain.comidas import Comida, TipoComida
 from app.domain.comidas.conservacion import MedioConservacion
 from app.domain.errores import DominioError
 from app.domain.tareas import EstadoTarea, Persona, Tarea
@@ -94,17 +86,6 @@ COLUMNAS_TABLERO = [
         "detalle": "Listo",
     },
 ]
-
-FABRICAS_DE_COMIDA = {
-    TipoComida.CARNE: Carne.crear,
-    TipoComida.PESCADO: Pescado.crear,
-    TipoComida.FRUTA: Fruta.crear,
-    TipoComida.VERDURA: Verdura.crear,
-    TipoComida.PASTA: Pasta.crear,
-    TipoComida.LACTEO: Lacteo.crear,
-    TipoComida.OTRO: Comida.crear,
-}
-
 
 def registrar_web(app: FastAPI) -> None:
     """Agrega las páginas HTML a la misma aplicación que sirve la API."""
@@ -448,16 +429,15 @@ def _comida_del_formulario(valores: dict[str, str]) -> tuple[Comida, MedioConser
     except ValueError as error:
         raise ValueError("La cantidad debe ser un número entero") from error
 
-    datos: dict[str, Any] = {
-        "nombre": valores["nombre"],
-        "cantidad": cantidad,
-        "fecha_vencimiento": _fecha_desde_texto(valores["fecha_vencimiento"]),
-    }
-    if tipo is TipoComida.PESCADO:
-        datos["origen"] = valores["origen"] or None
-    elif tipo in (TipoComida.FRUTA, TipoComida.VERDURA):
-        datos["temporada"] = valores["temporada"] or None
-    return FABRICAS_DE_COMIDA[tipo](**datos), medio
+    comida = fabricar_comida(
+        tipo,
+        nombre=valores["nombre"],
+        cantidad=cantidad,
+        fecha_vencimiento=_fecha_desde_texto(valores["fecha_vencimiento"]),
+        origen=valores["origen"] or None,
+        temporada=valores["temporada"] or None,
+    )
+    return comida, medio
 
 
 def _tipo_desde_texto(texto: str) -> TipoComida:
