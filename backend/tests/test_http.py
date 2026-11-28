@@ -1,6 +1,7 @@
 """Tests del adaptador HTTP: rutas, traducción de errores y persistencia."""
 
 import json
+from datetime import date, timedelta
 
 import pytest
 from fastapi.testclient import TestClient
@@ -263,3 +264,43 @@ def test_un_fallo_al_guardar_devuelve_500():
 
     assert respuesta.status_code == 500
     assert respuesta.json()["detalle"] == "no se pudo guardar"
+
+
+def test_la_api_ordena_comidas_y_muestra_los_dias_para_vencer(tmp_path):
+    cliente = _client(tmp_path)
+    hoy = date.today()
+    casos = (("Lejana", 20), ("Vencida", -1), ("Sin fecha", None), ("Próxima", 2))
+    for nombre, dias in casos:
+        cuerpo = {"nombre": nombre, "cantidad": 1, "medio": "refrigerada", "tipo": "otro"}
+        if dias is not None:
+            cuerpo["fecha_vencimiento"] = (hoy + timedelta(days=dias)).isoformat()
+        assert cliente.post("/comidas", json=cuerpo).status_code == 201
+
+    comidas = cliente.get("/comidas", params={"medio": "refrigerada"}).json()
+
+    assert [comida["nombre"] for comida in comidas] == [
+        "Vencida",
+        "Próxima",
+        "Lejana",
+        "Sin fecha",
+    ]
+    assert [comida["dias_para_vencer"] for comida in comidas] == [-1, 2, 20, None]
+
+
+def test_la_api_ordena_tareas_y_muestra_los_dias_para_vencer(tmp_path):
+    cliente = _client(tmp_path)
+    hoy = date.today()
+    casos = (("Lejana", 20), ("Vencida", -1), ("Sin fecha", None), ("Próxima", 2))
+    for nombre, dias in casos:
+        cuerpo = {"nombre": nombre}
+        if dias is not None:
+            cuerpo["fecha_limite"] = (hoy + timedelta(days=dias)).isoformat()
+        assert cliente.post("/tareas", json=cuerpo).status_code == 201
+
+    tareas = cliente.get("/tareas").json()
+    pendientes = cliente.get("/tareas/pendientes").json()
+
+    nombres = ["Vencida", "Próxima", "Lejana", "Sin fecha"]
+    assert [tarea["nombre"] for tarea in tareas] == nombres
+    assert [tarea["nombre"] for tarea in pendientes] == nombres
+    assert [tarea["dias_para_vencer"] for tarea in tareas] == [-1, 2, 20, None]

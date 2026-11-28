@@ -15,6 +15,7 @@ from app.domain.contenedor_comida import ContenedorComida
 from app.domain.errores import ObjetoInvalidoError, TareaNoEncontradaError
 from app.domain.tareas.persona import Persona
 from app.domain.tareas.tarea import EstadoTarea, Tarea
+from app.domain.vencimientos import ordenar_por_vencimiento
 from app.estado import Estado
 from app.puertos import RepositorioEstado
 
@@ -39,18 +40,28 @@ class ServicioHogar:
         """Devuelve la copia de comidas de un contenedor."""
         return self._contenedor(medio).get_comidas()
 
+    def get_comidas_ordenadas_por_vencimiento(
+        self, medio: MedioConservacion
+    ) -> list[Comida]:
+        """Devuelve las comidas ordenadas: las que vencen antes, primero."""
+        return self._contenedor(medio).get_comidas_ordenadas_por_vencimiento()
+
     def get_tareas(self) -> list[Tarea]:
         """Devuelve la copia de la lista de tareas."""
         return self._estado.tareas.get_tareas()
 
+    def get_tareas_ordenadas_por_vencimiento(self) -> list[Tarea]:
+        """Devuelve las tareas ordenadas por fecha límite."""
+        return self._estado.tareas.get_tareas_ordenadas_por_vencimiento()
+
     def get_tareas_pendientes(self) -> list[Tarea]:
-        return self._estado.tareas.tareas_pendientes()
+        return self._ordenar_tareas(self._estado.tareas.tareas_pendientes())
 
     def get_tareas_vencidas(self, fecha_actual: date | None = None) -> list[Tarea]:
-        return self._estado.tareas.tareas_vencidas(fecha_actual)
+        return self._ordenar_tareas(self._estado.tareas.tareas_vencidas(fecha_actual))
 
     def get_tareas_proximas(self, fecha_actual: date | None = None) -> list[Tarea]:
-        return self._estado.tareas.tareas_proximas(fecha_actual)
+        return self._ordenar_tareas(self._estado.tareas.tareas_proximas(fecha_actual))
 
     def agregar_comida(self, comida: Comida, *, medio: MedioConservacion) -> None:
         self._contenedor(medio).agregar_comida(comida)
@@ -103,6 +114,9 @@ class ServicioHogar:
         tarea.quitar_responsable()
         self._guardar()
         return tarea
+
+    def _ordenar_tareas(self, tareas: list[Tarea]) -> list[Tarea]:
+        return ordenar_por_vencimiento(tareas, lambda tarea: tarea.get_fecha_limite())
 
     def _tarea_o_fallar(self, nombre: str) -> Tarea:
         tarea = self._estado.tareas.get_tarea_por_nombre(nombre)

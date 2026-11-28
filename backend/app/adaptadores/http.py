@@ -102,6 +102,20 @@ def _crear_tarea(entrada: TareaEntrada) -> Tarea:
     )
 
 
+def _datos_comida_api(comida: Comida) -> dict[str, Any]:
+    """Serializa una comida para la API, con los días que faltan para vencer."""
+    datos = comida_a_datos(comida)
+    datos["dias_para_vencer"] = comida.dias_para_vencer()
+    return datos
+
+
+def _datos_tarea_api(tarea: Tarea) -> dict[str, Any]:
+    """Serializa una tarea para la API, con los días que faltan para vencer."""
+    datos = tarea_a_datos(tarea)
+    datos["dias_para_vencer"] = tarea.dias_para_vencer()
+    return datos
+
+
 def _servicio(request: Request) -> ServicioHogar:
     return request.app.state.servicio
 
@@ -141,13 +155,14 @@ def crear_app(servicio: ServicioHogar) -> FastAPI:
 
     @app.get("/comidas")
     def listar_comidas(request: Request, medio: MedioConservacion) -> list[dict[str, Any]]:
-        return [comida_a_datos(comida) for comida in _servicio(request).get_comidas(medio)]
+        comidas = _servicio(request).get_comidas_ordenadas_por_vencimiento(medio)
+        return [_datos_comida_api(comida) for comida in comidas]
 
     @app.post("/comidas", status_code=201)
     def agregar_comida(request: Request, entrada: ComidaEntrada) -> dict[str, Any]:
         comida = _crear_comida(entrada)
         _servicio(request).agregar_comida(comida, medio=entrada.medio)
-        return comida_a_datos(comida)
+        return _datos_comida_api(comida)
 
     @app.post("/comidas/mover")
     def mover_comida(request: Request, entrada: MovimientoEntrada) -> dict[str, Any]:
@@ -156,7 +171,7 @@ def crear_app(servicio: ServicioHogar) -> FastAPI:
             desde=entrada.desde,
             hacia=entrada.hacia,
         )
-        return comida_a_datos(movida)
+        return _datos_comida_api(movida)
 
     @app.delete("/comidas/{nombre}")
     def quitar_comida(
@@ -164,15 +179,16 @@ def crear_app(servicio: ServicioHogar) -> FastAPI:
         nombre: str,
         medio: MedioConservacion,
     ) -> dict[str, Any]:
-        return comida_a_datos(_servicio(request).quitar_comida(nombre, medio=medio))
+        return _datos_comida_api(_servicio(request).quitar_comida(nombre, medio=medio))
 
     @app.get("/tareas")
     def listar_tareas(request: Request) -> list[dict[str, Any]]:
-        return [tarea_a_datos(tarea) for tarea in _servicio(request).get_tareas()]
+        tareas = _servicio(request).get_tareas_ordenadas_por_vencimiento()
+        return [_datos_tarea_api(tarea) for tarea in tareas]
 
     @app.get("/tareas/pendientes")
     def tareas_pendientes(request: Request) -> list[dict[str, Any]]:
-        return [tarea_a_datos(tarea) for tarea in _servicio(request).get_tareas_pendientes()]
+        return [_datos_tarea_api(tarea) for tarea in _servicio(request).get_tareas_pendientes()]
 
     @app.get("/tareas/vencidas")
     def tareas_vencidas(
@@ -180,7 +196,7 @@ def crear_app(servicio: ServicioHogar) -> FastAPI:
         fecha_actual: date | None = None,
     ) -> list[dict[str, Any]]:
         return [
-            tarea_a_datos(tarea)
+            _datos_tarea_api(tarea)
             for tarea in _servicio(request).get_tareas_vencidas(fecha_actual)
         ]
 
@@ -190,7 +206,7 @@ def crear_app(servicio: ServicioHogar) -> FastAPI:
         fecha_actual: date | None = None,
     ) -> list[dict[str, Any]]:
         return [
-            tarea_a_datos(tarea)
+            _datos_tarea_api(tarea)
             for tarea in _servicio(request).get_tareas_proximas(fecha_actual)
         ]
 
@@ -198,7 +214,7 @@ def crear_app(servicio: ServicioHogar) -> FastAPI:
     def agregar_tarea(request: Request, entrada: TareaEntrada) -> dict[str, Any]:
         tarea = _crear_tarea(entrada)
         _servicio(request).agregar_tarea(tarea)
-        return tarea_a_datos(tarea)
+        return _datos_tarea_api(tarea)
 
     @app.patch("/tareas/{nombre}/estado")
     def cambiar_estado(
@@ -207,7 +223,7 @@ def crear_app(servicio: ServicioHogar) -> FastAPI:
         entrada: EstadoEntrada,
     ) -> dict[str, Any]:
         tarea = _servicio(request).cambiar_estado_tarea(nombre, entrada.estado)
-        return tarea_a_datos(tarea)
+        return _datos_tarea_api(tarea)
 
     @app.put("/tareas/{nombre}/responsable")
     def asignar_responsable(
@@ -216,15 +232,15 @@ def crear_app(servicio: ServicioHogar) -> FastAPI:
         entrada: ResponsableEntrada,
     ) -> dict[str, Any]:
         persona = Persona.crear(nombre=entrada.nombre)
-        return tarea_a_datos(_servicio(request).asignar_responsable(nombre, persona))
+        return _datos_tarea_api(_servicio(request).asignar_responsable(nombre, persona))
 
     @app.delete("/tareas/{nombre}/responsable")
     def quitar_responsable(request: Request, nombre: str) -> dict[str, Any]:
-        return tarea_a_datos(_servicio(request).quitar_responsable(nombre))
+        return _datos_tarea_api(_servicio(request).quitar_responsable(nombre))
 
     @app.delete("/tareas/{nombre}")
     def quitar_tarea(request: Request, nombre: str) -> dict[str, Any]:
-        return tarea_a_datos(_servicio(request).quitar_tarea(nombre))
+        return _datos_tarea_api(_servicio(request).quitar_tarea(nombre))
 
     registrar_web(app)
     return app
