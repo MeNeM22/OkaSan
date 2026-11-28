@@ -88,11 +88,20 @@ if (tablero && formularioMover) {
     if (vacio) vacio.hidden = cantidad > 0;
   };
 
-  const animar = (tarjeta) => {
-    if (reduceMotion) return;
+  const destacar = (tarjeta) => {
+    // `aparecer` es solo para la carga inicial: repetirla al mover hacía que
+    // la tarjeta desapareciera y volviera a entrar. Acá solo se resalta.
     tarjeta.classList.remove("aparecer");
-    void tarjeta.offsetWidth;
-    tarjeta.classList.add("aparecer");
+    if (reduceMotion) return;
+    tarjeta.classList.remove("tarjeta--movida");
+    requestAnimationFrame(() => {
+      tarjeta.classList.add("tarjeta--movida");
+      tarjeta.addEventListener(
+        "animationend",
+        () => tarjeta.classList.remove("tarjeta--movida"),
+        { once: true },
+      );
+    });
   };
 
   const insertarAlFinal = (lista, tarjeta) => {
@@ -140,7 +149,7 @@ if (tablero && formularioMover) {
     insertarOrdenado(listaDestino, tarjeta);
     actualizarColumna(columnaActual);
     actualizarColumna(columnaDestino);
-    animar(tarjeta);
+    destacar(tarjeta);
 
     try {
       const respuesta = await fetch(formularioMover.action, {
@@ -167,7 +176,7 @@ if (tablero && formularioMover) {
       }
       actualizarColumna(columnaActual);
       actualizarColumna(columnaDestino);
-      animar(tarjeta);
+      destacar(tarjeta);
 
       if (error instanceof TypeError) {
         formularioMover.submit();

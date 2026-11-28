@@ -316,12 +316,17 @@ def test_el_tablero_prepara_el_movimiento_sin_recargar(tmp_path):
 
     pagina = cliente.get("/web/tareas")
     javascript = cliente.get("/web/estatico/efectos.js").text
+    estilos = cliente.get("/web/estatico/estilos.css").text
 
     assert 'id="aviso-tablero"' in pagina.text
     assert 'data-fecha-limite="2026-12-01"' in pagina.text
     assert 'id="formulario-mover"' in pagina.text
     assert "X-OkaSan-Tablero" in javascript
     assert "fetch(formularioMover.action" in javascript
+    # Mover no debe repetir la animación de entrada: haría parpadear la tarjeta.
+    assert "tarjeta--movida" in javascript
+    assert 'classList.add("aparecer")' not in javascript
+    assert "@keyframes destacar" in estilos
 
 
 def test_estado_de_tarea_invalido_muestra_error(tmp_path):
