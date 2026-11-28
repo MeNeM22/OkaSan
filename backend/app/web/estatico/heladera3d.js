@@ -844,7 +844,7 @@ function iniciarHeladera() {
     camara.lookAt(0, MEDIDAS.centroHeladera, 0);
   }
 
-  function animar() {
+    function animar() {
     if (!animacionIniciadaEnEsteFrame) {
       // Primera vez que animar() corre después de Reiniciar
       animacionIniciadaEnEsteFrame = true;
@@ -862,7 +862,7 @@ function iniciarHeladera() {
 
     // --- Etapas de animación coordinadas ---
 
-    // Etapa 1: Alineación frontal (duración ~400ms)
+    // Etapa 1: Alineación frontal a los 400ms
     // Durante esta etapa, el hover del mouse debe funcionar normalmente
     if (animacion.etapa === 1) {
       // Reiniciar flags que puedan estar bloqueando la interacción
@@ -906,20 +906,15 @@ function iniciarHeladera() {
       // Rotar la puerta correspondiente
       const zona = animacion.zonaSeleccionada;
       if (zona) {
-        // Determinar qué puerta abrir: índice 0 = Freezer (superior), índice 1 = Heladera (inferior)
         const indicePuerta = zonas.indexOf(zona);
         if (indicePuerta >= 0 && zonas[indicePuerta]) {
           const puerta = zonas[indicePuerta];
-          // Abrir solo la puerta correspondiente: ya tiene aperturaAbierta definida
-          // -0.8 para Freezer (superior), -0.6 para Heladera (inferior)
           if (!puerta.abriendo) {
             puerta.abriendo = true;
           }
-          // Interpolar la rotación de la puerta
-          const targetRot = puerta.aperturaAbierta; // ya es negativo, hacia atrás/derecha
+          const targetRot = puerta.aperturaAbierta;
           puerta.grupo.rotation.y += (targetRot - puerta.grupo.rotation.y) * 0.1;
 
-          // Si la puerta llegó a su posición final, pasar a la Etapa 3
           const puertaProgreso = Math.abs(puerta.grupo.rotation.y - targetRot);
           if (puertaProgreso < 0.02) {
             puerta.abriendo = false;
@@ -929,14 +924,12 @@ function iniciarHeladera() {
           }
         }
       } else {
-        // Si ya determinamos el progreso suficiente, pasar adelante
         if (progresoTotal > 0.5) {
           animacion.etapa = 3;
           animacion.tiempoInicio = performance.now();
         }
       }
 
-      // Luz interior intensificándose durante la apertura
       const luzTarget = animacion.puertaAbierta ? 1.4 : 0.7;
       luzInterior.intensity += (luzTarget - luzInterior.intensity) * 0.08;
     }
@@ -945,48 +938,31 @@ function iniciarHeladera() {
     if (animacion.etapa === 3) {
       const zona = animacion.zonaSeleccionada;
       if (!zona) {
-        // Error: zona seleccionada desapareció, reiniciar
         animacion.etapa = 0;
         return;
       }
 
-      // Determinar el objetivo de cámara basado en el compartimiento
-      // Freezer = compartimiento superior (índice 0 en zonas), Heladera = compartimiento inferior (índice 1)
       const esFreezer = zona.medio === "congelada";
       const centroCompartimientoY = esFreezer
-        ? posicionBaseCamara.y + 0.8   // un poco más alto
-        : posicionBaseCamara.y - 0.8;  // un poco más bajo
+        ? posicionBaseCamara.y + 0.8
+        : posicionBaseCamara.y - 0.8;
 
-      // Objetivo de cámara: mirar al centro del compartimiento
-      // La heladera mira a (0, MEDIDAS.centroHeladera, 0) = (0, 2.2, 0)
-      // Para entrar al compartimiento, mover z hacia adentro y y al centro correspondiente
+      const targetZ = esFreezer ? 4.0 : 3.0;
 
-      // Objetivo de posición de cámara:
-      // x: mantenerse o mover un poco hacia el compartimiento
-      // y: centro del compartimiento (más alto para freezer, más bajo para heladera)
-      // z: mover hacia adentro (desde ~8.6 hacia ~4.0 para freezer, ~3.0 para heladera)
-      const targetZ = esFreezer ? 4.0 : 3.0; // más cerca para freezer si es alto, o heladera
-
-      // Movimiento suave de cámara hacia el objetivo
       const suavizado = animacion.modoReducido ? 1 : 0.1;
-      camara.position.x += (camara.position.x - camara.position.x) * suavizado; // mantener x
+      camara.position.x += (camara.position.x - camara.position.x) * suavizado;
       camara.position.y += (centroCompartimientoY - camara.position.y) * suavizado;
       camara.position.z += (targetZ - camara.position.z) * suavizado;
 
-      // Look at al centro del compartimiento
-      const yObjetivo = esFreezer ? 2.8 : 1.6; // un poco arriba o abajo del centro
+      const yObjetivo = esFreezer ? 2.8 : 1.6;
       camara.lookAt(0, yObjetivo, 0);
 
-      // Verificar si llegamos al interior (progreso basado en distancia z)
-      const distanciaRecorrida = 8.6 - camara.position.z; // desde 8.6 hacia targetZ
+      const distanciaRecorrida = 8.6 - camara.position.z;
       const distanciaTotal = 8.6 - targetZ;
       const progresoEntrada = distanciaRecorrida / distanciaTotal;
 
       if (progresoEntrada > 0.95 && progresoTotal > 1.0) {
-        // Etapa 4: Transformación a lista
         animacion.etapa = 4;
-        // No llamar inmediatamente a mostrarVista - esperar a que el frame actual termine
-        // para evitar parpadeo
         setTimeout(() => {
           if (animacion.etapa === 4) {
             mostrarVista(zona.medio, { actualizarHistorial: true });
@@ -997,13 +973,10 @@ function iniciarHeladera() {
       }
     }
 
-    // Luz ambiental: si hay puerta abierta o estamos en etapas avanzadas, mantener intensidad
     const hayPuertaAbierta = animacion.puertaAbierta;
     luzInterior.intensity += ((hayPuertaAbierta ? 1.4 : 0.7) - luzInterior.intensity) * 0.08;
 
-    // Movimiento de cámara relacionado con mouse SOLO si no estamos en animación activa
     if (animacion.etapa === 0 || animacion.etapa === 4) {
-      // Modo normal: seguir mouse
       if (!movimientoReducido) {
         camara.position.x +=
           (posicionBaseCamara.x + punteroX * 0.35 - camara.position.x) * 0.05;
@@ -1012,14 +985,11 @@ function iniciarHeladera() {
       }
       camara.lookAt(0, MEDIDAS.centroHeladera, 0);
     } else {
-      // Durante animación: congelar movimiento de mouse, usar posición objetivo fija
       camara.lookAt(0, MEDIDAS.centroHeladera, 0);
     }
 
     renderer.render(escena, camara);
-  }
-
-  function mostrarAvisoSinWebgl() {
+  }function mostrarAvisoSinWebgl() {
     contenedor.classList.add("escena3d--sin-webgl");
     if (aviso) aviso.hidden = false;
   }
