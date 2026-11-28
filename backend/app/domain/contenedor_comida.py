@@ -14,6 +14,7 @@ from app.domain.errores import (
     ObjetoInvalidoError,
 )
 from app.domain.nombres import normalizar_nombre
+from app.domain.vencimientos import ordenar_por_vencimiento
 
 
 @dataclass(slots=True)
@@ -59,6 +60,12 @@ class ContenedorComida(ABC):
     def get_comidas(self) -> list[Comida]:
         """Devuelve una copia de la lista para no exponer el estado interno."""
         return list(self._comidas)
+
+    def get_comidas_ordenadas_por_vencimiento(self) -> list[Comida]:
+        """Devuelve una copia ordenada: vencen primero, sin fecha al final."""
+        return ordenar_por_vencimiento(
+            self._comidas, lambda comida: comida.get_fecha_vencimiento()
+        )
 
     def get_comida_por_nombre(self, nombre: str) -> Comida | None:
         """Busca una comida por nombre, sin importar mayúsculas ni espacios."""

@@ -13,6 +13,7 @@ from app.domain.errores import (
 from app.domain.nombres import normalizar_nombre
 from app.domain.tareas.persona import Persona
 from app.domain.tareas.tarea import EstadoTarea, Tarea, validar_estado
+from app.domain.vencimientos import ordenar_por_vencimiento
 
 DIAS_PARA_PROXIMAS = 7  # ventana de "próximas": hoy y los 7 días siguientes
 
@@ -34,6 +35,10 @@ class ListaDeTareas:
     def get_tareas(self) -> list[Tarea]:
         """Devuelve una copia de la lista para no exponer el estado interno."""
         return list(self._tareas)
+
+    def get_tareas_ordenadas_por_vencimiento(self) -> list[Tarea]:
+        """Devuelve una copia ordenada por fecha límite; sin fecha al final."""
+        return ordenar_por_vencimiento(self._tareas, lambda tarea: tarea.get_fecha_limite())
 
     def get_tarea_por_nombre(self, nombre: str) -> Tarea | None:
         """Busca una tarea por nombre, sin importar mayúsculas ni espacios."""
