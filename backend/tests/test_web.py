@@ -42,6 +42,28 @@ def test_layout_carga_el_script_de_formularios(tmp_path):
     assert cliente.get("/web/estatico/formularios.js").status_code == 200
 
 
+def test_layout_ofrece_boton_de_tema(tmp_path):
+    cliente = _client(tmp_path)
+
+    pagina = cliente.get("/web").text
+
+    assert "/web/estatico/tema.js" in pagina
+    assert pagina.index("tema.js") < pagina.index("estilos.css")
+    assert 'id="boton-tema"' in pagina
+    assert 'aria-pressed="false"' in pagina
+    assert cliente.get("/web/estatico/tema.js").status_code == 200
+
+
+def test_los_estilos_definen_ambos_temas(tmp_path):
+    cliente = _client(tmp_path)
+
+    estilos = cliente.get("/web/estatico/estilos.css").text
+
+    assert ':root[data-tema="oscuro"]' in estilos
+    assert "color-scheme: dark" in estilos
+    assert "--fondo: #171512" in estilos
+
+
 def test_inicio_muestra_resumen_y_navegacion_activa(tmp_path):
     cliente = _client(tmp_path)
     cliente.post("/web/comidas/nueva", data=_comida())

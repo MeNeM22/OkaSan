@@ -3,21 +3,101 @@
    Paleta de lino, terracota y verde suave: se lee bien, no deslumbra. */
 
 :root {
+  color-scheme: light;
   --fondo: #f6f1e8;
   --fondo-2: #eee6d9;
+  --fondo-alto: #fbf8f2;
   --panel: #fffdf9;
+  --campo: #fff;
+  --barra: rgba(255, 253, 249, 0.88);
   --borde: #e2d8c8;
+  --borde-suave: rgba(226, 216, 200, 0.65);
   --texto: #2f2a24;
   --texto-suave: #7b7267;
+  --texto-inverso: #fffaf4;
+  --placeholder: #a49a8d;
   --primario: #a85d43;
   --primario-oscuro: #8c4a34;
   --verde: #6b8564;
   --azul: #63839b;
   --mostaza: #b78a3f;
   --coral: #b4594c;
+  --peligro-oscuro: #98463b;
+  --luz-1: #d8a07f;
+  --luz-2: #b4c3a6;
+  --luz-3: #d9c19a;
+  --acento-heladera-claro: #9db59a;
+  --acento-freezer-claro: #9bb6c8;
+  --aviso-texto: #7d3229;
+  --aviso-borde: rgba(180, 89, 76, 0.35);
+  --aviso-fondo: rgba(180, 89, 76, 0.08);
+  --hoy-borde: rgba(183, 138, 63, 0.35);
+  --activo-fondo: rgba(168, 93, 67, 0.09);
+  --anillo: rgba(168, 93, 67, 0.22);
+  --foco: rgba(168, 93, 67, 0.12);
+  --brillo-boton: rgba(255, 255, 255, 0.28);
+  --pista-fondo: rgba(255, 253, 249, 0.5);
+  --accesos-fondo: rgba(255, 253, 249, 0.9);
   --radio: 18px;
   --sombra: 0 14px 38px rgba(74, 57, 40, 0.09);
+  --sombra-hover: 0 18px 44px rgba(74, 57, 40, 0.13);
+  --sombra-boton: 0 8px 20px rgba(168, 93, 67, 0.18);
+  --sombra-boton-hover: 0 12px 26px rgba(168, 93, 67, 0.24);
+  --sombra-peligro: 0 8px 18px rgba(180, 89, 76, 0.2);
+  --sombra-tarjeta: 0 6px 16px rgba(74, 57, 40, 0.06);
+  --sombra-fantasma: 0 18px 40px rgba(74, 57, 40, 0.22);
   --curva: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* La misma casa cálida, con menos luz. `tema.js` pone data-tema antes del CSS,
+   así no hay parpadeo al cargar. */
+:root[data-tema="claro"] {
+  color-scheme: light;
+}
+
+:root[data-tema="oscuro"] {
+  color-scheme: dark;
+  --fondo: #171512;
+  --fondo-2: #1f1b17;
+  --fondo-alto: #25211c;
+  --panel: #26221d;
+  --campo: #2d2822;
+  --barra: rgba(26, 23, 20, 0.9);
+  --borde: #3d362d;
+  --borde-suave: rgba(61, 54, 45, 0.7);
+  --texto: #f4ede1;
+  --texto-suave: #b8ab9b;
+  --texto-inverso: #241a15;
+  --placeholder: #8f8578;
+  --primario: #d38a6c;
+  --primario-oscuro: #e3a287;
+  --verde: #8fb086;
+  --azul: #8aabc3;
+  --mostaza: #d6ad68;
+  --coral: #e2897b;
+  --peligro-oscuro: #cb7367;
+  --luz-1: #8d5c47;
+  --luz-2: #546d4f;
+  --luz-3: #7c6848;
+  --acento-heladera-claro: #7e9c77;
+  --acento-freezer-claro: #7f9db2;
+  --aviso-texto: #f1b8ad;
+  --aviso-borde: rgba(226, 137, 123, 0.38);
+  --aviso-fondo: rgba(226, 137, 123, 0.1);
+  --hoy-borde: rgba(214, 173, 104, 0.38);
+  --activo-fondo: rgba(211, 138, 108, 0.14);
+  --anillo: rgba(227, 162, 135, 0.28);
+  --foco: rgba(211, 138, 108, 0.22);
+  --brillo-boton: rgba(255, 255, 255, 0.16);
+  --pista-fondo: rgba(38, 34, 29, 0.75);
+  --accesos-fondo: rgba(38, 34, 29, 0.9);
+  --sombra: 0 14px 38px rgba(0, 0, 0, 0.32);
+  --sombra-hover: 0 18px 44px rgba(0, 0, 0, 0.42);
+  --sombra-boton: 0 8px 20px rgba(0, 0, 0, 0.3);
+  --sombra-boton-hover: 0 12px 26px rgba(0, 0, 0, 0.38);
+  --sombra-peligro: 0 8px 18px rgba(0, 0, 0, 0.3);
+  --sombra-tarjeta: 0 6px 16px rgba(0, 0, 0, 0.28);
+  --sombra-fantasma: 0 18px 40px rgba(0, 0, 0, 0.5);
 }
 
 * {
@@ -33,7 +113,7 @@ body {
   min-height: 100vh;
   font-family: "Nunito Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
   color: var(--texto);
-  background: linear-gradient(180deg, var(--fondo), #fbf8f2 40%, var(--fondo-2));
+  background: linear-gradient(180deg, var(--fondo), var(--fondo-alto) 40%, var(--fondo-2));
   overflow-x: hidden;
 }
 
@@ -59,7 +139,7 @@ body {
   height: 42vw;
   left: -12vw;
   top: -14vw;
-  background: #d8a07f;
+  background: var(--luz-1);
   animation: respirar 22s var(--curva) infinite alternate;
 }
 
@@ -68,7 +148,7 @@ body {
   height: 36vw;
   right: -10vw;
   top: 4vh;
-  background: #b4c3a6;
+  background: var(--luz-2);
   animation: respirar 27s var(--curva) infinite alternate-reverse;
 }
 
@@ -77,7 +157,7 @@ body {
   height: 34vw;
   left: 28vw;
   bottom: -18vw;
-  background: #d9c19a;
+  background: var(--luz-3);
   animation: respirar 31s var(--curva) infinite alternate;
 }
 
@@ -102,8 +182,8 @@ body {
 /* Al mover una tarjeta no queremos que vuelva a "entrar": eso la hace
    desaparecer y reaparecer. Solo un resaltado breve, sin tocar opacidad. */
 @keyframes destacar {
-  from { box-shadow: 0 0 0 3px rgba(168, 93, 67, 0.22), 0 6px 16px rgba(74, 57, 40, 0.06); }
-  to { box-shadow: 0 6px 16px rgba(74, 57, 40, 0.06); }
+  from { box-shadow: 0 0 0 3px var(--anillo), var(--sombra-tarjeta); }
+  to { box-shadow: var(--sombra-tarjeta); }
 }
 
 @keyframes subir {
@@ -112,8 +192,8 @@ body {
 }
 
 @keyframes latido {
-  0%, 100% { box-shadow: 0 0 0 0 rgba(168, 93, 67, 0.22); }
-  50% { box-shadow: 0 0 0 7px rgba(168, 93, 67, 0); }
+  0%, 100% { box-shadow: 0 0 0 0 var(--anillo); }
+  50% { box-shadow: 0 0 0 7px transparent; }
 }
 
 @keyframes pulso {
@@ -134,7 +214,7 @@ body {
   position: sticky;
   top: 0;
   z-index: 20;
-  background: rgba(255, 253, 249, 0.88);
+  background: var(--barra);
   border-bottom: 1px solid var(--borde);
   backdrop-filter: blur(14px);
 }
@@ -168,7 +248,7 @@ body {
   border-radius: 12px;
   font-size: 1.05rem;
   background: var(--primario);
-  color: #fffaf4;
+  color: var(--texto-inverso);
   animation: latido 5s ease-in-out infinite;
 }
 
@@ -201,7 +281,7 @@ body {
 
 .enlace.activo {
   color: var(--primario-oscuro);
-  background: rgba(168, 93, 67, 0.09);
+  background: var(--activo-fondo);
 }
 
 .enlace.activo::after {
@@ -214,6 +294,28 @@ body {
   border-radius: 2px;
   background: var(--primario);
   transform: translateX(-50%);
+}
+
+.boton-tema {
+  display: inline-grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  flex: 0 0 auto;
+  border: 1px solid var(--borde);
+  border-radius: 12px;
+  background: var(--panel);
+  color: var(--texto-suave);
+  font-size: 1.05rem;
+  line-height: 1;
+  cursor: pointer;
+  transition: color 0.2s, border-color 0.2s, background 0.2s, transform 0.2s var(--curva);
+}
+
+.boton-tema:hover {
+  color: var(--primario);
+  border-color: var(--primario);
+  transform: translateY(-1px);
 }
 
 .principal {
@@ -298,9 +400,9 @@ body {
   border-radius: 12px;
   font: inherit;
   font-weight: 800;
-  color: #fffaf4;
+  color: var(--texto-inverso);
   background: var(--primario);
-  box-shadow: 0 8px 20px rgba(168, 93, 67, 0.18);
+  box-shadow: var(--sombra-boton);
   cursor: pointer;
   text-decoration: none;
   transition: transform 0.2s var(--curva), box-shadow 0.2s, background 0.2s;
@@ -310,7 +412,7 @@ body {
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(110deg, transparent 35%, rgba(255, 255, 255, 0.28) 50%, transparent 65%);
+  background: linear-gradient(110deg, transparent 35%, var(--brillo-boton) 50%, transparent 65%);
   transform: translateX(-120%);
   transition: transform 0.6s var(--curva);
 }
@@ -318,7 +420,7 @@ body {
 .boton:hover {
   transform: translateY(-2px);
   background: var(--primario-oscuro);
-  box-shadow: 0 12px 26px rgba(168, 93, 67, 0.24);
+  box-shadow: var(--sombra-boton-hover);
 }
 
 .boton:hover::after {
@@ -338,20 +440,20 @@ body {
 
 .boton--suave:hover {
   color: var(--primario-oscuro);
-  background: #fff;
+  background: var(--campo);
   border-color: var(--primario);
-  box-shadow: 0 6px 16px rgba(74, 57, 40, 0.08);
+  box-shadow: var(--sombra-tarjeta);
 }
 
 .boton--peligro {
-  color: #fffaf4;
+  color: var(--texto-inverso);
   background: var(--coral);
   box-shadow: none;
 }
 
 .boton--peligro:hover {
-  background: #98463b;
-  box-shadow: 0 8px 18px rgba(180, 89, 76, 0.2);
+  background: var(--peligro-oscuro);
+  box-shadow: var(--sombra-peligro);
 }
 
 .boton--chico {
@@ -385,7 +487,7 @@ select:focus-visible {
 .panel:hover {
   transform: translateY(-3px);
   border-color: var(--acento);
-  box-shadow: 0 18px 44px rgba(74, 57, 40, 0.13);
+  box-shadow: var(--sombra-hover);
 }
 
 .panel::before {
@@ -396,8 +498,8 @@ select:focus-visible {
   background: linear-gradient(90deg, var(--acento), var(--acento-2), transparent);
 }
 
-.panel--heladera { --acento: var(--verde); --acento-2: #9db59a; }
-.panel--freezer { --acento: var(--azul); --acento-2: #9bb6c8; }
+.panel--heladera { --acento: var(--verde); --acento-2: var(--acento-heladera-claro); }
+.panel--freezer { --acento: var(--azul); --acento-2: var(--acento-freezer-claro); }
 .panel--tareas { --acento: var(--primario); --acento-2: var(--mostaza); }
 
 .panel__cabecera {
@@ -461,7 +563,7 @@ select:focus-visible {
 .tabla td {
   padding: 0.8rem;
   vertical-align: middle;
-  background: #fbf8f2;
+  background: var(--fondo-alto);
   border-top: 1px solid var(--borde);
   border-bottom: 1px solid var(--borde);
   transition: background 0.2s;
@@ -519,11 +621,11 @@ select:focus-visible {
 .etiqueta--proxima { color: var(--texto-suave); }
 .etiqueta--hoy {
   color: var(--mostaza);
-  border-color: rgba(183, 138, 63, 0.35);
+  border-color: var(--hoy-borde);
 }
 .etiqueta--vencida {
   color: var(--coral);
-  border-color: rgba(180, 89, 76, 0.35);
+  border-color: var(--aviso-borde);
   animation: pulso 2.6s ease-in-out infinite;
 }
 
@@ -694,7 +796,7 @@ select:focus-visible {
   padding: 0.3rem;
   border: 1px solid var(--borde);
   border-radius: 999px;
-  background: rgba(255, 253, 249, 0.9);
+  background: var(--accesos-fondo);
   opacity: 0;
   transform: translateY(4px);
   transition: opacity 0.2s ease, transform 0.2s ease;
@@ -727,9 +829,9 @@ select:focus-visible {
   bottom: 0.9rem;
   margin: 0;
   padding: 0.45rem 0.95rem;
-  border: 1px solid rgba(226, 216, 200, 0.65);
+  border: 1px solid var(--borde-suave);
   border-radius: 999px;
-  background: rgba(255, 253, 249, 0.5);
+  background: var(--pista-fondo);
   color: var(--texto-suave);
   font-size: 0.78rem;
   font-weight: 800;
@@ -838,7 +940,7 @@ select:focus-visible {
 }
 
 .filtro.activo {
-  color: #fffaf4;
+  color: var(--texto-inverso);
   background: var(--primario);
   border-color: var(--primario);
 }
@@ -863,7 +965,7 @@ select:focus-visible {
   min-height: 240px;
   border: 1px solid var(--borde);
   border-radius: var(--radio);
-  background: #fbf8f2;
+  background: var(--fondo-alto);
   overflow: hidden;
   transition: border-color 0.25s, box-shadow 0.25s;
 }
@@ -927,7 +1029,7 @@ select:focus-visible {
   border: 1px solid var(--borde);
   border-radius: 14px;
   background: var(--panel);
-  box-shadow: 0 6px 16px rgba(74, 57, 40, 0.06);
+  box-shadow: var(--sombra-tarjeta);
   cursor: grab;
   touch-action: pan-y;
   user-select: none;
@@ -958,7 +1060,7 @@ select:focus-visible {
   pointer-events: none;
   opacity: 0.95;
   transform: rotate(-1.5deg);
-  box-shadow: 0 18px 40px rgba(74, 57, 40, 0.22);
+  box-shadow: var(--sombra-fantasma);
 }
 
 .tarjeta__nombre {
@@ -1014,7 +1116,7 @@ select:focus-visible {
   padding: 0.42rem 0.6rem;
   border: 1px solid var(--borde);
   border-radius: 9px;
-  background: #fff;
+  background: var(--campo);
   color: var(--texto);
   font: inherit;
   font-size: 0.8rem;
@@ -1068,21 +1170,21 @@ select:focus-visible {
   padding: 0.75rem 0.9rem;
   border: 1px solid var(--borde);
   border-radius: 11px;
-  background: #fff;
+  background: var(--campo);
   color: var(--texto);
   font: inherit;
   transition: border-color 0.2s, box-shadow 0.2s;
 }
 
 .campo input::placeholder {
-  color: #a49a8d;
+  color: var(--placeholder);
 }
 
 .campo input:focus,
 .campo select:focus {
   outline: none;
   border-color: var(--primario);
-  box-shadow: 0 0 0 3px rgba(168, 93, 67, 0.12);
+  box-shadow: var(--foco);
 }
 
 .campo select {
@@ -1094,7 +1196,7 @@ select:focus-visible {
 }
 
 .campo select option {
-  background: #fff;
+  background: var(--campo);
   color: var(--texto);
 }
 
@@ -1133,10 +1235,10 @@ select:focus-visible {
   gap: 0.65rem;
   margin-bottom: 1.3rem;
   padding: 0.85rem 1rem;
-  border: 1px solid rgba(180, 89, 76, 0.35);
+  border: 1px solid var(--aviso-borde);
   border-radius: 12px;
-  background: rgba(180, 89, 76, 0.08);
-  color: #7d3229;
+  background: var(--aviso-fondo);
+  color: var(--aviso-texto);
   animation: entrar 0.45s var(--curva) both;
 }
 
@@ -1149,7 +1251,7 @@ select:focus-visible {
   flex: 0 0 auto;
   border-radius: 50%;
   background: var(--coral);
-  color: #fff;
+  color: var(--texto-inverso);
   font-weight: 800;
 }
 
@@ -1158,7 +1260,7 @@ select:focus-visible {
   width: 18px;
   height: 18px;
   border-radius: 50%;
-  background: rgba(168, 93, 67, 0.22);
+  background: var(--anillo);
   transform: scale(0);
   animation: onda 0.6s ease-out forwards;
   pointer-events: none;
