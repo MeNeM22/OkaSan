@@ -225,9 +225,16 @@ function iniciarHeladera() {
   let temporizadorApertura = 0;
   let temporizadorSalida = 0;
   let temporizadorVuelta = 0;
-  // Nuevo: estado de inmersión
-  let inmersioneando = false;
-  let intensidadBaseLuzInterior = 0;
+  // Estado de la animación inmersiva coordinada
+  const animacion = {
+    etapa: 0, // 1=alinear, 2=abrir, 3=acercar, 4=transformar, 0=inactiva
+    tiempoInicio: 0,
+    zonaSeleccionada: null,
+    puertaAbierta: false,
+    modoReducido: false,
+  };
+  // Flag para saber si la animación ya empezó este ciclo
+  let animacionIniciadaEnEsteFrame = false;
 
   ajustarCamara();
   renderer.setAnimationLoop(animar);
@@ -292,6 +299,30 @@ function iniciarHeladera() {
     delete zona.objetivoCamara;
   }
 
+  function animacionReiniciar(zona) {
+    // Detener cualquier animación previa reiniciando el estado
+    animacion.etapa = 1;
+    animacion.tiempoInicio = performance.now();
+    animacion.zonaSeleccionada = zona;
+    animacion.puertaAbierta = false;
+    animacionIniciadaEnEsteFrame = false;
+
+    // Configurar modo reducido
+    animacion.modoReducido = movimientoReducido;
+
+    // Cancelar timers viejos
+    cancelarTimersViejos();
+  }
+
+  function cancelarTimersViejos() {
+    window.clearTimeout(temporizadorApertura);
+    window.clearTimeout(temporizadorSalida);
+    window.clearTimeout(temporizadorVuelta);
+    temporizadorApertura = 0;
+    temporizadorSalida = 0;
+    temporizadorVuelta = 0;
+  }
+
   function abrirMedio(zona) {
     const vista = document.querySelector(`[data-vista-medio="${zona.medio}"]`);
     if (!vista) {
@@ -299,28 +330,24 @@ function iniciarHeladera() {
       return;
     }
 
-    cancelarTransiciones();
+    // Si ya estamos navegando, ignora el clic nuevo
+    if (navegando) return;
+
+    navegando = true;
+    animacionReiniciar(zona);
+
+    // Marcar todas las zonas como no-hover antes de empezar
     zonas.forEach((candidata) => {
       candidata.hover = candidata === zona;
       candidata.abriendo = candidata === zona;
     });
 
+    // Si movimiento reducido, saltar directamente al mostrarVista
     if (movimientoReducido) {
       mostrarVista(zona.medio, { actualizarHistorial: true });
+      navegando = false;
       return;
     }
-
-    // Iniciar efecto de inmersión
-    iniciarInmersion(zona);
-
-    temporizadorApertura = window.setTimeout(() => {
-      contenedor.classList.add("portada-heladera--saliendo");
-      temporizadorSalida = window.setTimeout(() => {
-        contenedor.hidden = true;
-        // La vista ya se muestra gracias a setTimeout en animar o aquí
-        mostrarVista(zona.medio, { actualizarHistorial: true });
-      }, ESPERA_SALIDA_MS);
-    }, ESPERA_APERTURA_MS);
   }
 
   function cancelarTransiciones() {
@@ -808,59 +835,165 @@ function iniciarHeladera() {
   }
 
   function animar() {
-    const suavizado = movimientoReducido ? 1 : 0.12;
-    const ancho = cajaLienzo.clientWidth;
-    const alto = cajaLienzo.clientHeight;
-
-    zonas.forEach((zona) => {
-      let objetivo = 0;
-      if (zona.abriendo) {
-        objetivo = zona.aperturaAbierta;
-        // Efecto de "empuje" hacia la derecha: rotación más abierta a diestra
-        // Ya que aperturaAbierta es negativa (-0.8 rad ≈ -45°), el efecto visual
-        // depende de la posición inicial; el grupo ya está posicionado a la derecha
-        // del cuerpo, así que girar Negativo lo hace abrir hacia la derecha.
-        // Podemos agregar un pequeño impulso extra si no hay movimiento reducido:
-        if (!movimientoReducido) {
-          // Pequeña oscilación suave para dar vida
-          const tiempo = performance.now() / 1000;
-          objetivo += Math.sin(tiempo * 3) * 0.02;
-        }
-      } else if (zona.hover) {
-        objetivo = zona.apertura;
-      }
-      zona.grupo.rotation.y += (objetivo - zona.grupo.rotation.y) * suavizado;
-    });
-
-    // Efecto de cámara "inmersión" cuando hay inmersioneando
-    if (inmersioneando) {
-      // Mover cámara hacia el centro/abajo un poco
-      const factor = 0.08; // suave
-      if (camara.position.x > posicionBaseCamara.x * 0.5) {
-        camara.position.x += (posicionBaseCamara.x * 0.5 - camara.position.x) * factor;
-      }
-      if (camara.position.z > 2) {
-        camara.position.z += (2 - camara.position.z) * factor;
-      }
-      // Leve incline vertical
-      camara.position.y += ((posicionBaseCamara.y - 0.5) - camara.position.y) * factor;
-    } else {
-      // Regresar cámara suavemente a posición base
-      if (!movimientoReducido) {
-        camara.position.x += (posicionBaseCamara.x - camara.position.x) * 0.05;
-        camara.position.y += (posicionBaseCamara.y - camara.position.y) * 0.05;
-        camara.position.z += (8.6 * (ancho < 640 ? 1.38 : 1) - camara.position.z) * 0.05;
+    if (!animacionIniciadaEnEsteFrame) {
+      // Primera vez que animar() corre después de Reiniciar
+      animacionIniciadaEnEsteFrame = true;
+      if (animacion.etapa > 0) {
+        // Si ya teníamos una animación en progreso y alguien nuevo hizo clic,
+        // reiniciamos con la nueva zona
+        animacionReiniciar(animacion.zonaSeleccionada);
       }
     }
 
-    const hayHover = zonas.some((zona) => zona.hover || zona.abriendo);
-    luzInterior.intensity += ((hayHover ? 1.4 : 0) - luzInterior.intensity) * 0.08;
+    const ahora = performance.now();
+    const progresoEtapa = (ahora - animacion.tiempoInicio) / 16; // ~60 fps normalizado a 0-1 en ~16ms por frame, pero usaremos una duración objetivo
+    const DURACION_ETAPA = 400; // ms por etapa aproximada, ajustaremos después
+    const progresoTotal = Math.min(progresoEtapa / (DURACION_ETAPA / 16), 1);
 
-    if (!movimientoReducido) {
-      camara.position.x +=
-        (posicionBaseCamara.x + punteroX * 0.35 - camara.position.x) * 0.05;
-      camara.position.y +=
-        (posicionBaseCamara.y - punteroY * 0.18 - camara.position.y) * 0.05;
+    // --- Etapas de animación coordinadas ---
+
+    // Etapa 1: Alineación frontal a los 400ms
+    if (animacion.etapa === 1) {
+      // Mover cámara a posición frontal centrada suavemente
+      const targetX = 4.3 * (cajaLienzo.clientWidth < 640 ? 1.38 : 1);
+      const targetY = 3.2;
+      const targetZ = 8.6 * (cajaLienzo.clientWidth < 640 ? 1.38 : 1);
+
+      camara.position.x += (targetX - camara.position.x) * 0.1;
+      camara.position.y += (targetY - camara.position.y) * 0.1;
+      camara.position.z += (targetZ - camara.position.z) * 0.1;
+
+      // Si ya llegamos al objetivo, pasar a la Etapa 2
+      const aDistancia = Math.hypot(
+        targetX - camara.position.x,
+        targetY - camara.position.y,
+        targetZ - camara.position.z
+      );
+      if (aDistancia < 0.1 && progresoEtapa > DURACION_ETAPA) {
+        // Etapa 2: Abrir la puerta seleccionada
+        animacion.etapa = 2;
+        animacion.tiempoInicio = performance.now();
+        animacion.puertaAbierta = false;
+      }
+      // Si movimiento reducido, acelerar pasadas
+      if (animacion.modoReducido && aDistancia < 0.1) {
+        animacion.etapa = 2;
+        animacion.tiempoInicio = performance.now();
+      }
+    }
+
+    // Etapa 2: Apertura de puerta seleccionada (duración ~400ms)
+    if (animacion.etapa === 2) {
+      // Rotar la puerta correspondiente
+      const zona = animacion.zonaSeleccionada;
+      if (zona) {
+        // Determinar qué puerta abrir: índice 0 = Freezer (superior), índice 1 = Heladera (inferior)
+        const indicePuerta = zonas.indexOf(zona);
+        if (indicePuerta >= 0 && zonas[indicePuerta]) {
+          const puerta = zonas[indicePuerta];
+          // Abrir solo la puerta correspondiente: ya tiene aperturaAbierta definida
+          // -0.8 para Freezer (superior), -0.6 para Heladera (inferior)
+          if (!puerta.abriendo) {
+            puerta.abriendo = true;
+          }
+          // Interpolar la rotación de la puerta
+          const targetRot = puerta.aperturaAbierta; // ya es negativo, hacia atrás/derecha
+          puerta.grupo.rotation.y += (targetRot - puerta.grupo.rotation.y) * 0.1;
+
+          // Si la puerta llegó a su posición final, pasar a la Etapa 3
+          const puertaProgreso = Math.abs(puerta.grupo.rotation.y - targetRot);
+          if (puertaProgreso < 0.02) {
+            puerta.abriendo = false;
+            animacion.puertaAbierta = true;
+            animacion.etapa = 3;
+            animacion.tiempoInicio = performance.now();
+          }
+        }
+      } else {
+        // Si ya determinamos el progreso suficiente, pasar adelante
+        if (progresoTotal > 0.5) {
+          animacion.etapa = 3;
+          animacion.tiempoInicio = performance.now();
+        }
+      }
+
+      // Luz interior intensificándose durante la apertura
+      const luzTarget = animacion.puertaAbierta ? 1.4 : 0.7;
+      luzInterior.intensity += (luzTarget - luzInterior.intensity) * 0.08;
+    }
+
+    // Etapa 3: Acercamiento progresivo al compartimiento (duración ~800ms)
+    if (animacion.etapa === 3) {
+      const zona = animacion.zonaSeleccionada;
+      if (!zona) {
+        // Error: zona seleccionada desapareció, reiniciar
+        animacion.etapa = 0;
+        return;
+      }
+
+      // Determinar el objetivo de cámara basado en el compartimiento
+      // Freezer = compartimiento superior (índice 0 en zonas), Heladera = compartimiento inferior (índice 1)
+      const esFreezer = zona.medio === "congelada";
+      const centroCompartimientoY = esFreezer
+        ? posicionBaseCamara.y + 0.8   // un poco más alto
+        : posicionBaseCamara.y - 0.8;  // un poco más bajo
+
+      // Objetivo de cámara: mirar al centro del compartimiento
+      // La heladera mira a (0, MEDIDAS.centroHeladera, 0) = (0, 2.2, 0)
+      // Para entrar al compartimiento, mover z hacia adentro y y al centro correspondiente
+
+      // Objetivo de posición de cámara:
+      // x: mantenerse o mover un poco hacia el compartimiento
+      // y: centro del compartimiento (más alto para freezer, más bajo para heladera)
+      // z: mover hacia adentro (desde ~8.6 hacia ~4.0 para freezer, ~3.0 para heladera)
+      const targetZ = esFreezer ? 4.0 : 3.0; // más cerca para freezer si es alto, o heladera
+
+      // Movimiento suave de cámara hacia el objetivo
+      const suavizado = animacion.modoReducido ? 1 : 0.1;
+      camara.position.x += (camara.position.x - camara.position.x) * suavizado; // mantener x
+      camara.position.y += (centroCompartimientoY - camara.position.y) * suavizado;
+      camara.position.z += (targetZ - camara.position.z) * suavizado;
+
+      // Look at al centro del compartimiento
+      const yObjetivo = esFreezer ? 2.8 : 1.6; // un poco arriba o abajo del centro
+      camara.lookAt(0, yObjetivo, 0);
+
+      // Verificar si llegamos al interior (progreso basado en distancia z)
+      const distanciaRecorrida = 8.6 - camara.position.z; // desde 8.6 hacia targetZ
+      const distanciaTotal = 8.6 - targetZ;
+      const progresoEntrada = distanciaRecorrida / distanciaTotal;
+
+      if (progresoEntrada > 0.95 && progresoTotal > 1.0) {
+        // Etapa 4: Transformación a lista
+        animacion.etapa = 4;
+        // No llamar inmediatamente a mostrarVista - esperar a que el frame actual termine
+        // para evitar parpadeo
+        setTimeout(() => {
+          if (animacion.etapa === 4) {
+            mostrarVista(zona.medio, { actualizarHistorial: true });
+            animacion.etapa = 0;
+            navegando = false;
+          }
+        }, 200);
+      }
+    }
+
+    // Luz ambiental: si hay puerta abierta o estamos en etapas avanzadas, mantener intensidad
+    const hayPuertaAbierta = animacion.puertaAbierta;
+    luzInterior.intensity += ((hayPuertaAbierta ? 1.4 : 0.7) - luzInterior.intensity) * 0.08;
+
+    // Movimiento de cámara relacionado con mouse SOLO si no estamos en animación activa
+    if (animacion.etapa === 0 || animacion.etapa === 4) {
+      // Modo normal: seguir mouse
+      if (!movimientoReducido) {
+        camara.position.x +=
+          (posicionBaseCamara.x + punteroX * 0.35 - camara.position.x) * 0.05;
+        camara.position.y +=
+          (posicionBaseCamara.y - punteroY * 0.18 - camara.position.y) * 0.05;
+      }
+      camara.lookAt(0, MEDIDAS.centroHeladera, 0);
+    } else {
+      // Durante animación: congelar movimiento de mouse, usar posición objetivo fija
       camara.lookAt(0, MEDIDAS.centroHeladera, 0);
     }
 
