@@ -16,6 +16,7 @@ backend/
     domain/
       errores.py            # errores compartidos del dominio
       nombres.py            # normalizar_nombre(), regla compartida de búsqueda
+      vencimientos.py       # días restantes y orden compartido
       comidas/              # la comida y sus tipos, separada de los contenedores
         comida.py
         tipo_comida.py
@@ -53,6 +54,7 @@ backend/
     test_persona.py
     test_tarea.py
     test_lista_tareas.py
+    test_vencimientos.py
     test_estado.py
     test_invariantes.py
     test_persistencia.py
@@ -82,6 +84,7 @@ Los contenedores exigen comidas reales, la lista exige tareas reales y `Estado` 
 - `get_plazo_conservacion(medio)`: días o meses según `MedioConservacion`.
 - `aumentar_cantidad(cantidad)`: suma unidades **sobre la misma comida**.
 - `esta_vencida(fecha_actual=None)`
+- `dias_para_vencer(fecha_actual=None)`: días que faltan; negativo si ya venció, `None` si no tiene fecha.
 - `combinar_con(otra_comida)`: suma cantidades, conserva la fecha más próxima y exige mismo nombre y tipo (`ComidasDistintasError` si no).
 - `actualizar_vencimiento_estimado(medio)`: recalcula la fecha **solo si era estimada**; nunca cambia una fecha puesta por el usuario.
 
@@ -105,7 +108,7 @@ Los plazos y sus fuentes (USDA FSIS, FoodSafety.gov, FoodKeeper y NCHFP) están 
 Ambos ofrecen:
 
 - `agregar_comida(comida)`
-- `get_comidas()` (copia), `get_comida_por_nombre(nombre)`, `quitar_comida(nombre)`
+- `get_comidas()` (copia), `get_comidas_ordenadas_por_vencimiento()` (vencen antes primero, sin fecha al final), `get_comida_por_nombre(nombre)`, `quitar_comida(nombre)`
 - `mover_comida(nombre, destino)`: quita la comida de este contenedor y la guarda en el otro, recalculando la fecha estimada. Si el destino ya tiene esa comida, suma la cantidad; si el tipo choca, falla sin perderla.
 
 Una comida pertenece a un solo contenedor: agregar el mismo objeto dos veces o a otro contenedor falla con `ComidaEnUsoError`. Para cambiarla de medio se usa `mover_comida()`. Al combinar, la comida entrante no se modifica: solo cambia la que ya estaba guardada. Si se mueve a un contenedor que ya tiene esa comida, la fecha del medio anterior se recalcula antes de combinar, para que no aparezca una fecha de heladera en el freezer.
@@ -139,13 +142,14 @@ assert bife.get_fecha_es_estimada() is True
 - `cambiar_estado(estado)`: `EstadoTarea` es `PENDIENTE`, `EN_CURSO` o `HECHA` (por defecto `PENDIENTE`).
 - `asignar_responsable(persona)` y `quitar_responsable()`. El responsable debe ser una `Persona`; si se pasa otro tipo se lanza `ResponsableInvalidoError`.
 - `esta_vencida(fecha_actual=None)`: compara la `fecha_limite`; el día del vencimiento cuenta como válido. Una tarea `HECHA` nunca se considera vencida, aunque se haya terminado tarde. Sin fecha límite devuelve `False`.
+- `dias_para_vencer(fecha_actual=None)`: igual que en las comidas, días que faltan; negativo si ya pasó, `None` si no tiene fecha.
 
 La `fecha_limite` debe ser un `date` (o `None`); si se pasa otro tipo se lanza `FechaLimiteInvalidaError`.
 
 `ListaDeTareas` ofrece:
 
 - `agregar_tarea(tarea)`: dos tareas con el mismo nombre no se permiten (`TareaYaExisteError`).
-- `get_tareas()`, `get_tarea_por_nombre(nombre)`, `tareas_pendientes()`.
+- `get_tareas()`, `get_tareas_ordenadas_por_vencimiento()`, `get_tarea_por_nombre(nombre)`, `tareas_pendientes()`.
 - `get_tareas_por_estado(estado)`: acepta un `EstadoTarea` o su texto; un estado desconocido falla con `EstadoInvalidoError`.
 - `tareas_vencidas(fecha_actual=None)`: sin hacer y con la fecha límite ya pasada.
 - `tareas_proximas(fecha_actual=None)`: sin hacer y con vencimiento entre hoy y hoy + `DIAS_PARA_PROXIMAS` (7 días, constante en `lista_tareas.py`). Las vencidas quedan fuera.
@@ -179,6 +183,12 @@ lista.marcar_como_hecha("sacar la basura")
 assert lista.tareas_pendientes() == []
 assert lista.tareas_vencidas(date(2026, 11, 27)) == []
 ```
+
+## Vencimientos visibles y ordenados
+
+`app/domain/vencimientos.py` concentra la regla: `dias_restantes()` calcula los días (negativo si ya pasó) y `ordenar_por_vencimiento()` devuelve una copia con fecha primero, de la más próxima a la más lejana, y sin fecha al final. Comidas y tareas exponen `dias_para_vencer()` y cada contenedor tiene su método de orden; las listas originales no se modifican.
+
+Tanto la API (`GET /comidas`, `GET /tareas` y sus filtros) como la web usan esos métodos, así que el orden es el mismo en los dos lados. Las respuestas JSON incluyen `dias_para_vencer`. En la web, cada comida y cada tarea sin hacer muestra una etiqueta: **Vencida**, **Vence hoy**, **Vence en 1 día** o **Vence en N días**; sin fecha muestra **sin fecha**. Las tareas `HECHA` no muestran la etiqueta. Los días se calculan en el servidor con `date.today()`; no hay lógica de fechas en el navegador.
 
 ## Persistencia
 
