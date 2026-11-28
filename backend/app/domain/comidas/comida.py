@@ -16,6 +16,9 @@ from app.domain.errores import (
     CantidadInvalidaError,
     ComidaEnUsoError,
     ComidasDistintasError,
+    DatoOpcionalInvalidoError,
+    FechaEstimadaInvalidaError,
+    FechaVencimientoInvalidaError,
     NombreInvalidoError,
 )
 from app.domain.nombres import normalizar_nombre
@@ -27,6 +30,12 @@ if TYPE_CHECKING:
 def _validar_cantidad(cantidad: int, mensaje: str) -> None:
     if isinstance(cantidad, bool) or not isinstance(cantidad, int) or cantidad <= 0:
         raise CantidadInvalidaError(mensaje)
+
+
+def validar_texto_opcional(valor: object, mensaje: str) -> None:
+    """Acepta solo texto o None para los datos extra de una comida."""
+    if valor is not None and not isinstance(valor, str):
+        raise DatoOpcionalInvalidoError(mensaje)
 
 
 @dataclass(slots=True)
@@ -50,10 +59,14 @@ class Comida:
     )
 
     def __post_init__(self) -> None:
+        if not isinstance(self._nombre, str):
+            raise NombreInvalidoError("El nombre de la comida debe ser texto")
         nombre = self._nombre.strip()
         if not nombre:
             raise NombreInvalidoError("El nombre de la comida no puede estar vacío")
         _validar_cantidad(self._cantidad, "La cantidad debe ser mayor a cero")
+        if self._fecha_vencimiento is not None and not isinstance(self._fecha_vencimiento, date):
+            raise FechaVencimientoInvalidaError("La fecha de vencimiento debe ser una fecha")
 
         self._nombre = nombre
         self._tipo = TipoComida(type(self).TIPO)
@@ -81,6 +94,8 @@ class Comida:
         fecha_es_estimada: bool = False,
     ) -> Self:
         """Reconstruye una comida ya guardada, sin volver a estimar su fecha."""
+        if not isinstance(fecha_es_estimada, bool):
+            raise FechaEstimadaInvalidaError("La fecha estimada debe ser verdadero o falso")
         comida = cls(nombre, fecha_vencimiento, cantidad)
         comida._fecha_es_estimada = fecha_es_estimada
         return comida

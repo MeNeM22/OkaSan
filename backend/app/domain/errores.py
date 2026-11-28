@@ -17,6 +17,18 @@ class CantidadInvalidaError(DominioError):
     """La cantidad de comida no es válida."""
 
 
+class FechaVencimientoInvalidaError(DominioError):
+    """La fecha de vencimiento de una comida no es una fecha."""
+
+
+class FechaEstimadaInvalidaError(DominioError):
+    """El indicador de fecha estimada debe ser verdadero o falso."""
+
+
+class DatoOpcionalInvalidoError(DominioError):
+    """Un dato opcional de la comida debe ser texto o None."""
+
+
 class ComidasDistintasError(DominioError):
     """Se intentó combinar comidas de nombre o tipo distinto."""
 

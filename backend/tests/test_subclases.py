@@ -14,7 +14,11 @@ from app.domain.comidas import (
     TipoComida,
     Verdura,
 )
-from app.domain.errores import CantidadInvalidaError, NombreInvalidoError
+from app.domain.errores import (
+    CantidadInvalidaError,
+    DatoOpcionalInvalidoError,
+    NombreInvalidoError,
+)
 from app.domain.heladera import Heladera
 
 
@@ -83,6 +87,23 @@ def test_pasta_y_lacteo_fijan_su_tipo():
 
     assert pasta.get_tipo() is TipoComida.PASTA
     assert lacteo.get_tipo() is TipoComida.LACTEO
+
+
+def test_no_se_pueden_crear_comidas_con_datos_opcionales_invalidos():
+    with pytest.raises(DatoOpcionalInvalidoError):
+        Fruta.crear(nombre="Manzanas", cantidad=1, temporada=123)
+
+    with pytest.raises(DatoOpcionalInvalidoError):
+        Verdura.crear(nombre="Espinacas", cantidad=1, temporada=123)
+
+    with pytest.raises(DatoOpcionalInvalidoError):
+        Pescado.crear(nombre="Merluza", cantidad=1, origen=123)
+
+    with pytest.raises(DatoOpcionalInvalidoError):
+        Fruta.restaurar(nombre="Manzanas", fecha_vencimiento=None, cantidad=1, temporada=123)
+
+    with pytest.raises(DatoOpcionalInvalidoError):
+        Pescado.restaurar(nombre="Merluza", fecha_vencimiento=None, cantidad=1, origen=123)
 
 
 def test_las_subclases_mantienen_las_validaciones_de_comida():

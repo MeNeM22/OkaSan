@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from datetime import date
 from typing import Self
 
-from app.domain.comidas.comida import Comida
+from app.domain.comidas.comida import Comida, validar_texto_opcional
 from app.domain.comidas.tipo_comida import TipoComida
 
 
@@ -17,6 +17,10 @@ class Pescado(Comida):
     TIPO = TipoComida.PESCADO
 
     _origen: str | None = None
+
+    def __post_init__(self) -> None:
+        super().__post_init__()
+        validar_texto_opcional(self._origen, "El origen debe ser texto o None")
 
     @classmethod
     def crear(
@@ -41,6 +45,7 @@ class Pescado(Comida):
         origen: str | None = None,
     ) -> Self:
         """Reconstruye un pescado guardado, conservando su origen y su fecha."""
+        validar_texto_opcional(origen, "El origen debe ser texto o None")
         comida = super().restaurar(
             nombre=nombre,
             fecha_vencimiento=fecha_vencimiento,

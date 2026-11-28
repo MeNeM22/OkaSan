@@ -15,6 +15,8 @@ from app.domain.comidas.tipo_comida import TipoComida
 from app.domain.errores import (
     CantidadInvalidaError,
     ComidasDistintasError,
+    FechaEstimadaInvalidaError,
+    FechaVencimientoInvalidaError,
     NombreInvalidoError,
 )
 
@@ -29,6 +31,27 @@ def test_crear_comida_expone_sus_datos_con_getters():
     assert comida.get_cantidad() == 3
     assert comida.get_tipo() is TipoComida.OTRO
     assert comida.get_fecha_es_estimada() is False
+
+
+def test_no_se_puede_crear_comida_invalida():
+    with pytest.raises(NombreInvalidoError):
+        Comida.crear(nombre=123, cantidad=1)
+
+    with pytest.raises(NombreInvalidoError):
+        Comida(123, None, 1)
+
+    with pytest.raises(FechaVencimientoInvalidaError):
+        Comida.crear(nombre="Manzanas", fecha_vencimiento="2026-12-10", cantidad=1)
+
+
+def test_no_se_puede_restaurar_comida_con_fecha_estimada_invalida():
+    with pytest.raises(FechaEstimadaInvalidaError):
+        Comida.restaurar(
+            nombre="Manzanas",
+            fecha_vencimiento=None,
+            cantidad=1,
+            fecha_es_estimada="sí",
+        )
 
 
 def test_el_vencimiento_se_estima_segun_el_tipo_cuando_no_se_pasa():
