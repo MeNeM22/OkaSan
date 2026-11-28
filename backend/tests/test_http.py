@@ -70,6 +70,24 @@ def test_agregar_misma_comida_suma_la_cantidad(tmp_path):
     assert comidas[0]["cantidad"] == 4
 
 
+def test_agregar_nombre_equivalente_con_espacios_suma_la_cantidad(tmp_path):
+    cliente = _client(tmp_path)
+    cuerpo = {
+        "nombre": "Vacio",
+        "cantidad": 2,
+        "medio": "congelada",
+        "tipo": "carne",
+    }
+
+    assert cliente.post("/comidas", json=cuerpo).status_code == 201
+    assert cliente.post("/comidas", json={**cuerpo, "nombre": "Va cio"}).status_code == 201
+
+    comidas = cliente.get("/comidas", params={"medio": "congelada"}).json()
+    assert len(comidas) == 1
+    assert comidas[0]["nombre"] == "Vacio"
+    assert comidas[0]["cantidad"] == 4
+
+
 def test_los_datos_propios_de_las_subclases_viajan_por_http(tmp_path):
     cliente = _client(tmp_path)
 

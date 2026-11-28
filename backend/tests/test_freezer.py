@@ -54,6 +54,17 @@ def test_agregar_misma_comida_congelada_suma_en_el_mismo_objeto():
     assert primera.get_cantidad() == 4
 
 
+def test_agregar_nombre_con_espacios_intermedios_suma_la_cantidad():
+    freezer = Freezer()
+    vacio = Carne.crear(nombre="Vacio", cantidad=2)
+    freezer.agregar_comida(vacio)
+    freezer.agregar_comida(Carne.crear(nombre="Va cio", cantidad=1))
+
+    assert freezer.get_comidas() == [vacio]
+    assert vacio.get_cantidad() == 3
+    assert freezer.get_comida_por_nombre("VA CIO") is vacio
+
+
 def test_no_permite_la_misma_comida_en_dos_contenedores():
     bife = Carne.crear(nombre="Bife", cantidad=1)
     heladera = Heladera()

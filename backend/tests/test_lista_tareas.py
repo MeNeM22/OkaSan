@@ -33,6 +33,14 @@ def test_no_permite_dos_tareas_con_el_mismo_nombre():
         lista.agregar_tarea(Tarea.crear(nombre="  barrer  "))
 
 
+def test_no_permite_dos_tareas_con_el_mismo_nombre_sin_espacios():
+    lista = ListaDeTareas()
+    lista.agregar_tarea(Tarea.crear(nombre="Lavar los platos"))
+
+    with pytest.raises(TareaYaExisteError):
+        lista.agregar_tarea(Tarea.crear(nombre="Lavarlosplatos"))
+
+
 def test_buscar_por_nombre_ignora_mayusculas_y_espacios():
     lista = ListaDeTareas()
     barrer = Tarea.crear(nombre="Barrer")

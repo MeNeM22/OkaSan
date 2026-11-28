@@ -74,6 +74,18 @@ def test_agregar_comida_por_formulario_se_ve_en_la_web_y_en_la_api(tmp_path):
     ]
 
 
+def test_agregar_comida_con_espacios_intermedios_suma_la_cantidad(tmp_path):
+    cliente = _client(tmp_path)
+
+    cliente.post("/web/comidas/nueva", data=_comida("Vacio", medio="congelada"))
+    cliente.post("/web/comidas/nueva", data=_comida("Va cio", medio="congelada"))
+
+    comidas = cliente.get("/comidas", params={"medio": "congelada"}).json()
+    assert len(comidas) == 1
+    assert comidas[0]["nombre"] == "Vacio"
+    assert comidas[0]["cantidad"] == 4
+
+
 def test_formulario_con_fecha_invalida_muestra_error_y_no_guarda(tmp_path):
     cliente = _client(tmp_path)
     datos = _comida()
