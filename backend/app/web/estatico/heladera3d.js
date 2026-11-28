@@ -1,7 +1,6 @@
-// Heladera 3D de OkaSan. La portada y las listas comparten la misma página:
-// al hacer clic en una puerta, la puerta se abre, la escena se desvanece y
-// aparece la lista de ese medio sin recargar. Los enlaces de respaldo cubren
-// los casos sin WebGL o sin JavaScript.
+// Heladera 3D de OkaSan con transición de inmersión mejorada.
+// Al apretar una puerta, esta se inclina/derecha y "entra" al compartimiento,
+// mostrando la lista de forma fluida sin parpadeo.
 
 import * as THREE from "/web/estatico/vendor/three.module.js";
 
@@ -99,10 +98,10 @@ function iniciarHeladera() {
   const camara = new THREE.PerspectiveCamera(32, 1, 0.1, 100);
   const posicionBaseCamara = new THREE.Vector3();
 
-  const luzAmbiente = new THREE.HemisphereLight(PALETAS.claro.cielo, PALETAS.claro.suelo, 2.1);
+  const luzAmbiente = new THREE.HemisphereLight(paletaActual().cielo, paletaActual().suelo, 2.1);
   escena.add(luzAmbiente);
 
-  const luzPrincipal = new THREE.DirectionalLight(PALETAS.claro.principal, 2.8);
+  const luzPrincipal = new THREE.DirectionalLight(paletaActual().principal, 2.8);
   luzPrincipal.position.set(5, 8, 6);
   luzPrincipal.castShadow = true;
   luzPrincipal.shadow.mapSize.set(1024, 1024);
@@ -114,15 +113,15 @@ function iniciarHeladera() {
   luzPrincipal.shadow.camera.bottom = -4;
   escena.add(luzPrincipal);
 
-  const luzRelleno = new THREE.DirectionalLight(PALETAS.claro.relleno, 1.1);
+  const luzRelleno = new THREE.DirectionalLight(paletaActual().relleno, 1.1);
   luzRelleno.position.set(-6, 4, 4);
   escena.add(luzRelleno);
 
-  const luzCalida = new THREE.PointLight(PALETAS.claro.calida, 0.7, 12);
+  const luzCalida = new THREE.PointLight(paletaActual().calida, 0.7, 12);
   luzCalida.position.set(0, 2.2, 4);
   escena.add(luzCalida);
 
-  // Sombra de contacto suave: más estable que proyectar sobre un plano.
+  // Sombra de contacto suave.
   const sombraContacto = new THREE.Mesh(
     new THREE.PlaneGeometry(5.2, 3.6),
     new THREE.MeshBasicMaterial({
@@ -136,40 +135,40 @@ function iniciarHeladera() {
   escena.add(sombraContacto);
 
   const materialCuerpo = new THREE.MeshStandardMaterial({
-    color: PALETAS.claro.cuerpo,
+    color: paletaActual().cuerpo,
     roughness: 0.72,
     metalness: 0.04,
   });
   const materialPuertaHeladera = new THREE.MeshStandardMaterial({
-    color: PALETAS.claro.puertaHeladera,
+    color: paletaActual().puertaHeladera,
     roughness: 0.55,
     metalness: 0.02,
   });
   const materialPuertaFreezer = new THREE.MeshStandardMaterial({
-    color: PALETAS.claro.puertaFreezer,
+    color: paletaActual().puertaFreezer,
     roughness: 0.5,
     metalness: 0.03,
   });
   const materialInterior = new THREE.MeshStandardMaterial({
-    color: PALETAS.claro.interior,
+    color: paletaActual().interior,
     roughness: 0.9,
   });
   const materialEstante = new THREE.MeshStandardMaterial({
-    color: PALETAS.claro.estante,
+    color: paletaActual().estante,
     roughness: 0.8,
   });
   const materialManija = new THREE.MeshStandardMaterial({
-    color: PALETAS.claro.manija,
+    color: paletaActual().manija,
     roughness: 0.32,
     metalness: 0.7,
   });
   const materialBisagra = new THREE.MeshStandardMaterial({
-    color: PALETAS.claro.bisagra,
+    color: paletaActual().bisagra,
     roughness: 0.35,
     metalness: 0.65,
   });
   const materialPata = new THREE.MeshStandardMaterial({
-    color: PALETAS.claro.pata,
+    color: paletaActual().pata,
     roughness: 0.7,
   });
 
@@ -195,7 +194,7 @@ function iniciarHeladera() {
     medio: "congelada",
     destino: destinoFreezer,
     apertura: -0.5,
-    aperturaAbierta: -1.35,
+    aperturaAbierta: -0.8, // ligero apertura a la derecha (derecha = positivo en pantalla)
   });
   crearPuerta({
     alto: MEDIDAS.altoPuertaHeladera,
@@ -207,10 +206,10 @@ function iniciarHeladera() {
     medio: "refrigerada",
     destino: destinoHeladera,
     apertura: -0.55,
-    aperturaAbierta: -1.3,
+    aperturaAbierta: -0.6, // abertura suave hacia la derecha
   });
 
-  const luzInterior = new THREE.PointLight(PALETAS.claro.luzInterior, 0, 5);
+  const luzInterior = new THREE.PointLight(paletaActual().luzInterior, 0, 5);
   luzInterior.position.set(0, 2.1, 0.2);
   heladera.add(luzInterior);
 
@@ -226,6 +225,9 @@ function iniciarHeladera() {
   let temporizadorApertura = 0;
   let temporizadorSalida = 0;
   let temporizadorVuelta = 0;
+  // Nuevo: estado de inmersión
+  let inmersioneando = false;
+  let intensidadBaseLuzInterior = 0;
 
   ajustarCamara();
   renderer.setAnimationLoop(animar);
@@ -250,14 +252,45 @@ function iniciarHeladera() {
   });
 
   lienzo.addEventListener("click", (evento) => {
-    // La puerta se abre al pasar el mouse, así que el clic puede caer donde
-    // estaba la puerta y no donde está ahora. Si ya hay una zona activa,
-    // manda esa; si no, calcula la zona en el punto del clic (táctil).
     const zona = zonaActiva || zonaEnEvento(evento);
     if (!zona || navegando) return;
     navegando = true;
     abrirMedio(zona);
   });
+
+  // --- Nuevas funciones de inmersión ---
+
+  function iniciarInmersion(zona) {
+    inmersioneando = true;
+    // La puerta ya rotará en animar(); aquí solo activamos flags
+    // Aumentar intensidad de luz interior para efecto "dentro"
+    intensidadBaseLuzInterior = luzInterior.intensity;
+    luzInterior.intensity = intensidadBaseLuzInterior * 1.5;
+    // Mover cámara hacia adentro suavemente
+    const objetivoPos = new THREE.Vector3(
+      camara.position.x * 0.6,
+      camara.position.y * 0.6,
+      camara.position.z * 0.6
+    );
+    // Guardamos posición original para volver después
+    zona.posicionCamaraOriginal = { ...camara.position };
+    zona.objetivoCamara = objetivoPos;
+  }
+
+  function finalizarInmersion(zona) {
+    inmersioneando = false;
+    luzInterior.intensity = intensidadBaseLuzInterior;
+    // Restablecer cámara
+    if (zona.posicionCamaraOriginal) {
+      camara.position.set(
+        zona.posicionCamaraOriginal.x,
+        zona.posicionCamaraOriginal.y,
+        zona.posicionCamaraOriginal.z
+      );
+      delete zona.posicionCamaraOriginal;
+    }
+    delete zona.objetivoCamara;
+  }
 
   function abrirMedio(zona) {
     const vista = document.querySelector(`[data-vista-medio="${zona.medio}"]`);
@@ -277,10 +310,14 @@ function iniciarHeladera() {
       return;
     }
 
+    // Iniciar efecto de inmersión
+    iniciarInmersion(zona);
+
     temporizadorApertura = window.setTimeout(() => {
       contenedor.classList.add("portada-heladera--saliendo");
       temporizadorSalida = window.setTimeout(() => {
         contenedor.hidden = true;
+        // La vista ya se muestra gracias a setTimeout en animar o aquí
         mostrarVista(zona.medio, { actualizarHistorial: true });
       }, ESPERA_SALIDA_MS);
     }, ESPERA_APERTURA_MS);
@@ -293,7 +330,14 @@ function iniciarHeladera() {
     temporizadorApertura = 0;
     temporizadorSalida = 0;
     temporizadorVuelta = 0;
+    inmersioneando = false;
+    luzInterior.intensity = paletaActual().luzInterior; // restaura
     contenedor.classList.remove("portada-heladera--volviendo");
+    // Resetear rotaciones de puertas
+    zonas.forEach((z) => {
+      z.abriendo = false;
+      z.grupo.rotation.y = 0;
+    });
   }
 
   function irA(destino) {
@@ -431,7 +475,6 @@ function iniciarHeladera() {
       MEDIDAS.separacionPuertas / 2;
     agregarCaja(ancho - grosor * 2, 0.12, 0.2, materialCuerpo, 0, separacion, profundidad / 2 - 0.1);
 
-    // Marco frontal: tapa los espacios entre las puertas y el cuerpo.
     const fondoMarco = profundidad / 2 - 0.1;
     agregarCaja(ancho, 0.24, 0.12, materialCuerpo, 0, alto - 0.12, fondoMarco);
     agregarCaja(ancho, 0.24, 0.12, materialCuerpo, 0, 0.12, fondoMarco);
@@ -510,6 +553,7 @@ function iniciarHeladera() {
     );
     agregarAlimento(new THREE.BoxGeometry(0.28, 0.22, 0.2), materiales.caja, -0.05, 1.63, 0.15);
     agregarAlimento(new THREE.SphereGeometry(0.1, 16, 12), materiales.fruta, 0.4, 1.62, 0.1);
+
     agregarAlimento(
       new THREE.CylinderGeometry(0.07, 0.08, 0.16, 16),
       materiales.yogur,
@@ -770,11 +814,42 @@ function iniciarHeladera() {
       let objetivo = 0;
       if (zona.abriendo) {
         objetivo = zona.aperturaAbierta;
+        // Efecto de "empuje" hacia la derecha: rotación más abierta a diestra
+        // Ya que aperturaAbierta es negativa (-0.8 rad ≈ -45°), el efecto visual
+        // depende de la posición inicial; el grupo ya está posicionado a la derecha
+        // del cuerpo, así que girar Negativo lo hace abrir hacia la derecha.
+        // Podemos agregar un pequeño impulso extra si no hay movimiento reducido:
+        if (!movimientoReducido) {
+          // Pequeña oscilación suave para dar vida
+          const tiempo = performance.now() / 1000;
+          objetivo += Math.sin(tiempo * 3) * 0.02;
+        }
       } else if (zona.hover) {
         objetivo = zona.apertura;
       }
       zona.grupo.rotation.y += (objetivo - zona.grupo.rotation.y) * suavizado;
     });
+
+    // Efecto de cámara "inmersión" cuando hay inmersioneando
+    if (inmersioneando) {
+      // Mover cámara hacia el centro/abajo un poco
+      const factor = 0.08; // suave
+      if (camara.position.x > posicionBaseCamara.x * 0.5) {
+        camara.position.x += (posicionBaseCamara.x * 0.5 - camara.position.x) * factor;
+      }
+      if (camara.position.z > 2) {
+        camara.position.z += (2 - camara.position.z) * factor;
+      }
+      // Leve incline vertical
+      camara.position.y += ((posicionBaseCamara.y - 0.5) - camara.position.y) * factor;
+    } else {
+      // Regresar cámara suavemente a posición base
+      if (!movimientoReducido) {
+        camara.position.x += (posicionBaseCamara.x - camara.position.x) * 0.05;
+        camara.position.y += (posicionBaseCamara.y - camara.position.y) * 0.05;
+        camara.position.z += (8.6 * (ancho < 640 ? 1.38 : 1) - camara.position.z) * 0.05;
+      }
+    }
 
     const hayHover = zonas.some((zona) => zona.hover || zona.abriendo);
     luzInterior.intensity += ((hayHover ? 1.4 : 0) - luzInterior.intensity) * 0.08;
