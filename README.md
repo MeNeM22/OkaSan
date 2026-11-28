@@ -38,6 +38,7 @@ backend/
       repositorio_json.py   # escribe y lee datos.json
       errores.py            # errores de guardado, separados del dominio
     adaptadores/
+      fabricas_comida.py    # única fábrica de comidas por tipo
       http.py               # rutas FastAPI y traducción de errores
     web/
       controladores.py      # páginas HTML: formularios y renderizado
@@ -52,13 +53,24 @@ backend/
     test_persona.py
     test_tarea.py
     test_lista_tareas.py
+    test_estado.py
+    test_invariantes.py
     test_persistencia.py
     test_servicio_hogar.py
+    test_fabricas_comida.py
     test_http.py
     test_web.py
 ```
 
 El dominio no importa frameworks ni persistencia. La aplicación solo conoce el puerto `RepositorioEstado`; el JSON es un adaptador que se puede cambiar por SQLite sin tocar las reglas. Cuando se agregue una interfaz, los errores de dominio se traducirán afuera (en un adaptador HTTP, por ejemplo).
+
+## Objetos siempre válidos
+
+Ningún objeto se puede crear en un estado inválido: la validación vive en `__post_init__` de cada clase, así que da lo mismo usar el constructor directo, `crear()` o `restaurar()`. Los mutadores validan antes de cambiar nada: una operación rechazada deja el objeto como estaba.
+
+Cada problema tiene su error de dominio: `NombreInvalidoError`, `CantidadInvalidaError`, `FechaVencimientoInvalidaError`, `FechaEstimadaInvalidaError`, `DatoOpcionalInvalidoError`, `ObjetoInvalidoError`, `EstadoInvalidoError`, `FechaLimiteInvalidaError` y `ResponsableInvalidoError`, entre otros. `_tipo` y `_fecha_es_estimada` son derivados: no se pueden pasar al constructor para que nadie falsifique el tipo de una comida.
+
+Los contenedores exigen comidas reales, la lista exige tareas reales y `Estado` exige heladera, freezer y lista de tareas correctas. El servicio exige un repositorio que cumpla `RepositorioEstado` y que `cargar()` devuelva un `Estado` o `None`. La fábrica de `app/adaptadores/fabricas_comida.py` es la única que decide qué clase concreta corresponde a cada `TipoComida`; la API y la web la usan por igual.
 
 ## Modelo: comida
 
