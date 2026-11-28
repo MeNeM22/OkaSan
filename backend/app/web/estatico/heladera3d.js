@@ -310,6 +310,13 @@ function iniciarHeladera() {
     // Configurar modo reducido
     animacion.modoReducido = movimientoReducido;
 
+    // CRITICAL: Resetear los estados de hover/abriendo de todas las zonas
+    // para que el mouse pueda interactuar de nuevo después de la animación
+    zonas.forEach((z) => {
+      z.hover = false;
+      z.abriendo = false;
+    });
+
     // Cancelar timers viejos
     cancelarTimersViejos();
   }
@@ -852,8 +859,17 @@ function iniciarHeladera() {
 
     // --- Etapas de animación coordinadas ---
 
-    // Etapa 1: Alineación frontal a los 400ms
+    // Etapa 1: Alineación frontal (duración ~400ms)
+    // Durante esta etapa, el hover del mouse debe funcionar normalmente
     if (animacion.etapa === 1) {
+      // Reiniciar flags que puedan estar bloqueando la interacción
+      navegando = false;
+      // Asegurar que el hover pueda activarse en cualquier zona
+      zonas.forEach((z) => {
+        z.hover = false;
+        z.abriendo = false;
+      });
+
       // Mover cámara a posición frontal centrada suavemente
       const targetX = 4.3 * (cajaLienzo.clientWidth < 640 ? 1.38 : 1);
       const targetY = 3.2;
