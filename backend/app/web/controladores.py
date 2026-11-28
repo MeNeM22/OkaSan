@@ -144,7 +144,7 @@ def registrar_web(app: FastAPI) -> None:
             return _pagina_comida_nueva(
                 request, valores, str(error), CODIGO_FORMULARIO_INCORRECTO
             )
-        return _redirigir(RUTA_COMIDAS)
+        return _redirigir(f"{RUTA_COMIDAS}?medio={medio_elegido.value}")
 
     @router.post("/comidas/mover", response_class=HTMLResponse, response_model=None)
     def mover_comida(
@@ -154,16 +154,17 @@ def registrar_web(app: FastAPI) -> None:
         hacia: Annotated[str, Form()],
     ) -> HTMLResponse | RedirectResponse:
         try:
+            medio_desde = _medio_desde_texto(desde)
             _servicio(request).mover_comida(
                 nombre,
-                desde=_medio_desde_texto(desde),
+                desde=medio_desde,
                 hacia=_medio_desde_texto(hacia),
             )
         except ERRORES_FORMULARIO as error:
             return _pagina_comidas(
                 request, error=str(error), codigo=CODIGO_FORMULARIO_INCORRECTO
             )
-        return _redirigir(RUTA_COMIDAS)
+        return _redirigir(f"{RUTA_COMIDAS}?medio={medio_desde.value}")
 
     @router.post("/comidas/quitar", response_class=HTMLResponse, response_model=None)
     def quitar_comida(
@@ -172,12 +173,13 @@ def registrar_web(app: FastAPI) -> None:
         medio: Annotated[str, Form()],
     ) -> HTMLResponse | RedirectResponse:
         try:
-            _servicio(request).quitar_comida(nombre, medio=_medio_desde_texto(medio))
+            medio_objetivo = _medio_desde_texto(medio)
+            _servicio(request).quitar_comida(nombre, medio=medio_objetivo)
         except ERRORES_FORMULARIO as error:
             return _pagina_comidas(
                 request, error=str(error), codigo=CODIGO_FORMULARIO_INCORRECTO
             )
-        return _redirigir(RUTA_COMIDAS)
+        return _redirigir(f"{RUTA_COMIDAS}?medio={medio_objetivo.value}")
 
     @router.get("/tareas", response_class=HTMLResponse)
     def ver_tareas(request: Request) -> HTMLResponse:
@@ -300,12 +302,16 @@ def _pagina_comidas(
         if medio_activo is None or opcion is medio_activo
     ]
     servicio = _servicio(request)
-    comidas = {
-        opcion.value: [
-            _vista_comida(comida, opcion) for comida in servicio.get_comidas(opcion)
-        ]
-        for opcion, _etiqueta in medios_visibles
-    }
+    vistas = [
+        {
+            "medio": opcion,
+            "titulo": etiqueta,
+            "comidas": [
+                _vista_comida(comida, opcion) for comida in servicio.get_comidas(opcion)
+            ],
+        }
+        for opcion, etiqueta in medios_visibles
+    ]
     titulo = ETIQUETAS_MEDIO[medio_activo] if medio_activo is not None else "Comidas"
     return PLANTILLAS.TemplateResponse(
         request,
@@ -313,8 +319,8 @@ def _pagina_comidas(
         {
             "titulo": titulo,
             "seccion": "comidas",
-            "medios": medios_visibles,
-            "comidas": comidas,
+            "medios": MEDIOS,
+            "vistas": vistas,
             "medio_activo": medio_activo.value if medio_activo is not None else None,
             "error": error,
         },

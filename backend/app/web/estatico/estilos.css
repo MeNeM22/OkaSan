@@ -649,29 +649,26 @@ select:focus-visible {
   position: relative;
   display: flex;
   flex-direction: column;
-  min-height: 620px;
-  padding: 1rem 1.2rem 1.2rem;
-  border: 1px solid var(--borde);
-  border-radius: calc(var(--radio) + 6px);
-  background:
-    radial-gradient(circle at 50% 45%, rgba(255, 255, 255, 0.9), transparent 55%),
-    linear-gradient(150deg, #fffdf9, #f1e8da);
-  box-shadow: var(--sombra);
-  overflow: hidden;
-  transition: opacity 0.25s ease, transform 0.25s ease;
+  min-height: clamp(520px, calc(100vh - 210px), 720px);
+  transition: opacity 0.3s ease, transform 0.3s ease;
 }
 
 .portada-heladera--saliendo {
+  animation: none;
   opacity: 0;
   transform: scale(0.985);
   pointer-events: none;
 }
 
+.portada-heladera--volviendo {
+  animation: entrar 0.45s var(--curva) both;
+}
+
 .portada-heladera__agregar {
   position: absolute;
   z-index: 2;
-  top: 1rem;
-  right: 1.2rem;
+  top: 0.2rem;
+  right: 0;
 }
 
 /* Accesos para teclado y lectores: invisibles hasta que reciben foco. */
@@ -701,7 +698,7 @@ select:focus-visible {
 .portada-heladera__escena {
   position: relative;
   flex: 1;
-  min-height: 540px;
+  min-height: 0;
 }
 
 .escena3d__lienzo {
@@ -785,6 +782,23 @@ select:focus-visible {
 .portada-heladera__sin-js a {
   color: var(--primario-oscuro);
   font-weight: 800;
+}
+
+/* Vistas de lista: la portada y las listas comparten el mismo fondo. */
+.experiencia-comidas {
+  position: relative;
+}
+
+.vista-comidas[hidden] {
+  display: none;
+}
+
+.vista-comidas--entrando {
+  animation: entrar 0.32s var(--curva) both;
+}
+
+[data-titulo-vista]:focus {
+  outline: none;
 }
 
 .filtros {
@@ -1157,12 +1171,7 @@ select:focus-visible {
   }
 
   .portada-heladera {
-    min-height: 520px;
-    padding: 0.8rem 0.8rem 1rem;
-  }
-
-  .portada-heladera__escena {
-    min-height: 440px;
+    min-height: 480px;
   }
 
   .portada-heladera__pista {

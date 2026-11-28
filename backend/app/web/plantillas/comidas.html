@@ -1,159 +1,62 @@
 {% extends "layout.html" %} {% block contenido %}
-{% if medio_activo %}
-<div class="cabecera aparecer">
-  <div>
-    <h1 class="titulo titulo--chico">
-      {% if medio_activo == 'refrigerada' %}La heladera{% else %}El freezer{% endif %}
-    </h1>
-    <p class="bajada">
-      {% if medio_activo == 'refrigerada' %}
-      Todo lo que está fresco y listo para usar.
-      {% else %}
-      Todo lo que está guardado para más adelante.
-      {% endif %}
-    </p>
+<div class="experiencia-comidas" data-experiencia-comidas>
+  {% if not medio_activo %}
+  <h1 class="solo-lectores" tabindex="-1" data-titulo-portada>Comidas</h1>
+
+  <section
+    class="portada-heladera aparecer"
+    data-heladera-3d
+    data-url-heladera="/web/comidas?medio=refrigerada"
+    data-url-freezer="/web/comidas?medio=congelada"
+    aria-label="Elegí heladera o freezer"
+  >
+    <a class="boton boton--suave boton--chico portada-heladera__agregar" href="/web/comidas/nueva">
+      Agregar comida
+    </a>
+
+    <nav class="portada-heladera__accesos" aria-label="Elegir heladera o freezer">
+      <a class="filtro" href="/web/comidas?medio=refrigerada" data-abrir-medio="refrigerada">
+        Heladera
+      </a>
+      <a class="filtro" href="/web/comidas?medio=congelada" data-abrir-medio="congelada">
+        Freezer
+      </a>
+    </nav>
+
+    <div class="portada-heladera__escena">
+      <canvas class="escena3d__lienzo" aria-hidden="true"></canvas>
+      <p class="portada-heladera__pista">Hacé clic en la heladera o en el freezer</p>
+      <p class="escena3d__aviso" hidden>
+        Tu navegador no puede mostrar la heladera 3D.
+        <a href="/web/comidas?medio=refrigerada">Ver heladera</a> o
+        <a href="/web/comidas?medio=congelada">Ver freezer</a>.
+      </p>
+      <noscript>
+        <style>
+          .portada-heladera__pista { display: none; }
+        </style>
+        <p class="portada-heladera__sin-js">
+          <a href="/web/comidas?medio=refrigerada">Ver heladera</a>
+          <span aria-hidden="true">·</span>
+          <a href="/web/comidas?medio=congelada">Ver freezer</a>
+        </p>
+      </noscript>
+    </div>
+  </section>
+  {% endif %}
+
+  {% for vista in vistas %}
+  <div
+    class="vista-comidas"
+    data-vista-medio="{{ vista.medio.value }}"
+    data-titulo-documento="{{ vista.titulo }} · OkaSan"
+    {% if not medio_activo %}hidden{% endif %}
+  >
+    {% set integrada = not medio_activo %}
+    {% include "_lista_comidas.html" %}
   </div>
-  <a class="boton" href="/web/comidas/nueva">Agregar comida <span aria-hidden="true">＋</span></a>
+  {% endfor %}
 </div>
-
-<nav class="filtros aparecer" aria-label="Cambiar de medio" style="--retraso: 0.06s">
-  <a class="filtro" href="/web/comidas">← Vista 3D</a>
-  <a
-    class="filtro {% if medio_activo == 'refrigerada' %}activo{% endif %}"
-    href="/web/comidas?medio=refrigerada"
-    {% if medio_activo == 'refrigerada' %}aria-current="page"{% endif %}
-  >
-    Heladera
-  </a>
-  <a
-    class="filtro {% if medio_activo == 'congelada' %}activo{% endif %}"
-    href="/web/comidas?medio=congelada"
-    {% if medio_activo == 'congelada' %}aria-current="page"{% endif %}
-  >
-    Freezer
-  </a>
-</nav>
-
-{% for medio, titulo in medios %}
-<section
-  id="{% if medio.value == 'refrigerada' %}heladera{% else %}freezer{% endif %}"
-  class="panel aparecer {% if medio.value == 'refrigerada' %}panel--heladera{% else %}panel--freezer{% endif %}"
-  style="--retraso: {{ 0.12 + loop.index0 * 0.08 }}s"
->
-  <div class="panel__cabecera">
-    <span class="panel__icono" aria-hidden="true">{% if medio.value == 'refrigerada' %}🥬{% else %}❄️{% endif %}</span>
-    <div>
-      <h2 class="panel__titulo">{{ titulo }}</h2>
-      <p class="panel__subtitulo">
-        {% if medio.value == 'refrigerada' %}Frescas y listas para usar{% else %}Guardadas para después{% endif %}
-      </p>
-    </div>
-  </div>
-
-  <div class="panel__cuerpo">
-    {% if comidas[medio] %}
-    <div class="desplazable">
-      <table class="tabla">
-        <thead>
-          <tr>
-            <th>Nombre</th>
-            <th>Tipo</th>
-            <th>Cantidad</th>
-            <th>Vencimiento</th>
-            <th style="text-align: right">Acciones</th>
-          </tr>
-        </thead>
-        <tbody>
-          {% for comida in comidas[medio] %}
-          <tr class="aparecer" style="--retraso: {{ 0.16 + loop.index0 * 0.04 }}s">
-            <td>{{ comida.nombre }}</td>
-            <td>{{ comida.tipo_texto }}</td>
-            <td>{{ comida.cantidad }}</td>
-            <td>
-              {% if comida.fecha_vencimiento %}
-                {{ comida.fecha_vencimiento }}
-                {% if comida.fecha_es_estimada %}
-                <span class="etiqueta etiqueta--estimada">estimada</span>
-                {% endif %}
-              {% else %}
-                <span class="etiqueta">sin fecha</span>
-              {% endif %}
-            </td>
-            <td>
-              <div class="acciones">
-                <form method="post" action="/web/comidas/mover">
-                  <input type="hidden" name="nombre" value="{{ comida.nombre }}" />
-                  <input type="hidden" name="desde" value="{{ medio }}" />
-                  <input type="hidden" name="hacia" value="{{ comida.medio_opuesto }}" />
-                  <button type="submit" class="boton boton--suave boton--chico">
-                    Mover a {{ comida.destino }}
-                  </button>
-                </form>
-                <form
-                  method="post"
-                  action="/web/comidas/quitar"
-                  onsubmit="return confirm('¿Quitar {{ comida.nombre }}?')"
-                >
-                  <input type="hidden" name="nombre" value="{{ comida.nombre }}" />
-                  <input type="hidden" name="medio" value="{{ medio }}" />
-                  <button type="submit" class="boton boton--peligro boton--chico">Quitar</button>
-                </form>
-              </div>
-            </td>
-          </tr>
-          {% endfor %}
-        </tbody>
-      </table>
-    </div>
-    {% else %}
-    <div class="vacio">
-      <span class="vacio__icono" aria-hidden="true">{% if medio.value == 'refrigerada' %}🥬{% else %}❄️{% endif %}</span>
-      <p>Todavía no hay comidas acá.</p>
-    </div>
-    {% endif %}
-  </div>
-</section>
-{% endfor %}
-{% else %}
-<h1 class="solo-lectores">Comidas</h1>
-
-<section
-  class="portada-heladera aparecer"
-  data-heladera-3d
-  data-url-heladera="/web/comidas?medio=refrigerada"
-  data-url-freezer="/web/comidas?medio=congelada"
-  aria-label="Elegí heladera o freezer"
->
-  <a class="boton boton--suave boton--chico portada-heladera__agregar" href="/web/comidas/nueva">
-    Agregar comida
-  </a>
-
-  <nav class="portada-heladera__accesos" aria-label="Elegir heladera o freezer">
-    <a class="filtro" href="/web/comidas?medio=refrigerada">Heladera</a>
-    <a class="filtro" href="/web/comidas?medio=congelada">Freezer</a>
-  </nav>
-
-  <div class="portada-heladera__escena">
-    <canvas class="escena3d__lienzo" aria-hidden="true"></canvas>
-    <p class="portada-heladera__pista">Hacé clic en la heladera o en el freezer</p>
-    <p class="escena3d__aviso" hidden>
-      Tu navegador no puede mostrar la heladera 3D.
-      <a href="/web/comidas?medio=refrigerada">Ver heladera</a> o
-      <a href="/web/comidas?medio=congelada">Ver freezer</a>.
-    </p>
-    <noscript>
-      <style>
-        .portada-heladera__pista { display: none; }
-      </style>
-      <p class="portada-heladera__sin-js">
-        <a href="/web/comidas?medio=refrigerada">Ver heladera</a>
-        <span aria-hidden="true">·</span>
-        <a href="/web/comidas?medio=congelada">Ver freezer</a>
-      </p>
-    </noscript>
-  </div>
-</section>
-{% endif %}
 {% endblock %}
 
 {% block scripts %}

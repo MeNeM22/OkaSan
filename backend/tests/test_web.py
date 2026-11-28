@@ -97,6 +97,7 @@ def test_comidas_filtra_por_heladera_o_freezer(tmp_path):
     assert "Helado" not in heladera.text
     assert 'id="heladera"' in heladera.text
     assert 'id="freezer"' not in heladera.text
+    assert 'href="/web/comidas?medio=congelada"' in heladera.text
 
     freezer = cliente.get("/web/comidas", params={"medio": "congelada"})
     assert freezer.status_code == 200
@@ -104,6 +105,7 @@ def test_comidas_filtra_por_heladera_o_freezer(tmp_path):
     assert "Bife" not in freezer.text
     assert 'id="freezer"' in freezer.text
     assert 'id="heladera"' not in freezer.text
+    assert 'href="/web/comidas?medio=refrigerada"' in freezer.text
 
 
 def test_comidas_con_medio_invalido_muestra_error(tmp_path):
@@ -122,8 +124,13 @@ def test_heladera_3d_y_three_se_sirven_solo_en_comidas(tmp_path):
     assert "data-heladera-3d" in comidas.text
     assert "portada-heladera__pista" in comidas.text
     assert "/web/estatico/heladera3d.js" in comidas.text
-    assert 'id="heladera"' not in comidas.text
-    assert 'id="freezer"' not in comidas.text
+    assert 'data-vista-medio="refrigerada"' in comidas.text
+    assert 'data-vista-medio="congelada"' in comidas.text
+    assert comidas.text.count('class="vista-comidas"') == 2
+    assert "data-volver-portada" in comidas.text
+    assert 'data-abrir-medio="refrigerada"' in comidas.text
+    assert 'data-abrir-medio="congelada"' in comidas.text
+    assert 'data-cambiar-medio="congelada"' in comidas.text
     assert cliente.get("/web/estatico/heladera3d.js").status_code == 200
     assert cliente.get("/web/estatico/vendor/three.module.js").status_code == 200
 
@@ -131,8 +138,32 @@ def test_heladera_3d_y_three_se_sirven_solo_en_comidas(tmp_path):
     assert "data-heladera-3d" not in filtrada.text
     assert "/web/estatico/heladera3d.js" not in filtrada.text
     assert "← Vista 3D" in filtrada.text
+    assert 'data-vista-medio="congelada"' not in filtrada.text
+    assert "data-volver-portada" not in filtrada.text
 
     assert "/web/estatico/heladera3d.js" not in cliente.get("/web/tareas").text
+
+
+def test_las_acciones_vuelven_al_medio_correspondiente(tmp_path):
+    cliente = _client(tmp_path)
+
+    alta = cliente.post("/web/comidas/nueva", data=_comida("Bife"))
+    assert alta.status_code == 303
+    assert alta.headers["location"] == "/web/comidas?medio=refrigerada"
+
+    mover = cliente.post(
+        "/web/comidas/mover",
+        data={"nombre": "Bife", "desde": "refrigerada", "hacia": "congelada"},
+    )
+    assert mover.status_code == 303
+    assert mover.headers["location"] == "/web/comidas?medio=refrigerada"
+
+    quitar = cliente.post(
+        "/web/comidas/quitar",
+        data={"nombre": "Bife", "medio": "congelada"},
+    )
+    assert quitar.status_code == 303
+    assert quitar.headers["location"] == "/web/comidas?medio=congelada"
 
 
 def test_mover_y_quitar_comida_por_formulario(tmp_path):

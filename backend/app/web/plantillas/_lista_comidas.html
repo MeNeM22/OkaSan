@@ -1,0 +1,115 @@
+{% set es_integrada = integrada|default(false) %}
+<div class="cabecera aparecer">
+  <div>
+    <h1 class="titulo titulo--chico" tabindex="-1" data-titulo-vista>
+      {% if vista.medio.value == 'refrigerada' %}La heladera{% else %}El freezer{% endif %}
+    </h1>
+    <p class="bajada">
+      {% if vista.medio.value == 'refrigerada' %}
+      Todo lo que está fresco y listo para usar.
+      {% else %}
+      Todo lo que está guardado para más adelante.
+      {% endif %}
+    </p>
+  </div>
+  <a class="boton" href="/web/comidas/nueva">Agregar comida <span aria-hidden="true">＋</span></a>
+</div>
+
+<nav class="filtros aparecer" aria-label="Cambiar de medio" style="--retraso: 0.06s">
+  <a class="filtro" href="/web/comidas" {% if es_integrada %}data-volver-portada{% endif %}>
+    ← Vista 3D
+  </a>
+  {% for opcion, etiqueta in medios %}
+  <a
+    class="filtro {% if opcion.value == vista.medio.value %}activo{% endif %}"
+    href="/web/comidas?medio={{ opcion.value }}"
+    {% if opcion.value == vista.medio.value %}aria-current="page"{% endif %}
+    {% if es_integrada %}data-cambiar-medio="{{ opcion.value }}"{% endif %}
+  >
+    {{ etiqueta }}
+  </a>
+  {% endfor %}
+</nav>
+
+<section
+  id="{% if vista.medio.value == 'refrigerada' %}heladera{% else %}freezer{% endif %}"
+  class="panel aparecer {% if vista.medio.value == 'refrigerada' %}panel--heladera{% else %}panel--freezer{% endif %}"
+  style="--retraso: 0.12s"
+>
+  <div class="panel__cabecera">
+    <span class="panel__icono" aria-hidden="true">
+      {% if vista.medio.value == 'refrigerada' %}🥬{% else %}❄️{% endif %}
+    </span>
+    <div>
+      <h2 class="panel__titulo">{{ vista.titulo }}</h2>
+      <p class="panel__subtitulo">
+        {% if vista.medio.value == 'refrigerada' %}Frescas y listas para usar{% else %}Guardadas para después{% endif %}
+      </p>
+    </div>
+  </div>
+
+  <div class="panel__cuerpo">
+    {% if vista.comidas %}
+    <div class="desplazable">
+      <table class="tabla">
+        <thead>
+          <tr>
+            <th>Nombre</th>
+            <th>Tipo</th>
+            <th>Cantidad</th>
+            <th>Vencimiento</th>
+            <th style="text-align: right">Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for comida in vista.comidas %}
+          <tr class="aparecer" style="--retraso: {{ 0.16 + loop.index0 * 0.04 }}s">
+            <td>{{ comida.nombre }}</td>
+            <td>{{ comida.tipo_texto }}</td>
+            <td>{{ comida.cantidad }}</td>
+            <td>
+              {% if comida.fecha_vencimiento %}
+                {{ comida.fecha_vencimiento }}
+                {% if comida.fecha_es_estimada %}
+                <span class="etiqueta etiqueta--estimada">estimada</span>
+                {% endif %}
+              {% else %}
+                <span class="etiqueta">sin fecha</span>
+              {% endif %}
+            </td>
+            <td>
+              <div class="acciones">
+                <form method="post" action="/web/comidas/mover">
+                  <input type="hidden" name="nombre" value="{{ comida.nombre }}" />
+                  <input type="hidden" name="desde" value="{{ vista.medio.value }}" />
+                  <input type="hidden" name="hacia" value="{{ comida.medio_opuesto }}" />
+                  <button type="submit" class="boton boton--suave boton--chico">
+                    Mover a {{ comida.destino }}
+                  </button>
+                </form>
+                <form
+                  method="post"
+                  action="/web/comidas/quitar"
+                  onsubmit="return confirm('¿Quitar {{ comida.nombre }}?')"
+                >
+                  <input type="hidden" name="nombre" value="{{ comida.nombre }}" />
+                  <input type="hidden" name="medio" value="{{ vista.medio.value }}" />
+                  <button type="submit" class="boton boton--peligro boton--chico">Quitar</button>
+                </form>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="vacio">
+      <span class="vacio__icono" aria-hidden="true">
+        {% if vista.medio.value == 'refrigerada' %}🥬{% else %}❄️{% endif %}
+      </span>
+      <p>Todavía no hay comidas acá.</p>
+    </div>
+    {% endif %}
+  </div>
+</section>

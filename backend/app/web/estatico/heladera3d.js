@@ -1,6 +1,7 @@
-// Heladera 3D de OkaSan. La portada solo muestra la escena: al hacer clic en
-// una puerta se desvanece y navega a la lista filtrada por ese medio.
-// Los enlaces de respaldo cubren los casos sin WebGL o sin JavaScript.
+// Heladera 3D de OkaSan. La portada y las listas comparten la misma página:
+// al hacer clic en una puerta, la puerta se abre, la escena se desvanece y
+// aparece la lista de ese medio sin recargar. Los enlaces de respaldo cubren
+// los casos sin WebGL o sin JavaScript.
 
 import * as THREE from "/web/estatico/vendor/three.module.js";
 
@@ -8,7 +9,8 @@ const contenedor = document.querySelector("[data-heladera-3d]");
 const lienzo = contenedor?.querySelector(".escena3d__lienzo");
 const aviso = contenedor?.querySelector(".escena3d__aviso");
 
-const ESPERA_TRANSICION_MS = 260;
+const ESPERA_APERTURA_MS = 420;
+const ESPERA_SALIDA_MS = 320;
 
 const MEDIDAS = {
   ancho: 2.4,
@@ -44,6 +46,8 @@ if (contenedor && lienzo) {
 function iniciarHeladera() {
   const movimientoReducido = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const cajaLienzo = lienzo.parentElement;
+  const rutaComidas = window.location.pathname;
+  const tituloDocumentoPortada = document.title;
   const destinoHeladera = contenedor.dataset.urlHeladera || "/web/comidas?medio=refrigerada";
   const destinoFreezer = contenedor.dataset.urlFreezer || "/web/comidas?medio=congelada";
 
@@ -158,8 +162,10 @@ function iniciarHeladera() {
       MEDIDAS.altoPuertaFreezer / 2,
     material: materialPuertaFreezer,
     texto: "FREEZER",
+    medio: "congelada",
     destino: destinoFreezer,
     apertura: -0.5,
+    aperturaAbierta: -1.35,
   });
   crearPuerta({
     alto: MEDIDAS.altoPuertaHeladera,
@@ -168,8 +174,10 @@ function iniciarHeladera() {
       MEDIDAS.altoPuertaHeladera / 2,
     material: materialPuertaHeladera,
     texto: "HELADERA",
+    medio: "refrigerada",
     destino: destinoHeladera,
     apertura: -0.55,
+    aperturaAbierta: -1.3,
   });
 
   const luzInterior = new THREE.PointLight(COLORES.luzInterior, 0, 5);
@@ -182,6 +190,9 @@ function iniciarHeladera() {
   let navegando = false;
   let punteroX = 0;
   let punteroY = 0;
+  let temporizadorApertura = 0;
+  let temporizadorSalida = 0;
+  let temporizadorVuelta = 0;
 
   ajustarCamara();
   renderer.setAnimationLoop(animar);
@@ -212,8 +223,45 @@ function iniciarHeladera() {
     const zona = zonaActiva || zonaEnEvento(evento);
     if (!zona || navegando) return;
     navegando = true;
-    irA(zona.destino);
+    abrirMedio(zona);
   });
+
+  function abrirMedio(zona) {
+    const vista = document.querySelector(`[data-vista-medio="${zona.medio}"]`);
+    if (!vista) {
+      irA(zona.destino);
+      return;
+    }
+
+    cancelarTransiciones();
+    zonas.forEach((candidata) => {
+      candidata.hover = candidata === zona;
+      candidata.abriendo = candidata === zona;
+    });
+
+    if (movimientoReducido) {
+      mostrarVista(zona.medio, { actualizarHistorial: true });
+      return;
+    }
+
+    temporizadorApertura = window.setTimeout(() => {
+      contenedor.classList.add("portada-heladera--saliendo");
+      temporizadorSalida = window.setTimeout(() => {
+        contenedor.hidden = true;
+        mostrarVista(zona.medio, { actualizarHistorial: true });
+      }, ESPERA_SALIDA_MS);
+    }, ESPERA_APERTURA_MS);
+  }
+
+  function cancelarTransiciones() {
+    window.clearTimeout(temporizadorApertura);
+    window.clearTimeout(temporizadorSalida);
+    window.clearTimeout(temporizadorVuelta);
+    temporizadorApertura = 0;
+    temporizadorSalida = 0;
+    temporizadorVuelta = 0;
+    contenedor.classList.remove("portada-heladera--volviendo");
+  }
 
   function irA(destino) {
     if (movimientoReducido) {
@@ -223,8 +271,95 @@ function iniciarHeladera() {
     contenedor.classList.add("portada-heladera--saliendo");
     window.setTimeout(() => {
       window.location.href = destino;
-    }, ESPERA_TRANSICION_MS);
+    }, ESPERA_SALIDA_MS);
   }
+
+  function mostrarVista(medio, { actualizarHistorial }) {
+    const vista = document.querySelector(`[data-vista-medio="${medio}"]`);
+    if (!vista || !vista.hidden) return;
+
+    cancelarTransiciones();
+    navegando = true;
+    document.querySelectorAll("[data-vista-medio]").forEach((candidata) => {
+      candidata.hidden = candidata !== vista;
+      candidata.classList.remove("vista-comidas--entrando");
+    });
+    vista.classList.add("vista-comidas--entrando");
+    contenedor.hidden = true;
+    document.title = vista.dataset.tituloDocumento || document.title;
+    if (actualizarHistorial) {
+      history.pushState({ medio }, "", `${rutaComidas}?medio=${medio}`);
+    }
+    enfocarTitulo(vista);
+    window.scrollTo({ top: 0, behavior: "auto" });
+  }
+
+  function mostrarPortada({ actualizarHistorial }) {
+    cancelarTransiciones();
+    document.querySelectorAll("[data-vista-medio]").forEach((vista) => {
+      vista.hidden = true;
+      vista.classList.remove("vista-comidas--entrando");
+    });
+    contenedor.hidden = false;
+    contenedor.classList.remove("portada-heladera--saliendo");
+    contenedor.classList.add("portada-heladera--volviendo");
+    temporizadorVuelta = window.setTimeout(() => {
+      contenedor.classList.remove("portada-heladera--volviendo");
+      temporizadorVuelta = 0;
+    }, 450);
+    zonas.forEach((zona) => {
+      zona.hover = false;
+      zona.abriendo = false;
+    });
+    zonaActiva = null;
+    navegando = false;
+    lienzo.style.cursor = "grab";
+    document.title = tituloDocumentoPortada;
+    const tituloPortada = document.querySelector("[data-titulo-portada]");
+    if (tituloPortada) tituloPortada.focus({ preventScroll: true });
+    if (actualizarHistorial) {
+      history.pushState({}, "", rutaComidas);
+    }
+    window.scrollTo({ top: 0, behavior: "auto" });
+  }
+
+  function enfocarTitulo(vista) {
+    const titulo = vista.querySelector("[data-titulo-vista]");
+    if (titulo) titulo.focus({ preventScroll: true });
+  }
+
+  document.querySelectorAll("[data-volver-portada]").forEach((enlace) => {
+    enlace.addEventListener("click", (evento) => {
+      evento.preventDefault();
+      mostrarPortada({ actualizarHistorial: true });
+    });
+  });
+
+  document.querySelectorAll("[data-abrir-medio]").forEach((enlace) => {
+    enlace.addEventListener("click", (evento) => {
+      evento.preventDefault();
+      const zona = zonas.find((candidata) => candidata.medio === enlace.dataset.abrirMedio);
+      if (!zona) return;
+      navegando = true;
+      abrirMedio(zona);
+    });
+  });
+
+  document.querySelectorAll("[data-cambiar-medio]").forEach((enlace) => {
+    enlace.addEventListener("click", (evento) => {
+      evento.preventDefault();
+      mostrarVista(enlace.dataset.cambiarMedio, { actualizarHistorial: true });
+    });
+  });
+
+  window.addEventListener("popstate", () => {
+    const medio = new URLSearchParams(window.location.search).get("medio");
+    if (medio) {
+      mostrarVista(medio, { actualizarHistorial: false });
+    } else {
+      mostrarPortada({ actualizarHistorial: false });
+    }
+  });
 
   lienzo.addEventListener("webglcontextlost", (evento) => {
     evento.preventDefault();
@@ -383,7 +518,16 @@ function iniciarHeladera() {
     return malla;
   }
 
-  function crearPuerta({ alto, centroY, material, texto, destino, apertura }) {
+  function crearPuerta({
+    alto,
+    centroY,
+    material,
+    texto,
+    medio,
+    destino,
+    apertura,
+    aperturaAbierta,
+  }) {
     const anchoPuerta = MEDIDAS.ancho - 0.16;
     const grupo = new THREE.Group();
     grupo.position.set(
@@ -449,7 +593,15 @@ function iniciarHeladera() {
     );
     grupo.add(etiqueta);
 
-    const zona = { grupo, destino, apertura, hover: false };
+    const zona = {
+      grupo,
+      medio,
+      destino,
+      apertura,
+      aperturaAbierta,
+      hover: false,
+      abriendo: false,
+    };
     grupo.traverse((objeto) => {
       if (objeto.isMesh) {
         objeto.userData.zona = zona;
@@ -551,11 +703,16 @@ function iniciarHeladera() {
     const suavizado = movimientoReducido ? 1 : 0.12;
 
     zonas.forEach((zona) => {
-      const objetivo = zona.hover ? zona.apertura : 0;
+      let objetivo = 0;
+      if (zona.abriendo) {
+        objetivo = zona.aperturaAbierta;
+      } else if (zona.hover) {
+        objetivo = zona.apertura;
+      }
       zona.grupo.rotation.y += (objetivo - zona.grupo.rotation.y) * suavizado;
     });
 
-    const hayHover = zonas.some((zona) => zona.hover);
+    const hayHover = zonas.some((zona) => zona.hover || zona.abriendo);
     luzInterior.intensity += ((hayHover ? 1.4 : 0) - luzInterior.intensity) * 0.08;
 
     if (!movimientoReducido) {
