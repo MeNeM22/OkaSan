@@ -43,8 +43,8 @@ class Comida:
     _nombre: str
     _fecha_vencimiento: date | None
     _cantidad: int
-    _tipo: TipoComida = TipoComida.OTRO
-    _fecha_es_estimada: bool = False
+    _tipo: TipoComida = field(init=False, default=TipoComida.OTRO)
+    _fecha_es_estimada: bool = field(init=False, default=False)
     _contenedor: ContenedorComida | None = field(
         default=None, init=False, repr=False, compare=False
     )
