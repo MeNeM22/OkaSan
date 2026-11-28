@@ -104,7 +104,7 @@ if (tablero && formularioMover) {
 
     tarjeta.addEventListener("pointerdown", (evento) => {
       if (evento.pointerType === "mouse" && evento.button !== 0) return;
-      if (evento.target.closest("input, button, form")) return;
+      if (evento.target.closest("input, button, form, summary, details")) return;
       inicio = { x: evento.clientX, y: evento.clientY };
       arrastrando = false;
       tarjeta.setPointerCapture?.(evento.pointerId);
@@ -152,6 +152,7 @@ if (tablero && formularioMover) {
     });
 
     tarjeta.addEventListener("keydown", (evento) => {
+      if (evento.target.closest("input, button, form, summary, details")) return;
       if (!["ArrowLeft", "ArrowRight"].includes(evento.key)) return;
       const actual = columnas.indexOf(tarjeta.closest(".tablero__columna"));
       const indice = actual + (evento.key === "ArrowRight" ? 1 : -1);

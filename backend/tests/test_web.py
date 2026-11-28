@@ -257,6 +257,26 @@ def test_tareas_por_formulario(tmp_path):
     assert cliente.get("/tareas").json() == []
 
 
+def test_las_acciones_de_la_tarea_estan_dentro_de_detalles(tmp_path):
+    cliente = _client(tmp_path)
+    cliente.post("/web/tareas/nueva", data={"nombre": "Lavar", "responsable": "Ana"})
+
+    pagina = cliente.get("/web/tareas").text
+    assert pagina.count("<summary>Detalles</summary>") == 1
+    detalles = re.search(
+        r'<details class="tarjeta__detalles">(?P<contenido>.*?)</details>',
+        pagina,
+        flags=re.DOTALL,
+    )
+
+    assert detalles is not None
+    contenido = detalles.group("contenido")
+    assert 'name="responsable"' in contenido
+    assert "Asignar" in contenido
+    assert "Sin responsable" in contenido
+    assert "Quitar tarea" in contenido
+
+
 def test_tareas_se_agrupan_en_un_tablero_de_tres_columnas(tmp_path):
     cliente = _client(tmp_path)
     cliente.post("/web/tareas/nueva", data={"nombre": "Lavar los platos"})

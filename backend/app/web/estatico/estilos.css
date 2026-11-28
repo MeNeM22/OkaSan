@@ -971,10 +971,20 @@ select:focus-visible {
   border-top: 1px dashed var(--borde);
 }
 
-.tarjeta__acciones--secundarias {
-  margin-top: 0.45rem;
-  padding-top: 0;
-  border-top: 0;
+.tarjeta__detalles {
+  margin-top: 0.5rem;
+}
+
+.tarjeta__detalles summary {
+  cursor: pointer;
+  color: var(--texto-suave);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.tarjeta__detalles summary:hover,
+.tarjeta__detalles[open] summary {
+  color: var(--acento);
 }
 
 .tarjeta__responsable {

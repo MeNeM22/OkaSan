@@ -45,36 +45,40 @@
           {% if tarea.vencida %}<span class="tarjeta__vencida">Vencida</span>{% endif %}
         </div>
 
-        <div class="tarjeta__acciones tarjeta__acciones--secundarias">
-          <form method="post" action="/web/tareas/responsable" class="tarjeta__responsable">
-            <input type="hidden" name="nombre" value="{{ tarea.nombre }}" />
-            <input
-              name="responsable"
-              type="text"
-              value="{{ tarea.responsable or '' }}"
-              placeholder="Responsable"
-              aria-label="Responsable de {{ tarea.nombre }}"
-            />
-            <button type="submit" class="boton boton--suave boton--chico">Asignar</button>
-          </form>
+        <details class="tarjeta__detalles">
+          <summary>Detalles</summary>
 
-          {% if tarea.responsable %}
-          <form method="post" action="/web/tareas/responsable">
-            <input type="hidden" name="nombre" value="{{ tarea.nombre }}" />
-            <input type="hidden" name="responsable" value="" />
-            <button type="submit" class="boton boton--suave boton--chico">Sin responsable</button>
-          </form>
-          {% endif %}
+          <div class="tarjeta__acciones">
+            <form method="post" action="/web/tareas/responsable" class="tarjeta__responsable">
+              <input type="hidden" name="nombre" value="{{ tarea.nombre }}" />
+              <input
+                name="responsable"
+                type="text"
+                value="{{ tarea.responsable or '' }}"
+                placeholder="Responsable"
+                aria-label="Responsable de {{ tarea.nombre }}"
+              />
+              <button type="submit" class="boton boton--suave boton--chico">Asignar</button>
+            </form>
 
-          <form
-            method="post"
-            action="/web/tareas/quitar"
-            onsubmit="return confirm('¿Quitar la tarea {{ tarea.nombre }}?')"
-          >
-            <input type="hidden" name="nombre" value="{{ tarea.nombre }}" />
-            <button type="submit" class="boton boton--peligro boton--chico">Quitar tarea</button>
-          </form>
-        </div>
+            {% if tarea.responsable %}
+            <form method="post" action="/web/tareas/responsable">
+              <input type="hidden" name="nombre" value="{{ tarea.nombre }}" />
+              <input type="hidden" name="responsable" value="" />
+              <button type="submit" class="boton boton--suave boton--chico">Sin responsable</button>
+            </form>
+            {% endif %}
+
+            <form
+              method="post"
+              action="/web/tareas/quitar"
+              onsubmit="return confirm('¿Quitar la tarea {{ tarea.nombre }}?')"
+            >
+              <input type="hidden" name="nombre" value="{{ tarea.nombre }}" />
+              <button type="submit" class="boton boton--peligro boton--chico">Quitar tarea</button>
+            </form>
+          </div>
+        </details>
       </article>
       {% else %}
       <div class="tablero__vacio">
