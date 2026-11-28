@@ -120,6 +120,30 @@ def test_los_datos_propios_de_las_subclases_viajan_por_http(tmp_path):
     )
 
 
+def test_pasta_y_lacteo_se_conservan_al_reabrir(tmp_path):
+    repositorio = RepositorioJson(tmp_path / "datos.json")
+    cliente = TestClient(crear_app(ServicioHogar(repositorio)))
+
+    for nombre, tipo in (("Fideos", "pasta"), ("Leche", "lacteo")):
+        respuesta = cliente.post(
+            "/comidas",
+            json={
+                "nombre": nombre,
+                "cantidad": 1,
+                "medio": "refrigerada",
+                "tipo": tipo,
+            },
+        )
+        assert respuesta.json()["tipo"] == tipo
+
+    otra_sesion = TestClient(crear_app(ServicioHogar(repositorio)))
+    guardadas = otra_sesion.get("/comidas", params={"medio": "refrigerada"}).json()
+    assert {comida["nombre"]: comida["tipo"] for comida in guardadas} == {
+        "Fideos": "pasta",
+        "Leche": "lacteo",
+    }
+
+
 def test_mover_y_quitar_comida(tmp_path):
     cliente = _client(tmp_path)
     cliente.post(

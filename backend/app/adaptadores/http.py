@@ -18,6 +18,8 @@ from app.domain.comidas import (
     Carne,
     Comida,
     Fruta,
+    Lacteo,
+    Pasta,
     Pescado,
     TipoComida,
     Verdura,
@@ -48,8 +50,8 @@ FABRICAS_DE_COMIDA: dict[TipoComida, Callable[..., Comida]] = {
     TipoComida.PESCADO: Pescado.crear,
     TipoComida.FRUTA: Fruta.crear,
     TipoComida.VERDURA: Verdura.crear,
-    TipoComida.PASTA: Comida.crear,
-    TipoComida.LACTEO: Comida.crear,
+    TipoComida.PASTA: Pasta.crear,
+    TipoComida.LACTEO: Lacteo.crear,
     TipoComida.OTRO: Comida.crear,
 }
 

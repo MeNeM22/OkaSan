@@ -18,7 +18,16 @@ from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
-from app.domain.comidas import Carne, Comida, Fruta, Pescado, TipoComida, Verdura
+from app.domain.comidas import (
+    Carne,
+    Comida,
+    Fruta,
+    Lacteo,
+    Pasta,
+    Pescado,
+    TipoComida,
+    Verdura,
+)
 from app.domain.comidas.conservacion import MedioConservacion
 from app.domain.errores import DominioError
 from app.domain.tareas import EstadoTarea, Persona, Tarea
@@ -91,8 +100,8 @@ FABRICAS_DE_COMIDA = {
     TipoComida.PESCADO: Pescado.crear,
     TipoComida.FRUTA: Fruta.crear,
     TipoComida.VERDURA: Verdura.crear,
-    TipoComida.PASTA: Comida.crear,
-    TipoComida.LACTEO: Comida.crear,
+    TipoComida.PASTA: Pasta.crear,
+    TipoComida.LACTEO: Lacteo.crear,
     TipoComida.OTRO: Comida.crear,
 }
 

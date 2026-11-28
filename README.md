@@ -24,6 +24,8 @@ backend/
         pescado.py
         fruta.py
         verdura.py
+        pasta.py
+        lacteo.py
       contenedor_comida.py  # lógica compartida de heladera y freezer
       heladera.py           # contenedor refrigerado
       freezer.py            # contenedor congelado
@@ -42,6 +44,7 @@ backend/
       estatico/             # CSS, JS y Three.js vendorizado
       plantillas/           # layout, inicio, comidas y tareas
   tests/
+    test_nombres.py
     test_comida.py
     test_subclases.py
     test_heladera.py
@@ -78,6 +81,8 @@ Las clases hijas fijan su `tipo` automáticamente y no hace falta pasarlo:
 | `Pescado` | `get_origen()` | 1 día | 3 meses |
 | `Fruta` | `get_temporada()` | 7 días | 8 meses |
 | `Verdura` | `get_temporada()` | 5 días | 8 meses |
+| `Pasta` | — | — | — |
+| `Lacteo` | — | — | — |
 
 Los plazos y sus fuentes (USDA FSIS, FoodSafety.gov, FoodKeeper y NCHFP) están en `backend/app/domain/comidas/conservacion.py`. Son orientativos: no reemplazan el control visual del alimento. En freezer son plazos de **calidad**, no de seguridad: congelado a -18 °C el alimento sigue siendo seguro mientras no se descongele.
 

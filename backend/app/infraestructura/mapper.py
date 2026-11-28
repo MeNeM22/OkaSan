@@ -14,6 +14,8 @@ from app.domain.comidas import (
     Carne,
     Comida,
     Fruta,
+    Lacteo,
+    Pasta,
     Pescado,
     TipoComida,
     Verdura,
@@ -30,6 +32,8 @@ CLASES_POR_TIPO: dict[TipoComida, type[Comida]] = {
     TipoComida.PESCADO: Pescado,
     TipoComida.FRUTA: Fruta,
     TipoComida.VERDURA: Verdura,
+    TipoComida.PASTA: Pasta,
+    TipoComida.LACTEO: Lacteo,
     TipoComida.OTRO: Comida,
 }
 

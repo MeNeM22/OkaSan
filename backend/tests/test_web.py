@@ -86,6 +86,20 @@ def test_agregar_comida_con_espacios_intermedios_suma_la_cantidad(tmp_path):
     assert comidas[0]["cantidad"] == 4
 
 
+def test_el_formulario_conserva_los_tipos_pasta_y_lacteo(tmp_path):
+    cliente = _client(tmp_path)
+    for nombre, tipo in (("Fideos", "pasta"), ("Leche", "lacteo")):
+        datos = _comida(nombre)
+        datos["tipo"] = tipo
+        assert cliente.post("/web/comidas/nueva", data=datos).status_code == 303
+
+    comidas = cliente.get("/comidas", params={"medio": "refrigerada"}).json()
+    assert {comida["nombre"]: comida["tipo"] for comida in comidas} == {
+        "Fideos": "pasta",
+        "Leche": "lacteo",
+    }
+
+
 def test_formulario_con_fecha_invalida_muestra_error_y_no_guarda(tmp_path):
     cliente = _client(tmp_path)
     datos = _comida()

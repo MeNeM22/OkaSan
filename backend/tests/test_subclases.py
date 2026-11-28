@@ -4,7 +4,16 @@ from datetime import date
 
 import pytest
 
-from app.domain.comidas import Carne, Comida, Fruta, Pescado, TipoComida, Verdura
+from app.domain.comidas import (
+    Carne,
+    Comida,
+    Fruta,
+    Lacteo,
+    Pasta,
+    Pescado,
+    TipoComida,
+    Verdura,
+)
 from app.domain.errores import CantidadInvalidaError, NombreInvalidoError
 from app.domain.heladera import Heladera
 
@@ -66,6 +75,14 @@ def test_verdura_fija_su_tipo_y_expone_su_temporada():
     assert verdura.get_temporada() == "invierno"
     assert verdura.get_dias_conservacion_recomendados() == 5
     assert verdura.get_meses_conservacion_recomendados() == 8
+
+
+def test_pasta_y_lacteo_fijan_su_tipo():
+    pasta = Pasta.crear(nombre="Fideos", cantidad=1)
+    lacteo = Lacteo.crear(nombre="Leche", cantidad=1)
+
+    assert pasta.get_tipo() is TipoComida.PASTA
+    assert lacteo.get_tipo() is TipoComida.LACTEO
 
 
 def test_las_subclases_mantienen_las_validaciones_de_comida():
