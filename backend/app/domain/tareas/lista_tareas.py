@@ -5,7 +5,11 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from datetime import date, timedelta
 
-from app.domain.errores import TareaNoEncontradaError, TareaYaExisteError
+from app.domain.errores import (
+    ObjetoInvalidoError,
+    TareaNoEncontradaError,
+    TareaYaExisteError,
+)
 from app.domain.nombres import normalizar_nombre
 from app.domain.tareas.persona import Persona
 from app.domain.tareas.tarea import EstadoTarea, Tarea, validar_estado
@@ -21,6 +25,8 @@ class ListaDeTareas:
 
     def agregar_tarea(self, tarea: Tarea) -> None:
         """Agrega una tarea o falla si ya existe una con el mismo nombre."""
+        if not isinstance(tarea, Tarea):
+            raise ObjetoInvalidoError("Solo se pueden agregar tareas")
         if self.get_tarea_por_nombre(tarea.get_nombre()) is not None:
             raise TareaYaExisteError(f"Ya existe la tarea '{tarea.get_nombre()}'")
         self._tareas.append(tarea)

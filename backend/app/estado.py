@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
+from app.domain.errores import ObjetoInvalidoError
 from app.domain.freezer import Freezer
 from app.domain.heladera import Heladera
 from app.domain.tareas import ListaDeTareas
@@ -20,3 +21,9 @@ class Estado:
     heladera: Heladera = field(default_factory=Heladera)
     freezer: Freezer = field(default_factory=Freezer)
     tareas: ListaDeTareas = field(default_factory=ListaDeTareas)
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.heladera, Heladera) or not isinstance(self.freezer, Freezer):
+            raise ObjetoInvalidoError("Los contenedores deben ser una heladera y un freezer")
+        if not isinstance(self.tareas, ListaDeTareas):
+            raise ObjetoInvalidoError("Las tareas deben ser una ListaDeTareas")

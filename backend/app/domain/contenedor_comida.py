@@ -11,6 +11,7 @@ from app.domain.errores import (
     ComidaEnUsoError,
     ComidaNoEncontradaError,
     ComidasDistintasError,
+    ObjetoInvalidoError,
 )
 from app.domain.nombres import normalizar_nombre
 
@@ -32,6 +33,8 @@ class ContenedorComida(ABC):
         Una comida pertenece a un solo contenedor. Si se va a combinar, la
         comida entrante no se modifica: solo cambia la que ya estaba guardada.
         """
+        if not isinstance(comida, Comida):
+            raise ObjetoInvalidoError("Solo se pueden agregar comidas")
         existente = self.get_comida_por_nombre(comida.get_nombre())
         if existente is not None:
             if existente is comida:
@@ -48,6 +51,8 @@ class ContenedorComida(ABC):
         Es la operación inversa a `agregar_comida()` al cargar datos: la fecha
         guardada se respeta y se reconstruye la pertenencia al contenedor.
         """
+        if not isinstance(comida, Comida):
+            raise ObjetoInvalidoError("Solo se pueden restaurar comidas")
         comida._asignar_contenedor(self)
         self._comidas.append(comida)
 
@@ -78,6 +83,8 @@ class ContenedorComida(ABC):
         Si la fecha era estimada, el destino la recalcula para su medio.
         Si el destino ya tiene comida del mismo nombre, se suma la cantidad.
         """
+        if not isinstance(destino, ContenedorComida):
+            raise ObjetoInvalidoError("El destino debe ser un contenedor de comida")
         comida = self._buscar_comida_o_fallar(nombre)
         destino._validar_agregado(comida)
         self._quitar_por_identidad(comida)

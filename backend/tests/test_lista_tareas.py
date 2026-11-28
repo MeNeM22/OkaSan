@@ -6,6 +6,7 @@ import pytest
 
 from app.domain.errores import (
     EstadoInvalidoError,
+    ObjetoInvalidoError,
     TareaNoEncontradaError,
     TareaYaExisteError,
 )
@@ -23,6 +24,15 @@ def test_agregar_y_listar_tareas():
     lista.agregar_tarea(lavar)
 
     assert lista.get_tareas() == [barrer, lavar]
+
+
+def test_no_se_pueden_agregar_objetos_que_no_sean_tareas():
+    lista = ListaDeTareas()
+
+    with pytest.raises(ObjetoInvalidoError):
+        lista.agregar_tarea("Barrer")
+
+    assert lista.get_tareas() == []
 
 
 def test_no_permite_dos_tareas_con_el_mismo_nombre():

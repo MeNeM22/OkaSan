@@ -29,6 +29,10 @@ class DatoOpcionalInvalidoError(DominioError):
     """Un dato opcional de la comida debe ser texto o None."""
 
 
+class ObjetoInvalidoError(DominioError):
+    """Se pasó un objeto del tipo equivocado al dominio."""
+
+
 class ComidasDistintasError(DominioError):
     """Se intentó combinar comidas de nombre o tipo distinto."""
 

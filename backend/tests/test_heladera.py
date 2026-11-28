@@ -10,6 +10,7 @@ from app.domain.errores import (
     ComidaEnUsoError,
     ComidaNoEncontradaError,
     ComidasDistintasError,
+    ObjetoInvalidoError,
 )
 from app.domain.heladera import Heladera
 
@@ -89,6 +90,28 @@ def test_quitar_comida_devuelve_lo_quitado_y_luego_no_esta():
 
     with pytest.raises(ComidaNoEncontradaError):
         heladera.quitar_comida("Manzanas")
+
+
+def test_no_se_pueden_agregar_objetos_que_no_sean_comidas():
+    heladera = Heladera()
+
+    with pytest.raises(ObjetoInvalidoError):
+        heladera.agregar_comida("Manzanas")
+
+    with pytest.raises(ObjetoInvalidoError):
+        heladera.restaurar_comida("Manzanas")
+
+    assert heladera.get_comidas() == []
+
+
+def test_no_se_puede_mover_comida_a_un_destino_que_no_sea_contenedor():
+    heladera = Heladera()
+    heladera.agregar_comida(hacer_comida())
+
+    with pytest.raises(ObjetoInvalidoError):
+        heladera.mover_comida("Manzanas", "freezer")
+
+    assert heladera.get_comidas()[0].get_nombre() == "Manzanas"
 
 
 def test_get_comidas_no_expone_la_lista_interna():
