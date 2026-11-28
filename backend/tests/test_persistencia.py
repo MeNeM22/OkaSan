@@ -150,20 +150,58 @@ def test_una_version_desconocida_se_rechaza(tmp_path):
         RepositorioJson(ruta).cargar()
 
 
-def test_comidas_repetidas_en_el_json_se_rechazan(tmp_path):
+def test_comidas_equivalentes_en_el_json_se_fusionan_al_cargar(tmp_path):
     ruta = tmp_path / "datos.json"
     datos = estado_a_datos(Estado())
-    dato = {
-        "nombre": "Bife",
-        "fecha_vencimiento": None,
-        "cantidad": 1,
-        "tipo": "carne",
-        "fecha_es_estimada": False,
-    }
-    datos["heladera"] = [dict(dato), dict(dato)]
+    datos["freezer"] = [
+        {
+            "nombre": "Vacio",
+            "fecha_vencimiento": "2027-03-27",
+            "cantidad": 2,
+            "tipo": "carne",
+            "fecha_es_estimada": True,
+        },
+        {
+            "nombre": "Va cio",
+            "fecha_vencimiento": "2027-03-27",
+            "cantidad": 1,
+            "tipo": "carne",
+            "fecha_es_estimada": True,
+        },
+    ]
     ruta.write_text(json.dumps(datos), encoding="utf-8")
 
-    with pytest.raises(ErrorDeDatosGuardados, match="Comida repetida"):
+    estado = RepositorioJson(ruta).cargar()
+
+    comidas = estado.freezer.get_comidas()
+    assert len(comidas) == 1
+    assert comidas[0].get_nombre() == "Vacio"
+    assert comidas[0].get_cantidad() == 3
+    assert comidas[0].get_fecha_vencimiento() == date(2027, 3, 27)
+
+
+def test_comidas_repetidas_con_tipos_distintos_se_rechazan(tmp_path):
+    ruta = tmp_path / "datos.json"
+    datos = estado_a_datos(Estado())
+    datos["heladera"] = [
+        {
+            "nombre": "Manzanas",
+            "fecha_vencimiento": None,
+            "cantidad": 1,
+            "tipo": "fruta",
+            "fecha_es_estimada": False,
+        },
+        {
+            "nombre": "Manzanas",
+            "fecha_vencimiento": None,
+            "cantidad": 1,
+            "tipo": "carne",
+            "fecha_es_estimada": False,
+        },
+    ]
+    ruta.write_text(json.dumps(datos), encoding="utf-8")
+
+    with pytest.raises(ErrorDeDatosGuardados, match="mismo nombre y tipo"):
         RepositorioJson(ruta).cargar()
 
 

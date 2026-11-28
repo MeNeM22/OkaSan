@@ -55,6 +55,24 @@ def test_agregar_comida_guarda_automaticamente(tmp_path):
     assert guardada.get_cantidad() == 2
 
 
+def test_los_datos_viejos_con_nombres_equivalentes_se_fusionan_al_guardar(tmp_path):
+    repositorio = _repositorio(tmp_path)
+    estado = Estado()
+    estado.freezer.restaurar_comida(Carne.crear(nombre="Vacio", cantidad=2))
+    estado.freezer.restaurar_comida(Carne.crear(nombre="Va cio", cantidad=1))
+    repositorio.guardar(estado)
+
+    servicio = ServicioHogar(repositorio)
+    servicio.agregar_comida(
+        Carne.crear(nombre="Vacio", cantidad=1),
+        medio=MedioConservacion.CONGELADA,
+    )
+
+    guardadas = ServicioHogar(repositorio).get_comidas(MedioConservacion.CONGELADA)
+    assert len(guardadas) == 1
+    assert guardadas[0].get_cantidad() == 4
+
+
 def test_mover_y_quitar_comida_guardan(tmp_path):
     repositorio = _repositorio(tmp_path)
     servicio = ServicioHogar(repositorio)

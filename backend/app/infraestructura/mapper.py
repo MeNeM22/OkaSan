@@ -19,7 +19,6 @@ from app.domain.comidas import (
     Verdura,
 )
 from app.domain.errores import DominioError
-from app.domain.nombres import normalizar_nombre
 from app.domain.tareas import EstadoTarea, Persona, Tarea
 from app.estado import Estado
 from app.infraestructura.errores import ErrorDeDatosGuardados
@@ -158,14 +157,18 @@ def estado_a_datos(estado: Estado) -> dict[str, Any]:
 
 
 def _cargar_comidas(datos: dict[str, Any], nombre: str, destino: Any) -> None:
-    """Restaura comidas en un contenedor, rechazando nombres repetidos."""
-    vistos: set[str] = set()
+    """Restaura comidas y combina las que tienen el mismo nombre normalizado.
+
+    Los datos guardados con la regla anterior podían tener dos filas que hoy
+    se consideran la misma comida. Al cargarlas se suman sus cantidades para
+    no perder unidades y se conserva la fecha de vencimiento más próxima.
+    """
     for dato in _leer_lista(datos, nombre):
         comida = datos_a_comida(dato)
-        clave = normalizar_nombre(comida.get_nombre())
-        if clave in vistos:
-            raise ErrorDeDatosGuardados(f"Comida repetida en {nombre}: '{comida.get_nombre()}'")
-        vistos.add(clave)
+        existente = destino.get_comida_por_nombre(comida.get_nombre())
+        if existente is not None:
+            existente.combinar_con(comida)
+            continue
         destino.restaurar_comida(comida)
 
 
