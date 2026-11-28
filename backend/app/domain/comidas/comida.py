@@ -22,6 +22,7 @@ from app.domain.errores import (
     NombreInvalidoError,
 )
 from app.domain.nombres import normalizar_nombre
+from app.domain.vencimientos import dias_restantes
 
 if TYPE_CHECKING:
     from app.domain.contenedor_comida import ContenedorComida
@@ -148,12 +149,14 @@ class Comida:
         _validar_cantidad(cantidad, "La cantidad a agregar debe ser mayor a cero")
         self._cantidad += cantidad
 
+    def dias_para_vencer(self, fecha_actual: date | None = None) -> int | None:
+        """Días que faltan; negativo si ya venció, None si no tiene fecha."""
+        return dias_restantes(self._fecha_vencimiento, fecha_actual)
+
     def esta_vencida(self, fecha_actual: date | None = None) -> bool:
         """Indica si ya pasó la fecha de vencimiento (el día del vencimiento cuenta como válido)."""
-        if self._fecha_vencimiento is None:
-            return False
-        hoy = fecha_actual if fecha_actual is not None else date.today()
-        return self._fecha_vencimiento < hoy
+        dias = self.dias_para_vencer(fecha_actual)
+        return dias is not None and dias < 0
 
     def combinar_con(self, otra: Comida) -> None:
         """Suma otra comida igual y conserva la fecha de vencimiento más próxima."""

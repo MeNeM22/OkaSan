@@ -13,6 +13,7 @@ from app.domain.errores import (
     ResponsableInvalidoError,
 )
 from app.domain.tareas.persona import Persona
+from app.domain.vencimientos import dias_restantes
 
 
 class EstadoTarea(StrEnum):
@@ -82,16 +83,20 @@ class Tarea:
         """Cambia el estado de esta misma tarea."""
         self._estado = validar_estado(estado)
 
+    def dias_para_vencer(self, fecha_actual: date | None = None) -> int | None:
+        """Días que faltan; negativo si ya pasó, None si no tiene fecha."""
+        return dias_restantes(self._fecha_limite, fecha_actual)
+
     def esta_vencida(self, fecha_actual: date | None = None) -> bool:
         """Indica si pasó la fecha límite y la tarea sigue sin hacerse.
 
         El día del vencimiento cuenta como válido. Una tarea `HECHA` nunca se
         considera vencida, aunque se haya terminado después de la fecha.
         """
-        if self._fecha_limite is None or self._estado is EstadoTarea.HECHA:
+        if self._estado is EstadoTarea.HECHA:
             return False
-        hoy = fecha_actual if fecha_actual is not None else date.today()
-        return self._fecha_limite < hoy
+        dias = self.dias_para_vencer(fecha_actual)
+        return dias is not None and dias < 0
 
     def asignar_responsable(self, persona: Persona) -> None:
         """Asigna una persona como responsable de la tarea."""
