@@ -1,6 +1,7 @@
 """Tests de las páginas HTML: formularios, renderizado y uso del servicio."""
 
 import re
+from datetime import date, timedelta
 
 from fastapi.testclient import TestClient
 
@@ -318,3 +319,50 @@ def test_estado_de_tarea_invalido_muestra_error(tmp_path):
 
     assert respuesta.status_code == 400
     assert "Estado de tarea desconocido" in respuesta.text
+
+
+def test_la_web_muestra_vencimientos_y_ordena_las_comidas(tmp_path):
+    cliente = _client(tmp_path)
+    hoy = date.today()
+    casos = (("Lejana", 20), ("Vencida", -1), ("Manana", 1), ("SinFecha", None))
+    for nombre, dias in casos:
+        datos = _comida(nombre)
+        datos["tipo"] = "otro"
+        if dias is not None:
+            datos["fecha_vencimiento"] = (hoy + timedelta(days=dias)).isoformat()
+        assert cliente.post("/web/comidas/nueva", data=datos).status_code == 303
+
+    texto = cliente.get("/web/comidas", params={"medio": "refrigerada"}).text
+
+    for etiqueta in ("Vencida", "Vence en 1 día", "Vence en 20 días", "sin fecha"):
+        assert etiqueta in texto
+    posiciones = [
+        texto.index(f">{nombre}</td>") for nombre in ("Vencida", "Manana", "Lejana", "SinFecha")
+    ]
+    assert posiciones == sorted(posiciones)
+
+
+def test_la_web_muestra_vencimientos_y_ordena_las_tareas(tmp_path):
+    cliente = _client(tmp_path)
+    hoy = date.today()
+    casos = (("Lejana", 20), ("Vencida", -1), ("Hoy", 0), ("SinFecha", None), ("HechaVieja", -5))
+    for nombre, dias in casos:
+        cuerpo = {"nombre": nombre}
+        if dias is not None:
+            cuerpo["fecha_limite"] = (hoy + timedelta(days=dias)).isoformat()
+        assert cliente.post("/tareas", json=cuerpo).status_code == 201
+    assert cliente.patch(
+        "/tareas/HechaVieja/estado", json={"estado": "hecha"}
+    ).status_code == 200
+
+    texto = cliente.get("/web/tareas").text
+
+    for etiqueta in ("Vencida", "Vence hoy", "Vence en 20 días", "sin fecha"):
+        assert etiqueta in texto
+    posiciones = [
+        texto.index(f'data-nombre="{nombre}"') for nombre in ("Vencida", "Hoy", "Lejana", "SinFecha")
+    ]
+    assert posiciones == sorted(posiciones)
+    hecha = re.search(r'data-nombre="HechaVieja".*?</article>', texto, flags=re.DOTALL)
+    assert hecha is not None
+    assert "Vencida" not in hecha.group(0)

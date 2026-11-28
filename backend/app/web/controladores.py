@@ -297,7 +297,8 @@ def _pagina_comidas(
             "medio": opcion,
             "titulo": etiqueta,
             "comidas": [
-                _vista_comida(comida, opcion) for comida in servicio.get_comidas(opcion)
+                _vista_comida(comida, opcion)
+                for comida in servicio.get_comidas_ordenadas_por_vencimiento(opcion)
             ],
         }
         for opcion, etiqueta in medios_visibles
@@ -344,7 +345,10 @@ def _pagina_tareas(
     error: str | None = None,
     codigo: int = CODIGO_OK,
 ) -> HTMLResponse:
-    tareas = [_vista_tarea(tarea) for tarea in _servicio(request).get_tareas()]
+    tareas = [
+        _vista_tarea(tarea)
+        for tarea in _servicio(request).get_tareas_ordenadas_por_vencimiento()
+    ]
     columnas = [
         {
             **columna,
@@ -385,6 +389,22 @@ def _pagina_tarea_nueva(
     )
 
 
+def _etiqueta_vencimiento(dias: int | None) -> dict[str, str]:
+    """Texto y clase de la etiqueta que se muestra junto a la fecha."""
+    if dias is None:
+        return {"vencimiento_texto": "sin fecha", "vencimiento_clase": ""}
+    if dias < 0:
+        return {"vencimiento_texto": "Vencida", "vencimiento_clase": "etiqueta--vencida"}
+    if dias == 0:
+        return {"vencimiento_texto": "Vence hoy", "vencimiento_clase": "etiqueta--hoy"}
+    if dias == 1:
+        return {"vencimiento_texto": "Vence en 1 día", "vencimiento_clase": "etiqueta--proxima"}
+    return {
+        "vencimiento_texto": f"Vence en {dias} días",
+        "vencimiento_clase": "etiqueta--proxima",
+    }
+
+
 def _vista_comida(comida: Comida, medio: MedioConservacion) -> dict[str, Any]:
     datos = comida_a_datos(comida)
     destino = (
@@ -395,13 +415,17 @@ def _vista_comida(comida: Comida, medio: MedioConservacion) -> dict[str, Any]:
     datos["tipo_texto"] = ETIQUETAS_TIPO[TipoComida(datos["tipo"])]
     datos["destino"] = ETIQUETAS_MEDIO[destino]
     datos["medio_opuesto"] = destino.value
+    datos.update(_etiqueta_vencimiento(comida.dias_para_vencer()))
     return datos
 
 
 def _vista_tarea(tarea: Tarea) -> dict[str, Any]:
     datos = tarea_a_datos(tarea)
     datos["estado_texto"] = ETIQUETAS_ESTADO[EstadoTarea(datos["estado"])]
-    datos["vencida"] = tarea.esta_vencida()
+    if tarea.get_estado() is EstadoTarea.HECHA:
+        datos.update({"vencimiento_texto": "", "vencimiento_clase": ""})
+    else:
+        datos.update(_etiqueta_vencimiento(tarea.dias_para_vencer()))
     return datos
 
 

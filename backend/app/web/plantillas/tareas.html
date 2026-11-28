@@ -42,7 +42,9 @@
         <div class="tarjeta__meta">
           <span>👤 {{ tarea.responsable or 'Sin responsable' }}</span>
           <span>📅 {{ tarea.fecha_limite or 'Sin fecha' }}</span>
-          {% if tarea.vencida %}<span class="tarjeta__vencida">Vencida</span>{% endif %}
+          {% if tarea.vencimiento_texto %}
+          <span class="etiqueta {{ tarea.vencimiento_clase }}">{{ tarea.vencimiento_texto }}</span>
+          {% endif %}
         </div>
 
         <details class="tarjeta__detalles">

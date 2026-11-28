@@ -73,9 +73,10 @@
                 {% if comida.fecha_es_estimada %}
                 <span class="etiqueta etiqueta--estimada">estimada</span>
                 {% endif %}
-              {% else %}
-                <span class="etiqueta">sin fecha</span>
               {% endif %}
+              <span class="etiqueta {{ comida.vencimiento_clase }}">
+                {{ comida.vencimiento_texto }}
+              </span>
             </td>
             <td>
               <div class="acciones">

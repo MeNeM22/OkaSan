@@ -509,6 +509,11 @@ select:focus-visible {
 .etiqueta--pendiente { color: var(--primario); }
 .etiqueta--en_curso { color: var(--mostaza); }
 .etiqueta--hecha { color: var(--verde); }
+.etiqueta--proxima { color: var(--texto-suave); }
+.etiqueta--hoy {
+  color: var(--mostaza);
+  border-color: rgba(183, 138, 63, 0.35);
+}
 .etiqueta--vencida {
   color: var(--coral);
   border-color: rgba(180, 89, 76, 0.35);
@@ -955,11 +960,6 @@ select:focus-visible {
   margin-top: 0.5rem;
   color: var(--texto-suave);
   font-size: 0.78rem;
-}
-
-.tarjeta__vencida {
-  color: var(--coral);
-  font-weight: 800;
 }
 
 .tarjeta__acciones {
