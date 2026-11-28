@@ -26,18 +26,47 @@ const MEDIDAS = {
   centroHeladera: 2.2,
 };
 
-const COLORES = {
-  cuerpo: 0xe7ded0,
-  puertaHeladera: 0xf4eee4,
-  puertaFreezer: 0xdfe8e2,
-  interior: 0xf2e9dc,
-  estante: 0xd6c6b2,
-  manija: 0x6f5a45,
-  bisagra: 0x8c7b67,
-  pata: 0x5f5144,
-  etiqueta: "#8a7761",
-  luzInterior: 0xffd9a8,
+const PALETAS = {
+  claro: {
+    cuerpo: 0xe7ded0,
+    puertaHeladera: 0xf4eee4,
+    puertaFreezer: 0xdfe8e2,
+    interior: 0xf2e9dc,
+    estante: 0xd6c6b2,
+    manija: 0x6f5a45,
+    bisagra: 0x8c7b67,
+    pata: 0x5f5144,
+    etiqueta: "#8a7761",
+    luzInterior: 0xffd9a8,
+    cielo: 0xfff8ec,
+    suelo: 0x8a7562,
+    principal: 0xfff1dd,
+    relleno: 0xd7e4f2,
+    calida: 0xffd9a8,
+    exposicion: 1.1,
+  },
+  oscuro: {
+    cuerpo: 0x403a33,
+    puertaHeladera: 0x5b5146,
+    puertaFreezer: 0x44525a,
+    interior: 0x2f2a24,
+    estante: 0x6b5c4b,
+    manija: 0xd2c0a6,
+    bisagra: 0xa7937b,
+    pata: 0x211d19,
+    etiqueta: "#e0d1bd",
+    luzInterior: 0xffc98d,
+    cielo: 0x9fb4c8,
+    suelo: 0x2a241f,
+    principal: 0xffd9b0,
+    relleno: 0x809fbd,
+    calida: 0xffc98d,
+    exposicion: 1.25,
+  },
 };
+
+const paletaActual = () =>
+  PALETAS[document.documentElement.dataset.tema === "oscuro" ? "oscuro" : "claro"];
 
 if (contenedor && lienzo) {
   iniciarHeladera();
@@ -70,10 +99,10 @@ function iniciarHeladera() {
   const camara = new THREE.PerspectiveCamera(32, 1, 0.1, 100);
   const posicionBaseCamara = new THREE.Vector3();
 
-  const luzAmbiente = new THREE.HemisphereLight(0xfff8ec, 0x8a7562, 2.1);
+  const luzAmbiente = new THREE.HemisphereLight(PALETAS.claro.cielo, PALETAS.claro.suelo, 2.1);
   escena.add(luzAmbiente);
 
-  const luzPrincipal = new THREE.DirectionalLight(0xfff1dd, 2.8);
+  const luzPrincipal = new THREE.DirectionalLight(PALETAS.claro.principal, 2.8);
   luzPrincipal.position.set(5, 8, 6);
   luzPrincipal.castShadow = true;
   luzPrincipal.shadow.mapSize.set(1024, 1024);
@@ -85,11 +114,11 @@ function iniciarHeladera() {
   luzPrincipal.shadow.camera.bottom = -4;
   escena.add(luzPrincipal);
 
-  const luzRelleno = new THREE.DirectionalLight(0xd7e4f2, 1.1);
+  const luzRelleno = new THREE.DirectionalLight(PALETAS.claro.relleno, 1.1);
   luzRelleno.position.set(-6, 4, 4);
   escena.add(luzRelleno);
 
-  const luzCalida = new THREE.PointLight(0xffd9a8, 0.7, 12);
+  const luzCalida = new THREE.PointLight(PALETAS.claro.calida, 0.7, 12);
   luzCalida.position.set(0, 2.2, 4);
   escena.add(luzCalida);
 
@@ -107,40 +136,40 @@ function iniciarHeladera() {
   escena.add(sombraContacto);
 
   const materialCuerpo = new THREE.MeshStandardMaterial({
-    color: COLORES.cuerpo,
+    color: PALETAS.claro.cuerpo,
     roughness: 0.72,
     metalness: 0.04,
   });
   const materialPuertaHeladera = new THREE.MeshStandardMaterial({
-    color: COLORES.puertaHeladera,
+    color: PALETAS.claro.puertaHeladera,
     roughness: 0.55,
     metalness: 0.02,
   });
   const materialPuertaFreezer = new THREE.MeshStandardMaterial({
-    color: COLORES.puertaFreezer,
+    color: PALETAS.claro.puertaFreezer,
     roughness: 0.5,
     metalness: 0.03,
   });
   const materialInterior = new THREE.MeshStandardMaterial({
-    color: COLORES.interior,
+    color: PALETAS.claro.interior,
     roughness: 0.9,
   });
   const materialEstante = new THREE.MeshStandardMaterial({
-    color: COLORES.estante,
+    color: PALETAS.claro.estante,
     roughness: 0.8,
   });
   const materialManija = new THREE.MeshStandardMaterial({
-    color: COLORES.manija,
+    color: PALETAS.claro.manija,
     roughness: 0.32,
     metalness: 0.7,
   });
   const materialBisagra = new THREE.MeshStandardMaterial({
-    color: COLORES.bisagra,
+    color: PALETAS.claro.bisagra,
     roughness: 0.35,
     metalness: 0.65,
   });
   const materialPata = new THREE.MeshStandardMaterial({
-    color: COLORES.pata,
+    color: PALETAS.claro.pata,
     roughness: 0.7,
   });
 
@@ -148,6 +177,7 @@ function iniciarHeladera() {
   escena.add(heladera);
 
   const objetosClickables = [];
+  const etiquetas = [];
   const zonas = [];
 
   agregarCuerpo();
@@ -180,9 +210,12 @@ function iniciarHeladera() {
     aperturaAbierta: -1.3,
   });
 
-  const luzInterior = new THREE.PointLight(COLORES.luzInterior, 0, 5);
+  const luzInterior = new THREE.PointLight(PALETAS.claro.luzInterior, 0, 5);
   luzInterior.position.set(0, 2.1, 0.2);
   heladera.add(luzInterior);
+
+  aplicarPaleta(document.documentElement.dataset.tema);
+  document.addEventListener("okasan:tema", (evento) => aplicarPaleta(evento.detail.tema));
 
   const raycaster = new THREE.Raycaster();
   const puntero = new THREE.Vector2();
@@ -646,7 +679,7 @@ function iniciarHeladera() {
     canvas.height = 128;
     const contexto = canvas.getContext("2d");
     contexto.clearRect(0, 0, canvas.width, canvas.height);
-    contexto.fillStyle = COLORES.etiqueta;
+    contexto.fillStyle = paletaActual().etiqueta;
     contexto.font = "700 46px Georgia, serif";
     contexto.textAlign = "center";
     contexto.textBaseline = "middle";
@@ -656,7 +689,7 @@ function iniciarHeladera() {
     textura.colorSpace = THREE.SRGBColorSpace;
     textura.anisotropy = renderer.capabilities.getMaxAnisotropy();
 
-    return new THREE.Mesh(
+    const malla = new THREE.Mesh(
       new THREE.PlaneGeometry(1.1, 0.275),
       new THREE.MeshBasicMaterial({
         map: textura,
@@ -664,6 +697,37 @@ function iniciarHeladera() {
         depthWrite: false,
       }),
     );
+    etiquetas.push({ canvas, contexto, texto, textura });
+    return malla;
+  }
+
+  function aplicarPaleta(tema) {
+    const colores = PALETAS[tema === "oscuro" ? "oscuro" : "claro"];
+    materialCuerpo.color.setHex(colores.cuerpo);
+    materialPuertaHeladera.color.setHex(colores.puertaHeladera);
+    materialPuertaFreezer.color.setHex(colores.puertaFreezer);
+    materialInterior.color.setHex(colores.interior);
+    materialEstante.color.setHex(colores.estante);
+    materialManija.color.setHex(colores.manija);
+    materialBisagra.color.setHex(colores.bisagra);
+    materialPata.color.setHex(colores.pata);
+    luzAmbiente.color.setHex(colores.cielo);
+    luzAmbiente.groundColor.setHex(colores.suelo);
+    luzPrincipal.color.setHex(colores.principal);
+    luzRelleno.color.setHex(colores.relleno);
+    luzCalida.color.setHex(colores.calida);
+    luzInterior.color.setHex(colores.luzInterior);
+    renderer.toneMappingExposure = colores.exposicion;
+
+    etiquetas.forEach(({ canvas, contexto, texto, textura }) => {
+      contexto.clearRect(0, 0, canvas.width, canvas.height);
+      contexto.fillStyle = colores.etiqueta;
+      contexto.font = "700 46px Georgia, serif";
+      contexto.textAlign = "center";
+      contexto.textBaseline = "middle";
+      contexto.fillText(texto, canvas.width / 2, canvas.height / 2 + 4);
+      textura.needsUpdate = true;
+    });
   }
 
   function zonaEnEvento(evento) {
