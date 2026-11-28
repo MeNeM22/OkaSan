@@ -355,6 +355,9 @@ function iniciarHeladera() {
       navegando = false;
       return;
     }
+
+    // Resetear navegando para que nuevos clics funcionen después de la transición
+    setTimeout(() => { navegando = false; }, ESPERA_APERTURA_MS + ESPERA_SALIDA_MS + 50);
   }
 
   function cancelarTransiciones() {
