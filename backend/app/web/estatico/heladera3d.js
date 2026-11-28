@@ -809,6 +809,8 @@ function iniciarHeladera() {
 
   function animar() {
     const suavizado = movimientoReducido ? 1 : 0.12;
+    const ancho = cajaLienzo.clientWidth;
+    const alto = cajaLienzo.clientHeight;
 
     zonas.forEach((zona) => {
       let objetivo = 0;
