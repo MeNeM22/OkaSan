@@ -225,6 +225,9 @@ function iniciarHeladera() {
   let temporizadorApertura = 0;
   let temporizadorSalida = 0;
   let temporizadorVuelta = 0;
+  let temporizadorNavegando = 0;
+  let inmersioneando = false;
+  let intensidadBaseLuzInterior = 0;
   // Estado de la animación inmersiva coordinada
   const animacion = {
     etapa: 0, // 1=alinear, 2=abrir, 3=acercar, 4=transformar, 0=inactiva
@@ -233,8 +236,6 @@ function iniciarHeladera() {
     puertaAbierta: false,
     modoReducido: false,
   };
-  // Flag para saber si la animación ya empezó este ciclo
-  let animacionIniciadaEnEsteFrame = false;
 
   ajustarCamara();
   renderer.setAnimationLoop(animar);
@@ -261,7 +262,6 @@ function iniciarHeladera() {
   lienzo.addEventListener("click", (evento) => {
     const zona = zonaActiva || zonaEnEvento(evento);
     if (!zona || navegando) return;
-    navegando = true;
     abrirMedio(zona);
   });
 
@@ -305,7 +305,6 @@ function iniciarHeladera() {
     animacion.tiempoInicio = performance.now();
     animacion.zonaSeleccionada = zona;
     animacion.puertaAbierta = false;
-    animacionIniciadaEnEsteFrame = false;
 
     // Configurar modo reducido
     animacion.modoReducido = movimientoReducido;
@@ -325,9 +324,11 @@ function iniciarHeladera() {
     window.clearTimeout(temporizadorApertura);
     window.clearTimeout(temporizadorSalida);
     window.clearTimeout(temporizadorVuelta);
+    window.clearTimeout(temporizadorNavegando);
     temporizadorApertura = 0;
     temporizadorSalida = 0;
     temporizadorVuelta = 0;
+    temporizadorNavegando = 0;
   }
 
   function abrirMedio(zona) {
@@ -356,8 +357,13 @@ function iniciarHeladera() {
       return;
     }
 
-    // Resetear navegando para que nuevos clics funcionen después de la transición
-    setTimeout(() => { navegando = false; }, ESPERA_APERTURA_MS + ESPERA_SALIDA_MS + 50);
+    // Red de seguridad: si la animación se tranca, liberar navegando igualmente.
+    // El reset normal ocurre al terminar la etapa 4.
+    window.clearTimeout(temporizadorNavegando);
+    temporizadorNavegando = window.setTimeout(() => {
+      navegando = false;
+      temporizadorNavegando = 0;
+    }, 3000);
   }
 
   function cancelarTransiciones() {
@@ -454,7 +460,6 @@ function iniciarHeladera() {
       evento.preventDefault();
       const zona = zonas.find((candidata) => candidata.medio === enlace.dataset.abrirMedio);
       if (!zona) return;
-      navegando = true;
       abrirMedio(zona);
     });
   });
@@ -844,139 +849,91 @@ function iniciarHeladera() {
     camara.lookAt(0, MEDIDAS.centroHeladera, 0);
   }
 
-    function animar() {
-    if (!animacionIniciadaEnEsteFrame) {
-      // Primera vez que animar() corre después de Reiniciar
-      animacionIniciadaEnEsteFrame = true;
-      if (animacion.etapa > 0) {
-        // Si ya teníamos una animación en progreso y alguien nuevo hizo clic,
-        // reiniciamos con la nueva zona
-        animacionReiniciar(animacion.zonaSeleccionada);
-      }
-    }
-
+  function animar() {
     const ahora = performance.now();
-    const progresoEtapa = (ahora - animacion.tiempoInicio) / 16; // ~60 fps normalizado a 0-1 en ~16ms por frame, pero usaremos una duración objetivo
-    const DURACION_ETAPA = 400; // ms por etapa aproximada, ajustaremos después
-    const progresoTotal = Math.min(progresoEtapa / (DURACION_ETAPA / 16), 1);
+    const transcurrido = ahora - animacion.tiempoInicio;
 
-    // --- Etapas de animación coordinadas ---
-
-    // Etapa 1: Alineación frontal a los 400ms
-    // Durante esta etapa, el hover del mouse debe funcionar normalmente
+    // Etapa 1 (400ms): alinear cámara de frente
     if (animacion.etapa === 1) {
-      // Reiniciar flags que puedan estar bloqueando la interacción
-      navegando = false;
-      // Asegurar que el hover pueda activarse en cualquier zona
       zonas.forEach((z) => {
         z.hover = false;
         z.abriendo = false;
       });
 
-      // Mover cámara a posición frontal centrada suavemente
-      const targetX = 4.3 * (cajaLienzo.clientWidth < 640 ? 1.38 : 1);
-      const targetY = 3.2;
-      const targetZ = 8.6 * (cajaLienzo.clientWidth < 640 ? 1.38 : 1);
+      const escala = cajaLienzo.clientWidth < 640 ? 1.38 : 1;
+      const objetivoX = 4.3 * escala;
+      const objetivoZ = 8.6 * escala;
+      camara.position.x += (objetivoX - camara.position.x) * 0.12;
+      camara.position.y += (3.2 - camara.position.y) * 0.12;
+      camara.position.z += (objetivoZ - camara.position.z) * 0.12;
+      camara.lookAt(0, MEDIDAS.centroHeladera, 0);
 
-      camara.position.x += (targetX - camara.position.x) * 0.1;
-      camara.position.y += (targetY - camara.position.y) * 0.1;
-      camara.position.z += (targetZ - camara.position.z) * 0.1;
-
-      // Si ya llegamos al objetivo, pasar a la Etapa 2
-      const aDistancia = Math.hypot(
-        targetX - camara.position.x,
-        targetY - camara.position.y,
-        targetZ - camara.position.z
-      );
-      if (aDistancia < 0.1 && progresoEtapa > DURACION_ETAPA) {
-        // Etapa 2: Abrir la puerta seleccionada
+      if (animacion.modoReducido || transcurrido >= 400) {
         animacion.etapa = 2;
-        animacion.tiempoInicio = performance.now();
+        animacion.tiempoInicio = ahora;
         animacion.puertaAbierta = false;
       }
-      // Si movimiento reducido, acelerar pasadas
-      if (animacion.modoReducido && aDistancia < 0.1) {
-        animacion.etapa = 2;
-        animacion.tiempoInicio = performance.now();
-      }
     }
 
-    // Etapa 2: Apertura de puerta seleccionada (duración ~400ms)
+    // Etapa 2 (400ms): abrir la puerta seleccionada
     if (animacion.etapa === 2) {
-      // Rotar la puerta correspondiente
       const zona = animacion.zonaSeleccionada;
       if (zona) {
-        const indicePuerta = zonas.indexOf(zona);
-        if (indicePuerta >= 0 && zonas[indicePuerta]) {
-          const puerta = zonas[indicePuerta];
-          if (!puerta.abriendo) {
-            puerta.abriendo = true;
-          }
-          const targetRot = puerta.aperturaAbierta;
-          puerta.grupo.rotation.y += (targetRot - puerta.grupo.rotation.y) * 0.1;
-
-          const puertaProgreso = Math.abs(puerta.grupo.rotation.y - targetRot);
-          if (puertaProgreso < 0.02) {
-            puerta.abriendo = false;
-            animacion.puertaAbierta = true;
-            animacion.etapa = 3;
-            animacion.tiempoInicio = performance.now();
-          }
+        zona.abriendo = true;
+        zona.grupo.rotation.y += (zona.aperturaAbierta - zona.grupo.rotation.y) * 0.15;
+        if (
+          animacion.modoReducido ||
+          Math.abs(zona.grupo.rotation.y - zona.aperturaAbierta) < 0.02 ||
+          transcurrido >= 400
+        ) {
+          zona.grupo.rotation.y = zona.aperturaAbierta;
+          zona.abriendo = false;
+          animacion.puertaAbierta = true;
+          animacion.etapa = 3;
+          animacion.tiempoInicio = ahora;
         }
       } else {
-        if (progresoTotal > 0.5) {
-          animacion.etapa = 3;
-          animacion.tiempoInicio = performance.now();
-        }
+        animacion.etapa = 3;
+        animacion.tiempoInicio = ahora;
       }
-
-      const luzTarget = animacion.puertaAbierta ? 1.4 : 0.7;
-      luzInterior.intensity += (luzTarget - luzInterior.intensity) * 0.08;
+      luzInterior.intensity += (1.4 - luzInterior.intensity) * 0.08;
     }
 
-    // Etapa 3: Acercamiento progresivo al compartimiento (duración ~800ms)
+    // Etapa 3 (800ms): acercarse al compartimiento
     if (animacion.etapa === 3) {
       const zona = animacion.zonaSeleccionada;
       if (!zona) {
         animacion.etapa = 0;
+        navegando = false;
+        renderer.render(escena, camara);
         return;
       }
 
       const esFreezer = zona.medio === "congelada";
-      const centroCompartimientoY = esFreezer
-        ? posicionBaseCamara.y + 0.8
-        : posicionBaseCamara.y - 0.8;
+      const objetivoY = esFreezer ? 4.0 : 1.4;
+      const objetivoZ = esFreezer ? 4.2 : 3.4;
+      const suavizado = animacion.modoReducido ? 1 : 0.12;
 
-      const targetZ = esFreezer ? 4.0 : 3.0;
+      camara.position.y += (objetivoY - camara.position.y) * suavizado;
+      camara.position.z += (objetivoZ - camara.position.z) * suavizado;
+      camara.lookAt(0, esFreezer ? 3.6 : 1.6, 0);
 
-      const suavizado = animacion.modoReducido ? 1 : 0.1;
-      camara.position.x += (camara.position.x - camara.position.x) * suavizado;
-      camara.position.y += (centroCompartimientoY - camara.position.y) * suavizado;
-      camara.position.z += (targetZ - camara.position.z) * suavizado;
-
-      const yObjetivo = esFreezer ? 2.8 : 1.6;
-      camara.lookAt(0, yObjetivo, 0);
-
-      const distanciaRecorrida = 8.6 - camara.position.z;
-      const distanciaTotal = 8.6 - targetZ;
-      const progresoEntrada = distanciaRecorrida / distanciaTotal;
-
-      if (progresoEntrada > 0.95 && progresoTotal > 1.0) {
+      if (animacion.modoReducido || transcurrido >= 800) {
         animacion.etapa = 4;
-        setTimeout(() => {
+        animacion.tiempoInicio = ahora;
+        window.clearTimeout(temporizadorNavegando);
+        window.setTimeout(() => {
           if (animacion.etapa === 4) {
             mostrarVista(zona.medio, { actualizarHistorial: true });
             animacion.etapa = 0;
             navegando = false;
           }
-        }, 200);
+        }, 120);
       }
     }
 
-    const hayPuertaAbierta = animacion.puertaAbierta;
-    luzInterior.intensity += ((hayPuertaAbierta ? 1.4 : 0.7) - luzInterior.intensity) * 0.08;
-
-    if (animacion.etapa === 0 || animacion.etapa === 4) {
+    // Etapa 4: transición lista (mostrarVista se encarga del resto)
+    if (animacion.etapa === 0) {
       if (!movimientoReducido) {
         camara.position.x +=
           (posicionBaseCamara.x + punteroX * 0.35 - camara.position.x) * 0.05;
@@ -984,12 +941,12 @@ function iniciarHeladera() {
           (posicionBaseCamara.y - punteroY * 0.18 - camara.position.y) * 0.05;
       }
       camara.lookAt(0, MEDIDAS.centroHeladera, 0);
-    } else {
-      camara.lookAt(0, MEDIDAS.centroHeladera, 0);
     }
 
     renderer.render(escena, camara);
-  }function mostrarAvisoSinWebgl() {
+  }
+
+  function mostrarAvisoSinWebgl() {
     contenedor.classList.add("escena3d--sin-webgl");
     if (aviso) aviso.hidden = false;
   }
