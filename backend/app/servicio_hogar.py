@@ -12,7 +12,7 @@ from datetime import date
 from app.domain.comidas.comida import Comida
 from app.domain.comidas.conservacion import MedioConservacion
 from app.domain.contenedor_comida import ContenedorComida
-from app.domain.errores import TareaNoEncontradaError
+from app.domain.errores import ObjetoInvalidoError, TareaNoEncontradaError
 from app.domain.tareas.persona import Persona
 from app.domain.tareas.tarea import EstadoTarea, Tarea
 from app.estado import Estado
@@ -23,8 +23,13 @@ class ServicioHogar:
     """Administra el estado del hogar y lo persiste después de cada cambio."""
 
     def __init__(self, repositorio: RepositorioEstado) -> None:
+        if not isinstance(repositorio, RepositorioEstado):
+            raise ObjetoInvalidoError("El repositorio debe cumplir RepositorioEstado")
+        estado = repositorio.cargar()
+        if estado is not None and not isinstance(estado, Estado):
+            raise ObjetoInvalidoError("El repositorio debe devolver un Estado o None")
         self._repositorio = repositorio
-        self._estado = repositorio.cargar() or Estado()
+        self._estado = estado if estado is not None else Estado()
 
     def get_estado(self) -> Estado:
         """Devuelve el estado cargado. No es una copia: refleja los cambios."""

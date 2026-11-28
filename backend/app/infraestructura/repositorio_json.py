@@ -10,6 +10,7 @@ import json
 from pathlib import Path
 from typing import Any
 
+from app.domain.errores import ObjetoInvalidoError
 from app.estado import Estado
 from app.infraestructura.errores import ErrorDeDatosGuardados
 from app.infraestructura.mapper import datos_a_estado, estado_a_datos
@@ -35,6 +36,8 @@ class RepositorioJson:
 
     def guardar(self, estado: Estado) -> None:
         """Guarda el estado, reemplazando el archivo anterior."""
+        if not isinstance(estado, Estado):
+            raise ObjetoInvalidoError("Solo se puede guardar un Estado")
         contenido = json.dumps(estado_a_datos(estado), ensure_ascii=False, indent=2) + "\n"
         self._ruta.parent.mkdir(parents=True, exist_ok=True)
         temporal = self._ruta.with_name(self._ruta.name + SUFIJO_TEMPORAL)

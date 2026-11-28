@@ -6,7 +6,7 @@ from datetime import date
 import pytest
 
 from app.domain.comidas import Carne, Fruta, Pescado
-from app.domain.errores import ComidaEnUsoError
+from app.domain.errores import ComidaEnUsoError, ObjetoInvalidoError
 from app.domain.tareas import EstadoTarea, Persona, Tarea
 from app.estado import Estado
 from app.infraestructura.errores import ErrorDeDatosGuardados
@@ -17,6 +17,15 @@ from app.puertos import RepositorioEstado
 
 def test_el_repositorio_json_cumple_el_puerto(tmp_path):
     assert isinstance(RepositorioJson(tmp_path / "datos.json"), RepositorioEstado)
+
+
+def test_el_repositorio_no_guarda_objetos_que_no_sean_estado(tmp_path):
+    ruta = tmp_path / "datos.json"
+
+    with pytest.raises(ObjetoInvalidoError):
+        RepositorioJson(ruta).guardar({"heladera": []})
+
+    assert not ruta.exists()
 
 
 def test_sin_archivo_no_hay_estado_guardado(tmp_path):

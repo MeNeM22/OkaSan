@@ -6,7 +6,7 @@ import pytest
 
 from app.domain.comidas import Carne, Fruta
 from app.domain.comidas.conservacion import MedioConservacion
-from app.domain.errores import TareaYaExisteError
+from app.domain.errores import ObjetoInvalidoError, TareaYaExisteError
 from app.domain.tareas import EstadoTarea, Persona, Tarea
 from app.estado import Estado
 from app.infraestructura.errores import ErrorDeDatosGuardados
@@ -141,6 +141,23 @@ def test_una_operacion_que_falla_no_guarda(tmp_path):
         servicio.agregar_tarea(Tarea.crear(nombre=" barrer "))
 
     assert ruta.read_bytes() == contenido_antes
+
+
+def test_el_servicio_exige_un_repositorio_valido():
+    with pytest.raises(ObjetoInvalidoError):
+        ServicioHogar("datos.json")
+
+
+def test_el_servicio_exige_que_cargar_devuelva_un_estado():
+    class RepositorioRaro:
+        def cargar(self) -> object:
+            return {"heladera": []}
+
+        def guardar(self, estado: Estado) -> None:
+            pass
+
+    with pytest.raises(ObjetoInvalidoError):
+        ServicioHogar(RepositorioRaro())
 
 
 def test_un_fallo_al_guardar_se_propaga():
