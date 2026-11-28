@@ -4,7 +4,8 @@ La web no conoce SQL ni el repositorio: solo usa `ServicioHogar`, igual que la
 API. Las plantillas se arman en el servidor, así el navegador recibe HTML listo;
 el JavaScript es solo decoración y comodidad: muestra u oculta campos según el
 tipo de comida, anima contadores y deja arrastrar las tareas entre columnas
-usando el mismo endpoint POST de siempre.
+usando el mismo endpoint POST de siempre, por fetch y sin recargar la página.
+Si el JS no está, el formulario sigue haciendo el POST de toda la vida.
 """
 
 from __future__ import annotations
@@ -14,7 +15,7 @@ from pathlib import Path
 from typing import Annotated, Any
 
 from fastapi import APIRouter, FastAPI, Form, Request
-from fastapi.responses import HTMLResponse, RedirectResponse
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
@@ -210,11 +211,18 @@ def registrar_web(app: FastAPI) -> None:
         request: Request,
         nombre: Annotated[str, Form()],
         estado: Annotated[str, Form()],
-    ) -> HTMLResponse | RedirectResponse:
+    ) -> HTMLResponse | RedirectResponse | JSONResponse:
         try:
-            _servicio(request).cambiar_estado_tarea(nombre, _estado_desde_texto(estado))
+            estado_tarea = _estado_desde_texto(estado)
+            _servicio(request).cambiar_estado_tarea(nombre, estado_tarea)
         except ERRORES_FORMULARIO as error:
+            if _es_tablero_ajax(request):
+                return JSONResponse(
+                    {"detalle": str(error)}, status_code=CODIGO_FORMULARIO_INCORRECTO
+                )
             return _pagina_tareas(request, str(error), CODIGO_FORMULARIO_INCORRECTO)
+        if _es_tablero_ajax(request):
+            return JSONResponse({"nombre": nombre, "estado": estado_tarea.value})
         return _redirigir(RUTA_TAREAS)
 
     @router.post("/tareas/responsable", response_class=HTMLResponse, response_model=None)
@@ -254,6 +262,11 @@ def _servicio(request: Request) -> ServicioHogar:
 
 def _redirigir(ruta: str) -> RedirectResponse:
     return RedirectResponse(ruta, status_code=CODIGO_REDIRIGIR)
+
+
+def _es_tablero_ajax(request: Request) -> bool:
+    """El tablero pide el mismo POST por fetch y espera JSON, no una redirección."""
+    return request.headers.get("x-okasan-tablero") == "1"
 
 
 def _pagina_inicio(request: Request) -> HTMLResponse:

@@ -321,6 +321,35 @@ def test_estado_de_tarea_invalido_muestra_error(tmp_path):
     assert "Estado de tarea desconocido" in respuesta.text
 
 
+def test_mover_tarea_desde_el_tablero_responde_sin_redirigir(tmp_path):
+    cliente = _client(tmp_path)
+    cliente.post("/web/tareas/nueva", data={"nombre": "Lavar"})
+
+    respuesta = cliente.post(
+        "/web/tareas/estado",
+        data={"nombre": "Lavar", "estado": "en_curso"},
+        headers={"X-OkaSan-Tablero": "1"},
+    )
+
+    assert respuesta.status_code == 200
+    assert respuesta.json() == {"nombre": "Lavar", "estado": "en_curso"}
+    assert cliente.get("/tareas").json()[0]["estado"] == "en_curso"
+
+
+def test_el_tablero_recibe_el_error_en_json(tmp_path):
+    cliente = _client(tmp_path)
+    cliente.post("/web/tareas/nueva", data={"nombre": "Lavar"})
+
+    respuesta = cliente.post(
+        "/web/tareas/estado",
+        data={"nombre": "Lavar", "estado": "desconocido"},
+        headers={"X-OkaSan-Tablero": "1"},
+    )
+
+    assert respuesta.status_code == 400
+    assert "Estado de tarea desconocido" in respuesta.json()["detalle"]
+
+
 def test_la_web_muestra_vencimientos_y_ordena_las_comidas(tmp_path):
     cliente = _client(tmp_path)
     hoy = date.today()
