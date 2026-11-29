@@ -171,7 +171,7 @@ def test_heladera_3d_y_three_se_sirven_solo_en_comidas(tmp_path):
 
     comidas = cliente.get("/web/comidas")
     assert "data-heladera-3d" in comidas.text
-    assert "portada-heladera__pista" in comidas.text
+    assert "Hacé clic en la heladera" not in comidas.text
     assert "/web/estatico/heladera3d.js" in comidas.text
     assert 'data-vista-medio="refrigerada"' in comidas.text
     assert 'data-vista-medio="congelada"' in comidas.text

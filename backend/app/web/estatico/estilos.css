@@ -36,7 +36,6 @@
   --anillo: rgba(168, 93, 67, 0.22);
   --foco: rgba(168, 93, 67, 0.12);
   --brillo-boton: rgba(255, 255, 255, 0.28);
-  --pista-fondo: rgba(255, 253, 249, 0.5);
   --accesos-fondo: rgba(255, 253, 249, 0.9);
   --radio: 18px;
   --sombra: 0 14px 38px rgba(74, 57, 40, 0.09);
@@ -89,7 +88,6 @@
   --anillo: rgba(227, 162, 135, 0.28);
   --foco: rgba(211, 138, 108, 0.22);
   --brillo-boton: rgba(255, 255, 255, 0.16);
-  --pista-fondo: rgba(38, 34, 29, 0.75);
   --accesos-fondo: rgba(38, 34, 29, 0.9);
   --sombra: 0 14px 38px rgba(0, 0, 0, 0.32);
   --sombra-hover: 0 18px 44px rgba(0, 0, 0, 0.42);
@@ -106,6 +104,7 @@
 
 html {
   scroll-behavior: smooth;
+  scrollbar-gutter: stable;
 }
 
 body {
@@ -785,6 +784,39 @@ select:focus-visible {
   right: 0;
 }
 
+/* Durante la secuencia 3D, los controles se desvanecen para no tapar la escena. */
+.portada-heladera__agregar {
+  transition: opacity 0.25s ease;
+}
+
+.portada-heladera--secuencia .portada-heladera__agregar {
+  opacity: 0;
+  pointer-events: none;
+  animation: none;
+}
+
+.portada-heladera--secuencia .escena3d__lienzo {
+  pointer-events: none;
+}
+
+/* Viñeta: funde los bordes del cuerpo de la heladera con el fondo cuando la
+   cámara se acerca, para que el encuadre no se sienta recortado. */
+.escena3d__vineta {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.5s ease;
+  background:
+    linear-gradient(180deg, var(--fondo), transparent 4%, transparent 96%, var(--fondo)),
+    linear-gradient(90deg, var(--fondo), transparent 12%, transparent 88%, var(--fondo));
+}
+
+.portada-heladera--secuencia .escena3d__vineta {
+  opacity: 1;
+}
+
 /* Accesos para teclado y lectores: invisibles hasta que reciben foco. */
 .portada-heladera__accesos {
   position: absolute;
@@ -823,31 +855,6 @@ select:focus-visible {
   touch-action: pan-y;
 }
 
-.portada-heladera__pista {
-  position: absolute;
-  left: 50%;
-  bottom: 0.9rem;
-  margin: 0;
-  padding: 0.45rem 0.95rem;
-  border: 1px solid var(--borde-suave);
-  border-radius: 999px;
-  background: var(--pista-fondo);
-  color: var(--texto-suave);
-  font-size: 0.78rem;
-  font-weight: 800;
-  letter-spacing: 0.02em;
-  white-space: nowrap;
-  backdrop-filter: blur(8px);
-  transform: translateX(-50%);
-  animation: flotar-pista 4.5s ease-in-out infinite;
-  pointer-events: none;
-}
-
-@keyframes flotar-pista {
-  0%, 100% { transform: translate(-50%, 0); opacity: 0.68; }
-  50% { transform: translate(-50%, -4px); opacity: 0.95; }
-}
-
 .escena3d__aviso {
   position: absolute;
   left: 50%;
@@ -869,8 +876,7 @@ select:focus-visible {
   font-weight: 800;
 }
 
-.escena3d--sin-webgl .escena3d__lienzo,
-.escena3d--sin-webgl .portada-heladera__pista {
+.escena3d--sin-webgl .escena3d__lienzo {
   display: none;
 }
 
@@ -905,6 +911,38 @@ select:focus-visible {
 
 .vista-comidas[hidden] {
   display: none;
+}
+
+/* Portal de la heladera: la lista aparece recortada dentro del
+   compartimiento y crece hasta ocupar su lugar, sin fundidos. */
+.portal-comidas {
+  position: absolute;
+  z-index: 6;
+  overflow: hidden;
+  background: linear-gradient(
+    180deg,
+    var(--fondo),
+    var(--fondo-alto) 40%,
+    var(--fondo-2)
+  );
+  clip-path: inset(0);
+  will-change: clip-path;
+  pointer-events: none;
+}
+
+.portal-comidas .vista-comidas {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+  will-change: transform;
+}
+
+/* La lista ya está completa cuando entra al portal: el movimiento es la
+   animación, no un fade escalonado del contenido. */
+.vista-comidas--asentada .aparecer,
+.vista-comidas--asentada .aparecer * {
+  animation: none !important;
 }
 
 .vista-comidas--entrando {
@@ -1299,10 +1337,6 @@ select:focus-visible {
 
   .portada-heladera {
     min-height: 480px;
-  }
-
-  .portada-heladera__pista {
-    font-size: 0.72rem;
   }
 
   .panel__cabecera,

@@ -323,6 +323,23 @@ uv run uvicorn app.main:app --reload
 
 La web queda en `http://127.0.0.1:8000/` (o `/web`) y la documentación interactiva de la API en `http://127.0.0.1:8000/docs`.
 
+## Poner la página en internet
+
+Supabase conserva los datos y Render corre la app; el navegador sigue hablando solo con FastAPI. El desarrollo local no cambia: si no se define `OKASAN_PERSISTENCIA`, se usa `datos.json` como siempre.
+
+1. Crear un proyecto en Supabase y ejecutar `backend/migraciones/001_estado.sql` en el SQL Editor.
+2. Copiar la cadena de conexión **Transaction pooler** (PostgreSQL, puerto `6543`).
+3. En Render, crear un *Web Service* conectado a `MeNeM22/OkaSan`. El repo incluye `render.yaml` con el build y el arranque; solo hay que cargar `DATABASE_URL` en *Environment*.
+4. Migrar el `datos.json` actual una sola vez, desde `backend/` con la misma `DATABASE_URL`:
+
+```bash
+uv run python scripts/migrar_a_supabase.py
+```
+
+5. Abrir la URL de Render (por ejemplo `/web/comidas`) y compartirla con la familia.
+
+Cualquiera con el link puede cargar o borrar datos. Si más adelante querés restringir el acceso, se agrega login sobre esa misma app.
+
 ## Después
 
-1. Si hace falta, cambiar el repositorio JSON por SQLite sin tocar el dominio.
+1. Si hace falta, agregar login o normalizar el `jsonb` en tablas, sin tocar el dominio.

@@ -1,0 +1,53 @@
+"""Pasa el estado de datos.json a Supabase. Se ejecuta una sola vez.
+
+Antes de correrlo hay que aplicar `migraciones/001_estado.sql` y completar
+`DATABASE_URL` en el entorno o en `backend/.env`. Si Supabase ya tiene un
+estado, no lo sobrescribe.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import sys
+from pathlib import Path
+
+from dotenv import load_dotenv
+
+from app.infraestructura.errores import ErrorDeDatosGuardados
+from app.infraestructura.mapper import datos_a_estado
+from app.infraestructura.repositorio_supabase import RepositorioSupabase
+
+RUTA_BACKEND = Path(__file__).resolve().parents[1]
+load_dotenv(RUTA_BACKEND / ".env")
+
+
+def main() -> int:
+    dsn = os.getenv("DATABASE_URL")
+    if not dsn:
+        print("Falta DATABASE_URL en el entorno o en backend/.env", file=sys.stderr)
+        return 1
+
+    ruta = Path(os.getenv("OKASAN_DATOS", RUTA_BACKEND / "datos.json"))
+    if not ruta.exists():
+        print(f"No existe el archivo de datos: {ruta}", file=sys.stderr)
+        return 1
+
+    repositorio = RepositorioSupabase(dsn)
+    if repositorio.cargar() is not None:
+        print("Supabase ya tiene un estado; no se sobrescribió nada.", file=sys.stderr)
+        return 1
+
+    try:
+        datos = json.loads(ruta.read_text(encoding="utf-8"))
+        repositorio.guardar(datos_a_estado(datos))
+    except (ErrorDeDatosGuardados, OSError, json.JSONDecodeError) as exc:
+        print(f"No se pudo migrar el estado: {exc}", file=sys.stderr)
+        return 1
+
+    print("Estado migrado a Supabase correctamente.")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
