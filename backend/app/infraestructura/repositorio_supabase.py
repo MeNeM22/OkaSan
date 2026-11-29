@@ -30,7 +30,7 @@ class RepositorioSupabase:
     def cargar(self) -> Estado | None:
         """Devuelve el estado guardado en Supabase, o None si no hay ninguno."""
         try:
-            with psycopg.connect(self._dsn, prepare_threshold=0) as conn:
+            with psycopg.connect(self._dsn, prepare_threshold=None) as conn:
                 fila = conn.execute(
                     "SELECT datos FROM estado WHERE id = %s", (ID_ESTADO,)
                 ).fetchone()
@@ -51,7 +51,7 @@ class RepositorioSupabase:
             raise ObjetoInvalidoError("Solo se puede guardar un Estado")
         contenido = json.dumps(estado_a_datos(estado), ensure_ascii=False)
         try:
-            with psycopg.connect(self._dsn, prepare_threshold=0) as conn:
+            with psycopg.connect(self._dsn, prepare_threshold=None) as conn:
                 conn.execute(
                     """INSERT INTO estado (id, datos) VALUES (%s, %s)
                        ON CONFLICT (id) DO UPDATE

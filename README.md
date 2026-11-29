@@ -333,7 +333,7 @@ Supabase conserva los datos y Render corre la app; el navegador sigue hablando s
 4. Migrar el `datos.json` actual una sola vez, desde `backend/` con la misma `DATABASE_URL`:
 
 ```bash
-uv run python scripts/migrar_a_supabase.py
+uv run python -m scripts.migrar_a_supabase
 ```
 
 5. Abrir la URL de Render (por ejemplo `/web/comidas`) y compartirla con la familia.

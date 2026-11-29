@@ -104,7 +104,7 @@ def test_guarda_el_documento_completo_con_upsert(monkeypatch):
 
     sql, params = conexion.sentencias[0]
     assert "ON CONFLICT (id) DO UPDATE" in sql
-    assert conexion.opciones["prepare_threshold"] == 0
+    assert conexion.opciones["prepare_threshold"] is None
     assert params[0] == 1
     assert json.loads(params[1]) == estado_a_datos(estado)
 
