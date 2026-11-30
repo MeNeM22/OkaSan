@@ -52,15 +52,15 @@ MESES_CONGELADOS: dict[TipoComida, int] = {
     TipoComida.VERDURA: 8,  # NCHFP/FoodKeeper: verduras 8-12 meses
 }
 
+TABLA_PLAZOS_POR_MEDIO: dict[MedioConservacion, dict[TipoComida, int]] = {
+    MedioConservacion.REFRIGERADA: DIAS_REFRIGERADOS,
+    MedioConservacion.CONGELADA: MESES_CONGELADOS,
+}
+
 
 def plazo_recomendado(tipo: TipoComida, medio: MedioConservacion) -> int | None:
     """Días o meses estimados según el medio, o None si no hay estimación."""
-    tabla = (
-        DIAS_REFRIGERADOS
-        if medio is MedioConservacion.REFRIGERADA
-        else MESES_CONGELADOS
-    )
-    return tabla.get(tipo)
+    return TABLA_PLAZOS_POR_MEDIO[MedioConservacion(medio)].get(tipo)
 
 
 def _sumar_meses(fecha: date, meses: int) -> date:
@@ -83,6 +83,6 @@ def estimar_vencimiento(
         return None
 
     inicio = fecha_o_hoy(fecha_desde)
-    if medio is MedioConservacion.CONGELADA:
+    if MedioConservacion(medio) is MedioConservacion.CONGELADA:
         return _sumar_meses(inicio, plazo)
     return inicio + timedelta(days=plazo)

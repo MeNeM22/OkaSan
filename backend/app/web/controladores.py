@@ -24,6 +24,7 @@ from app.domain.comidas import Comida, TipoComida
 from app.domain.comidas.conservacion import MedioConservacion
 from app.domain.errores import DominioError
 from app.domain.fechas import parsear_fecha_iso
+from app.domain.medios import MEDIO_OPUESTO
 from app.domain.tareas import EstadoTarea, Persona, Tarea
 from app.infraestructura.mapper import comida_a_datos, tarea_a_datos
 from app.servicio_hogar import ServicioHogar
@@ -421,11 +422,7 @@ def _etiqueta_vencimiento(dias: int | None) -> dict[str, str]:
 
 def _vista_comida(comida: Comida, medio: MedioConservacion) -> dict[str, Any]:
     datos = comida_a_datos(comida)
-    destino = (
-        MedioConservacion.CONGELADA
-        if medio is MedioConservacion.REFRIGERADA
-        else MedioConservacion.REFRIGERADA
-    )
+    destino = MEDIO_OPUESTO[medio]
     datos["tipo_texto"] = ETIQUETAS_TIPO[TipoComida(datos["tipo"])]
     datos["destino"] = ETIQUETAS_MEDIO[destino]
     datos["medio_opuesto"] = destino.value

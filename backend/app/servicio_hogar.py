@@ -125,10 +125,7 @@ class ServicioHogar:
         return tarea
 
     def _contenedor(self, medio: MedioConservacion) -> ContenedorComida:
-        medio_validado = MedioConservacion(medio)
-        if medio_validado is MedioConservacion.REFRIGERADA:
-            return self._estado.heladera
-        return self._estado.freezer
+        return self._estado.get_contenedor(medio)
 
     def _guardar(self) -> None:
         self._repositorio.guardar(self._estado)
