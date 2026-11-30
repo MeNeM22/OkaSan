@@ -10,32 +10,14 @@ from __future__ import annotations
 from datetime import date
 from typing import Any
 
-from app.domain.comidas import (
-    Carne,
-    Comida,
-    Fruta,
-    Lacteo,
-    Pasta,
-    Pescado,
-    TipoComida,
-    Verdura,
-)
+from app.domain.comidas import Comida, TipoComida
+from app.domain.comidas.catalogo import CAMPO_EXTRA_POR_TIPO, CLASES_POR_TIPO
 from app.domain.errores import DominioError
 from app.domain.tareas import EstadoTarea, Persona, Tarea
 from app.estado import Estado
 from app.infraestructura.errores import ErrorDeDatosGuardados
 
 VERSION_FORMATO = 1
-
-CLASES_POR_TIPO: dict[TipoComida, type[Comida]] = {
-    TipoComida.CARNE: Carne,
-    TipoComida.PESCADO: Pescado,
-    TipoComida.FRUTA: Fruta,
-    TipoComida.VERDURA: Verdura,
-    TipoComida.PASTA: Pasta,
-    TipoComida.LACTEO: Lacteo,
-    TipoComida.OTRO: Comida,
-}
 
 
 def _fecha_a_texto(fecha: date | None) -> str | None:
@@ -89,10 +71,9 @@ def comida_a_datos(comida: Comida) -> dict[str, Any]:
         "tipo": comida.get_tipo().value,
         "fecha_es_estimada": comida.get_fecha_es_estimada(),
     }
-    if isinstance(comida, Pescado):
-        datos["origen"] = comida.get_origen()
-    elif isinstance(comida, (Fruta, Verdura)):
-        datos["temporada"] = comida.get_temporada()
+    campo = CAMPO_EXTRA_POR_TIPO.get(comida.get_tipo())
+    if campo is not None:
+        datos[campo] = getattr(comida, f"get_{campo}")()
     return datos
 
 
@@ -112,10 +93,9 @@ def datos_a_comida(datos: dict[str, Any]) -> Comida:
         "cantidad": _leer_campo(datos, "cantidad"),
         "fecha_es_estimada": _leer_bool(datos, "fecha_es_estimada"),
     }
-    if tipo is TipoComida.PESCADO:
-        valores["origen"] = datos.get("origen")
-    elif tipo in (TipoComida.FRUTA, TipoComida.VERDURA):
-        valores["temporada"] = datos.get("temporada")
+    campo = CAMPO_EXTRA_POR_TIPO.get(tipo)
+    if campo is not None:
+        valores[campo] = datos.get(campo)
     return clase.restaurar(**valores)
 
 
