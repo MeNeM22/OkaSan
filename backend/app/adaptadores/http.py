@@ -33,7 +33,7 @@ from app.servicio_hogar import ServicioHogar
 from app.web.controladores import registrar_web
 
 VARIABLE_RUTA_DATOS = "OKASAN_DATOS"
-RUTA_DATOS_POR_DEFECTO = "datos.json"
+RUTA_DATOS_POR_DEFECTO = "datos"
 
 NO_ENCONTRADOS = (ComidaNoEncontradaError, TareaNoEncontradaError)
 CONFLICTOS = (ComidaEnUsoError, ComidasDistintasError, TareaYaExisteError)

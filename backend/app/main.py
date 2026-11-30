@@ -1,7 +1,7 @@
 """Punto de entrada del servidor HTTP.
 
 Para levantarlo: `uv run uvicorn app.main:app --reload`.
-Por defecto usa el archivo datos.json. Para usar Supabase:
+Por defecto usa la carpeta datos/ (un JSON por hogar). Para usar Supabase:
 
     OKASAN_PERSISTENCIA=supabase DATABASE_URL=... uv run uvicorn app.main:app
 """
