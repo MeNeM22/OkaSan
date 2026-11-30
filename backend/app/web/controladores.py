@@ -14,8 +14,9 @@ from datetime import date
 from pathlib import Path
 from typing import Annotated, Any
 
-from fastapi import APIRouter, FastAPI, Form, Request
-from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
+from fastapi import APIRouter, FastAPI, Form, HTTPException, Request
+from fastapi.exception_handlers import http_exception_handler
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
@@ -26,15 +27,15 @@ from app.domain.errores import DominioError
 from app.domain.fechas import parsear_fecha_iso
 from app.domain.medios import MEDIO_OPUESTO
 from app.domain.tareas import EstadoTarea, Persona, Tarea
-from app.hogares import PARAMETRO_LINK
+from app.hogares import PARAMETRO_LINK, RUTA_INICIO, generar_token
 from app.infraestructura.mapper import comida_a_datos, tarea_a_datos
+from app.resolucion_hogar import link_del_hogar
 from app.servicio_hogar import ServicioHogar
 
 RUTA_PLANTILLAS = Path(__file__).parent / "plantillas"
 RUTA_ESTATICA = Path(__file__).parent / "estatico"
 PLANTILLAS = Jinja2Templates(directory=RUTA_PLANTILLAS)
 
-RUTA_INICIO = "/web"
 RUTA_COMIDAS = "/web/comidas"
 RUTA_TAREAS = "/web/tareas"
 CODIGO_FORMULARIO_INCORRECTO = 400
@@ -102,6 +103,11 @@ def registrar_web(app: FastAPI) -> None:
     @router.get("", response_class=HTMLResponse)
     def inicio(request: Request) -> HTMLResponse:
         return _pagina_inicio(request)
+
+    @router.get("/nuevo")
+    def nuevo_hogar(request: Request) -> RedirectResponse:
+        request.state.token_para_cookie = generar_token()
+        return _redirigir(RUTA_INICIO)
 
     @router.get("/comidas", response_class=HTMLResponse)
     def ver_comidas(request: Request, medio: str | None = None) -> HTMLResponse:
@@ -255,6 +261,23 @@ def registrar_web(app: FastAPI) -> None:
             return _pagina_tareas(request, str(error), CODIGO_FORMULARIO_INCORRECTO)
         return _redirigir(RUTA_TAREAS)
 
+    @app.exception_handler(HTTPException)
+    async def error_de_link(request: Request, exc: HTTPException) -> Response:
+        es_pagina = request.url.path == "/" or request.url.path.startswith("/web")
+        if exc.status_code == 400 and es_pagina:
+            return PLANTILLAS.TemplateResponse(
+                request,
+                "hogar_invalido.html",
+                {
+                    "titulo": "Link no válido",
+                    "seccion": "inicio",
+                    "link_hogar": "",
+                    "detalle": str(exc.detail),
+                },
+                status_code=400,
+            )
+        return await http_exception_handler(request, exc)
+
     app.include_router(router)
     app.mount("/web/estatico", StaticFiles(directory=RUTA_ESTATICA), name="web-estatico")
 
@@ -288,7 +311,12 @@ def _pagina_inicio(request: Request) -> HTMLResponse | RedirectResponse:
     return PLANTILLAS.TemplateResponse(
         request,
         "inicio.html",
-        {"titulo": "Inicio", "seccion": "inicio", "conteo": conteo},
+        {
+            "titulo": "Inicio",
+            "seccion": "inicio",
+            "conteo": conteo,
+            "link_hogar": link_del_hogar(request),
+        },
         status_code=CODIGO_OK,
     )
 
@@ -335,6 +363,7 @@ def _pagina_comidas(
             "vistas": vistas,
             "medio_activo": medio_activo.value if medio_activo is not None else None,
             "error": error,
+            "link_hogar": link_del_hogar(request),
         },
         status_code=codigo,
     )
@@ -356,6 +385,7 @@ def _pagina_comida_nueva(
             "tipos": TIPOS_FORMULARIO,
             "medios": MEDIOS_FORMULARIO,
             "error": error,
+            "link_hogar": link_del_hogar(request),
         },
         status_code=codigo,
     )
@@ -386,6 +416,7 @@ def _pagina_tareas(
             "columnas": columnas,
             "total_tareas": len(tareas),
             "error": error,
+            "link_hogar": link_del_hogar(request),
         },
         status_code=codigo,
     )
@@ -405,6 +436,7 @@ def _pagina_tarea_nueva(
             "seccion": "tareas",
             "valores": valores if valores is not None else _valores_tarea_vacios(),
             "error": error,
+            "link_hogar": link_del_hogar(request),
         },
         status_code=codigo,
     )

@@ -13,6 +13,7 @@ import secrets
 LONGITUD_TOKEN = 16  # bytes → 22 caracteres url-safe, ~128 bits de entropía
 NOMBRE_COOKIE = "okasan_hogar"
 PARAMETRO_LINK = "hogar"
+RUTA_INICIO = "/web"
 
 TOKEN_RE = re.compile(r"^[A-Za-z0-9_-]{22}$")
 ID_RE = re.compile(r"^[0-9a-f]{64}$")

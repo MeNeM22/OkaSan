@@ -42,6 +42,20 @@
       </div>
     </header>
 
+    {% if link_hogar %}
+    <section class="hogar contenedor" aria-label="Compartir este hogar">
+      <div class="hogar__texto">
+        <span class="pill">Link de este hogar</span>
+        <p>Compartilo con quienes viven con vos: quien lo abre ve esta misma nevera y estas tareas.</p>
+      </div>
+      <div class="hogar__acciones">
+        <input id="link-hogar" type="text" readonly value="{{ link_hogar }}" aria-label="Link para compartir" />
+        <button id="copiar-link" class="boton boton--suave boton--chico" type="button">Copiar link</button>
+        <a class="boton boton--suave boton--chico" href="/web/nuevo">Crear otro hogar</a>
+      </div>
+    </section>
+    {% endif %}
+
     <main class="contenedor principal">
       {% if error %}
       <div class="aviso" role="alert">{{ error }}</div>

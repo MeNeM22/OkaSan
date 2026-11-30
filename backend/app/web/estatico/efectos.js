@@ -274,3 +274,21 @@ if (tablero && formularioMover) {
     });
   });
 }
+
+// 6. Copiar el link del hogar. Si el navegador no da acceso al portapapeles,
+// se selecciona el texto para que se pueda copiar a mano.
+const botonCopiar = document.getElementById("copiar-link");
+const campoLink = document.getElementById("link-hogar");
+
+if (botonCopiar && campoLink) {
+  botonCopiar.addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(campoLink.value);
+      botonCopiar.textContent = "¡Copiado!";
+    } catch (_) {
+      campoLink.focus();
+      campoLink.select();
+      botonCopiar.textContent = "Seleccionado: copiá con Ctrl+C";
+    }
+  });
+}

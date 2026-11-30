@@ -1,0 +1,14 @@
+{% extends "layout.html" %} {% block contenido %}
+<section class="panel">
+  <div class="panel__cuerpo">
+    <span class="pill">Link no válido</span>
+    <h1 class="titulo">Este link no abre ningún hogar.</h1>
+    <p class="bajada">{{ detalle }}</p>
+    <p class="nota">Pedile a quien te lo mandó que te pase el link completo, o creá uno nuevo.</p>
+    <div class="hero__acciones">
+      <a class="boton" href="/web/nuevo">Crear un hogar nuevo <span aria-hidden="true">→</span></a>
+      <a class="boton boton--suave" href="/web">Volver al inicio</a>
+    </div>
+  </div>
+</section>
+{% endblock %}

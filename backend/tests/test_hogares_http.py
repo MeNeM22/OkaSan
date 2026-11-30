@@ -10,7 +10,7 @@ from app.hogares import (
     es_token_valido,
     generar_token,
 )
-from tests.ayudas import repositorio_de
+from tests.ayudas import cliente_web, repositorio_de
 
 
 def cliente_de(tmp_path):
@@ -62,7 +62,7 @@ def test_un_link_invalido_da_error_y_no_crea_hogar(tmp_path):
         crear_app_con_hogares(repositorio_de(tmp_path)), follow_redirects=False
     )
 
-    respuesta = cliente.get(f"/web?{PARAMETRO_LINK}=malo")
+    respuesta = cliente.get(f"/tareas?{PARAMETRO_LINK}=malo")
 
     assert respuesta.status_code == 400
     assert "no es válido" in respuesta.json()["detail"]
@@ -115,3 +115,52 @@ def test_una_request_lee_el_estado_una_sola_vez(tmp_path):
     cliente.get("/web/comidas")
 
     assert repositorio.lecturas == 1
+
+
+def test_el_inicio_muestra_el_link_para_compartir(tmp_path):
+    cliente = cliente_de(tmp_path)
+
+    respuesta = cliente.get("/web")
+    token = cliente.cookies.get(NOMBRE_COOKIE)
+
+    assert f"/web?{PARAMETRO_LINK}={token}" in respuesta.text
+    assert "Crear otro hogar" in respuesta.text
+    assert "Copiar link" in respuesta.text
+
+
+def test_crear_otro_hogar_deja_el_anterior_intacto(tmp_path):
+    repositorio = repositorio_de(tmp_path)
+    primero = TestClient(
+        crear_app_con_hogares(repositorio), follow_redirects=False
+    )
+    primero.post("/tareas", json={"nombre": "Tarea vieja"})
+    token_viejo = primero.cookies.get(NOMBRE_COOKIE)
+
+    respuesta = primero.get("/web/nuevo")
+
+    assert respuesta.status_code == 303
+    assert respuesta.headers["location"] == "/web"
+    token_nuevo = primero.cookies.get(NOMBRE_COOKIE)
+    assert token_nuevo != token_viejo
+    assert nombres_de(primero) == []
+
+    vuelta = TestClient(crear_app_con_hogares(repositorio), follow_redirects=False)
+    vuelta.get(f"/web?{PARAMETRO_LINK}={token_viejo}")
+    assert nombres_de(vuelta) == ["Tarea vieja"]
+
+
+def test_un_link_invalido_muestra_una_pagina_para_crear_otro(tmp_path):
+    cliente = TestClient(crear_app_con_hogares(repositorio_de(tmp_path)))
+
+    respuesta = cliente.get(f"/web?{PARAMETRO_LINK}=malo")
+
+    assert respuesta.status_code == 400
+    assert "text/html" in respuesta.headers["content-type"]
+    assert "Este link no abre ningún hogar" in respuesta.text
+    assert "/web/nuevo" in respuesta.text
+
+
+def test_el_modo_con_hogar_fijo_no_muestra_el_banner(tmp_path):
+    respuesta = cliente_web(repositorio_de(tmp_path)).get("/web")
+
+    assert "Link de este hogar" not in respuesta.text

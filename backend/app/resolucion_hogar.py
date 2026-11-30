@@ -15,6 +15,7 @@ from starlette.types import ASGIApp, Message, Receive, Scope, Send
 from app.hogares import (
     NOMBRE_COOKIE,
     PARAMETRO_LINK,
+    RUTA_INICIO,
     es_token_valido,
     generar_token,
     hash_token,
@@ -57,6 +58,16 @@ def resolver_hogar(request: Request) -> None:
     request.state.servicio = ServicioHogar(
         aplicacion.state.repositorio, hash_token(token)
     )
+
+
+def link_del_hogar(request: Request) -> str:
+    """La URL que se comparte para entrar a este hogar desde otro dispositivo."""
+    token = getattr(request.state, "token_hogar", None)
+    if not es_token_valido(token):
+        return ""  # modo con hogar fijo (tests): no hay link que mostrar
+    esquema = "https" if _es_https(request.scope) else "http"
+    anfitrion = Headers(scope=request.scope).get("host") or request.url.netloc
+    return f"{esquema}://{anfitrion}{RUTA_INICIO}?{PARAMETRO_LINK}={token}"
 
 
 class CookieDelHogar:
