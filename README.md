@@ -72,6 +72,7 @@ backend/
   migraciones/
     001_estado.sql          # tabla estado en Supabase
     002_hogares.sql         # columna hogar, única por fila
+    003_hogares_id.sql      # id automático (antes estaba fijo en 1)
   scripts/
     migrar_a_supabase.py    # pasa datos.json a Supabase
   .env.example              # plantilla de DATABASE_URL
@@ -360,7 +361,7 @@ La web queda en `http://127.0.0.1:8000/` (o `/web`) y la documentación interact
 
 Supabase conserva los datos y Render corre la app; el navegador sigue hablando solo con FastAPI. El desarrollo local no cambia: si no se define `OKASAN_PERSISTENCIA`, se usa `datos.json` como siempre.
 
-1. Crear un proyecto en Supabase y ejecutar `backend/migraciones/001_estado.sql` y `backend/migraciones/002_hogares.sql` en el SQL Editor (la segunda agrega la columna `hogar`, única por fila).
+1. Crear un proyecto en Supabase y ejecutar en el SQL Editor `backend/migraciones/001_estado.sql`, `002_hogares.sql` (columna `hogar`, única por fila) y `003_hogares_id.sql` (id automático: la tabla original solo admitía `id = 1`).
 2. Copiar la cadena de conexión **Transaction pooler** (PostgreSQL, puerto `6543`).
 3. En Render, crear un *Web Service* conectado a `MeNeM22/OkaSan`. El repo incluye `render.yaml` con el build y el arranque; solo hay que cargar `DATABASE_URL` en *Environment*.
 4. Si hace falta pasar un `datos.json` viejo a un hogar, hacerlo una sola vez desde `backend/` con la misma `DATABASE_URL` y un token elegido para ese hogar:
