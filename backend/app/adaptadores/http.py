@@ -9,7 +9,7 @@ from __future__ import annotations
 from datetime import date
 from typing import Any
 
-from fastapi import FastAPI, Request
+from fastapi import Depends, FastAPI, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
@@ -27,6 +27,8 @@ from app.domain.errores import (
 from app.domain.tareas import EstadoTarea, Persona, Tarea
 from app.infraestructura.errores import ErrorDeDatosGuardados
 from app.infraestructura.mapper import comida_a_datos, estado_a_datos, tarea_a_datos
+from app.puertos import RepositorioEstado
+from app.resolucion_hogar import CookieDelHogar, resolver_hogar
 from app.servicio_hogar import ServicioHogar
 from app.web.controladores import registrar_web
 
@@ -117,7 +119,7 @@ def _datos_tarea_api(tarea: Tarea) -> dict[str, Any]:
 
 
 def _servicio(request: Request) -> ServicioHogar:
-    return request.app.state.servicio
+    return request.state.servicio
 
 
 def _codigo_de_error(error: DominioError) -> int:
@@ -129,9 +131,26 @@ def _codigo_de_error(error: DominioError) -> int:
 
 
 def crear_app(servicio: ServicioHogar) -> FastAPI:
-    """Crea la aplicación HTTP usando el servicio que se le pasa."""
-    app = FastAPI(title="OkaSan", version="1")
-    app.state.servicio = servicio
+    """Crea la aplicación con un hogar fijo. La usan los tests de las capas."""
+    return _crear_app(servicio_fijo=servicio, repositorio=None)
+
+
+def crear_app_con_hogares(repositorio: RepositorioEstado) -> FastAPI:
+    """Crea la aplicación que elige el hogar por link o cookie en cada request."""
+    return _crear_app(servicio_fijo=None, repositorio=repositorio)
+
+
+def _crear_app(
+    *,
+    servicio_fijo: ServicioHogar | None,
+    repositorio: RepositorioEstado | None,
+) -> FastAPI:
+    app = FastAPI(
+        title="OkaSan", version="1", dependencies=[Depends(resolver_hogar)]
+    )
+    app.state.servicio_fijo = servicio_fijo
+    app.state.repositorio = repositorio
+    app.add_middleware(CookieDelHogar)
 
     @app.exception_handler(DominioError)
     async def error_de_dominio(_request: Request, exc: DominioError) -> JSONResponse:

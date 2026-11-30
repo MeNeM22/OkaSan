@@ -26,6 +26,7 @@ from app.domain.errores import DominioError
 from app.domain.fechas import parsear_fecha_iso
 from app.domain.medios import MEDIO_OPUESTO
 from app.domain.tareas import EstadoTarea, Persona, Tarea
+from app.hogares import PARAMETRO_LINK
 from app.infraestructura.mapper import comida_a_datos, tarea_a_datos
 from app.servicio_hogar import ServicioHogar
 
@@ -259,7 +260,7 @@ def registrar_web(app: FastAPI) -> None:
 
 
 def _servicio(request: Request) -> ServicioHogar:
-    return request.app.state.servicio
+    return request.state.servicio
 
 
 def _redirigir(ruta: str) -> RedirectResponse:
@@ -271,7 +272,12 @@ def _es_tablero_ajax(request: Request) -> bool:
     return request.headers.get("x-okasan-tablero") == "1"
 
 
-def _pagina_inicio(request: Request) -> HTMLResponse:
+def _pagina_inicio(request: Request) -> HTMLResponse | RedirectResponse:
+    # El token del link ya quedó en la cookie: sacarlo de la URL evita que
+    # quede en el historial o se filtre por Referer.
+    if PARAMETRO_LINK in request.query_params:
+        return _redirigir(RUTA_INICIO)
+
     servicio = _servicio(request)
     conteo = {
         "heladera": len(servicio.get_comidas(MedioConservacion.REFRIGERADA)),

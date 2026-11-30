@@ -1,0 +1,117 @@
+"""El hogar se elige por link, se recuerda por cookie y queda aislado."""
+
+from fastapi.testclient import TestClient
+
+from app.adaptadores.http import crear_app_con_hogares
+from app.estado import Estado
+from app.hogares import (
+    NOMBRE_COOKIE,
+    PARAMETRO_LINK,
+    es_token_valido,
+    generar_token,
+)
+from tests.ayudas import repositorio_de
+
+
+def cliente_de(tmp_path):
+    return TestClient(crear_app_con_hogares(repositorio_de(tmp_path)))
+
+
+def nombres_de(cliente: TestClient) -> list[str]:
+    return [tarea["nombre"] for tarea in cliente.get("/tareas").json()]
+
+
+def test_la_primera_visita_crea_un_hogar_y_fija_la_cookie(tmp_path):
+    cliente = cliente_de(tmp_path)
+
+    respuesta = cliente.get("/web")
+
+    assert respuesta.status_code == 200
+    assert es_token_valido(cliente.cookies.get(NOMBRE_COOKIE))
+    assert nombres_de(cliente) == []
+
+
+def test_el_link_compartido_abre_el_mismo_hogar_en_otro_navegador(tmp_path):
+    repositorio = repositorio_de(tmp_path)
+    primero = TestClient(crear_app_con_hogares(repositorio))
+    primero.post("/tareas", json={"nombre": "Barrer"})
+    token = primero.cookies.get(NOMBRE_COOKIE)
+
+    segundo = TestClient(crear_app_con_hogares(repositorio), follow_redirects=False)
+    entrada = segundo.get(f"/web?{PARAMETRO_LINK}={token}")
+
+    assert entrada.status_code == 303
+    assert entrada.headers["location"] == "/web"
+    assert segundo.cookies.get(NOMBRE_COOKIE) == token
+    assert nombres_de(segundo) == ["Barrer"]
+
+
+def test_dos_hogares_distintos_no_comparten_tareas(tmp_path):
+    repositorio = repositorio_de(tmp_path)
+    primero = TestClient(crear_app_con_hogares(repositorio))
+    segundo = TestClient(crear_app_con_hogares(repositorio))
+    primero.post("/tareas", json={"nombre": "Solo uno"})
+    segundo.post("/tareas", json={"nombre": "Solo dos"})
+
+    assert nombres_de(primero) == ["Solo uno"]
+    assert nombres_de(segundo) == ["Solo dos"]
+
+
+def test_un_link_invalido_da_error_y_no_crea_hogar(tmp_path):
+    cliente = TestClient(
+        crear_app_con_hogares(repositorio_de(tmp_path)), follow_redirects=False
+    )
+
+    respuesta = cliente.get(f"/web?{PARAMETRO_LINK}=malo")
+
+    assert respuesta.status_code == 400
+    assert "no es válido" in respuesta.json()["detail"]
+    assert cliente.cookies.get(NOMBRE_COOKIE) is None
+
+
+def test_el_link_gana_sobre_la_cookie_que_ya_tenia_el_navegador(tmp_path):
+    cliente = TestClient(
+        crear_app_con_hogares(repositorio_de(tmp_path)), follow_redirects=False
+    )
+    cliente.post("/tareas", json={"nombre": "Hogar viejo"})
+    token_nuevo = generar_token()
+
+    cliente.get(f"/web?{PARAMETRO_LINK}={token_nuevo}")
+
+    assert cliente.cookies.get(NOMBRE_COOKIE) == token_nuevo
+    assert nombres_de(cliente) == []
+
+
+def test_la_api_tambien_acepta_el_hogar_por_link(tmp_path):
+    repositorio = repositorio_de(tmp_path)
+    token = generar_token()
+    cliente = TestClient(crear_app_con_hogares(repositorio))
+    cliente.post(f"/tareas?{PARAMETRO_LINK}={token}", json={"nombre": "Del link"})
+
+    otro = TestClient(crear_app_con_hogares(repositorio))
+    assert nombres_de(otro) == []
+    assert [
+        tarea["nombre"]
+        for tarea in otro.get(f"/tareas?{PARAMETRO_LINK}={token}").json()
+    ] == ["Del link"]
+
+
+def test_una_request_lee_el_estado_una_sola_vez(tmp_path):
+    class RepositorioConConteo:
+        def __init__(self) -> None:
+            self.interno = repositorio_de(tmp_path)
+            self.lecturas = 0
+
+        def cargar(self, hogar_id: str) -> Estado | None:
+            self.lecturas += 1
+            return self.interno.cargar(hogar_id)
+
+        def guardar(self, estado: Estado, hogar_id: str) -> None:
+            self.interno.guardar(estado, hogar_id)
+
+    repositorio = RepositorioConConteo()
+    cliente = TestClient(crear_app_con_hogares(repositorio))
+
+    cliente.get("/web/comidas")
+
+    assert repositorio.lecturas == 1

@@ -16,13 +16,11 @@ from dotenv import load_dotenv
 from app.adaptadores.http import (
     RUTA_DATOS_POR_DEFECTO,
     VARIABLE_RUTA_DATOS,
-    crear_app,
+    crear_app_con_hogares,
 )
-from app.hogares import hash_token
 from app.infraestructura.repositorio_json import RepositorioJson
 from app.infraestructura.repositorio_supabase import RepositorioSupabase
 from app.puertos import RepositorioEstado
-from app.servicio_hogar import ServicioHogar
 
 VARIABLE_PERSISTENCIA = "OKASAN_PERSISTENCIA"
 VARIABLE_DATABASE_URL = "DATABASE_URL"
@@ -42,7 +40,4 @@ def crear_repositorio() -> RepositorioEstado:
     return RepositorioJson(os.getenv(VARIABLE_RUTA_DATOS, RUTA_DATOS_POR_DEFECTO))
 
 
-# Hasta el paso 3 hay un único hogar. La resolución por link llega después.
-HOGAR_UNICO = hash_token("hogar-unico")
-
-app = crear_app(ServicioHogar(crear_repositorio(), HOGAR_UNICO))
+app = crear_app_con_hogares(crear_repositorio())
