@@ -81,9 +81,10 @@ class Comida:
         nombre: str,
         fecha_vencimiento: date | None = None,
         cantidad: int,
+        **campos_constructor: object,
     ) -> Self:
         """Crea una comida, estimando el vencimiento si no se informa."""
-        return cls(nombre, fecha_vencimiento, cantidad)
+        return cls(nombre, fecha_vencimiento, cantidad, **campos_constructor)
 
     @classmethod
     def restaurar(
@@ -93,11 +94,12 @@ class Comida:
         fecha_vencimiento: date | None,
         cantidad: int,
         fecha_es_estimada: bool = False,
+        **campos_constructor: object,
     ) -> Self:
         """Reconstruye una comida ya guardada, sin volver a estimar su fecha."""
         if not isinstance(fecha_es_estimada, bool):
             raise FechaEstimadaInvalidaError("La fecha estimada debe ser verdadero o falso")
-        comida = cls(nombre, fecha_vencimiento, cantidad)
+        comida = cls(nombre, fecha_vencimiento, cantidad, **campos_constructor)
         comida._fecha_es_estimada = fecha_es_estimada
         return comida
 
