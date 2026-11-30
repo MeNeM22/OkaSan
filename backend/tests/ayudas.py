@@ -25,8 +25,12 @@ class RepositorioQueFalla:
         raise ErrorDeDatosGuardados("no se pudo guardar")
 
 
+def ruta_de(tmp_path: Path) -> Path:
+    return tmp_path / "datos.json"
+
+
 def repositorio_de(tmp_path: Path) -> RepositorioJson:
-    return RepositorioJson(tmp_path / "datos.json")
+    return RepositorioJson(ruta_de(tmp_path))
 
 
 def cliente_api(repositorio: RepositorioEstado) -> TestClient:

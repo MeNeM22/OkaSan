@@ -13,14 +13,15 @@ from app.infraestructura.errores import ErrorDeDatosGuardados
 from app.infraestructura.mapper import VERSION_FORMATO, estado_a_datos
 from app.infraestructura.repositorio_json import RepositorioJson
 from app.puertos import RepositorioEstado
+from tests.ayudas import repositorio_de, ruta_de
 
 
 def test_el_repositorio_json_cumple_el_puerto(tmp_path):
-    assert isinstance(RepositorioJson(tmp_path / "datos.json"), RepositorioEstado)
+    assert isinstance(repositorio_de(tmp_path), RepositorioEstado)
 
 
 def test_el_repositorio_no_guarda_objetos_que_no_sean_estado(tmp_path):
-    ruta = tmp_path / "datos.json"
+    ruta = ruta_de(tmp_path)
 
     with pytest.raises(ObjetoInvalidoError):
         RepositorioJson(ruta).guardar({"heladera": []})
@@ -29,11 +30,11 @@ def test_el_repositorio_no_guarda_objetos_que_no_sean_estado(tmp_path):
 
 
 def test_sin_archivo_no_hay_estado_guardado(tmp_path):
-    assert RepositorioJson(tmp_path / "datos.json").cargar() is None
+    assert repositorio_de(tmp_path).cargar() is None
 
 
 def test_ida_y_vuelta_conserva_comidas_contenedores_y_tareas(tmp_path):
-    ruta = tmp_path / "datos.json"
+    ruta = ruta_de(tmp_path)
     repositorio = RepositorioJson(ruta)
     estado = Estado()
 
@@ -80,7 +81,7 @@ def test_ida_y_vuelta_conserva_comidas_contenedores_y_tareas(tmp_path):
 
 
 def test_la_fecha_estimada_no_se_recalcula_al_cargar(tmp_path):
-    repositorio = RepositorioJson(tmp_path / "datos.json")
+    repositorio = repositorio_de(tmp_path)
     estado = Estado()
     fruta = Fruta.crear(nombre="Manzanas", cantidad=1)
     estado.heladera.agregar_comida(fruta)
@@ -95,7 +96,7 @@ def test_la_fecha_estimada_no_se_recalcula_al_cargar(tmp_path):
 
 
 def test_la_comida_cargada_vuelve_a_pertenecer_a_un_contenedor(tmp_path):
-    repositorio = RepositorioJson(tmp_path / "datos.json")
+    repositorio = repositorio_de(tmp_path)
     estado = Estado()
     estado.heladera.agregar_comida(Carne.crear(nombre="Bife", cantidad=1))
     repositorio.guardar(estado)
@@ -113,7 +114,7 @@ def test_la_comida_cargada_vuelve_a_pertenecer_a_un_contenedor(tmp_path):
 
 
 def test_el_json_no_guarda_el_contenedor_pero_si_los_datos_propios(tmp_path):
-    ruta = tmp_path / "datos.json"
+    ruta = ruta_de(tmp_path)
     estado = Estado()
     estado.heladera.agregar_comida(Carne.crear(nombre="Bife", cantidad=1))
     estado.freezer.agregar_comida(Pescado.crear(nombre="Merluza", cantidad=1, origen="mar"))
@@ -132,7 +133,7 @@ def test_el_json_no_guarda_el_contenedor_pero_si_los_datos_propios(tmp_path):
 
 
 def test_escritura_atomica_no_deja_archivos_temporales(tmp_path):
-    ruta = tmp_path / "datos.json"
+    ruta = ruta_de(tmp_path)
     repositorio = RepositorioJson(ruta)
 
     repositorio.guardar(Estado())
@@ -142,7 +143,7 @@ def test_escritura_atomica_no_deja_archivos_temporales(tmp_path):
 
 
 def test_un_json_roto_se_rechaza_con_error_claro(tmp_path):
-    ruta = tmp_path / "datos.json"
+    ruta = ruta_de(tmp_path)
     ruta.write_text("{ esto no es json", encoding="utf-8")
 
     with pytest.raises(ErrorDeDatosGuardados):
@@ -150,7 +151,7 @@ def test_un_json_roto_se_rechaza_con_error_claro(tmp_path):
 
 
 def test_una_version_desconocida_se_rechaza(tmp_path):
-    ruta = tmp_path / "datos.json"
+    ruta = ruta_de(tmp_path)
     datos = estado_a_datos(Estado())
     datos["version"] = VERSION_FORMATO + 1
     ruta.write_text(json.dumps(datos), encoding="utf-8")
@@ -160,7 +161,7 @@ def test_una_version_desconocida_se_rechaza(tmp_path):
 
 
 def test_comidas_equivalentes_en_el_json_se_fusionan_al_cargar(tmp_path):
-    ruta = tmp_path / "datos.json"
+    ruta = ruta_de(tmp_path)
     datos = estado_a_datos(Estado())
     datos["freezer"] = [
         {
@@ -190,7 +191,7 @@ def test_comidas_equivalentes_en_el_json_se_fusionan_al_cargar(tmp_path):
 
 
 def test_comidas_repetidas_con_tipos_distintos_se_rechazan(tmp_path):
-    ruta = tmp_path / "datos.json"
+    ruta = ruta_de(tmp_path)
     datos = estado_a_datos(Estado())
     datos["heladera"] = [
         {
@@ -215,7 +216,7 @@ def test_comidas_repetidas_con_tipos_distintos_se_rechazan(tmp_path):
 
 
 def test_un_campo_faltante_se_rechaza(tmp_path):
-    ruta = tmp_path / "datos.json"
+    ruta = ruta_de(tmp_path)
     datos = estado_a_datos(Estado())
     datos["heladera"] = [{"nombre": "Bife", "tipo": "carne"}]
     ruta.write_text(json.dumps(datos), encoding="utf-8")

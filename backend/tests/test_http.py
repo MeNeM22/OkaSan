@@ -16,6 +16,7 @@ from tests.ayudas import (
     cliente_api,
     fechas_de_vencimiento,
     repositorio_de,
+    ruta_de,
 )
 
 
@@ -39,7 +40,7 @@ def test_get_estado_vacio(tmp_path):
 
 
 def test_agregar_comida_se_guarda_y_otra_sesion_la_ve(tmp_path):
-    repositorio = RepositorioJson(tmp_path / "datos.json")
+    repositorio = repositorio_de(tmp_path)
     cliente = cliente_api(repositorio)
 
     respuesta = cliente.post(
@@ -124,7 +125,7 @@ def test_los_datos_propios_de_las_subclases_viajan_por_http(tmp_path):
 
 
 def test_pasta_y_lacteo_se_conservan_al_reabrir(tmp_path):
-    repositorio = RepositorioJson(tmp_path / "datos.json")
+    repositorio = repositorio_de(tmp_path)
     cliente = cliente_api(repositorio)
 
     for nombre, tipo in (("Fideos", "pasta"), ("Leche", "lacteo")):
@@ -245,7 +246,7 @@ def test_tarea_duplicada_devuelve_409(tmp_path):
 
 
 def test_un_archivo_roto_falla_al_arrancar(tmp_path):
-    ruta = tmp_path / "datos.json"
+    ruta = ruta_de(tmp_path)
     ruta.write_text(json.dumps({"version": 99}), encoding="utf-8")
 
     with pytest.raises(ErrorDeDatosGuardados, match="Versión de datos"):

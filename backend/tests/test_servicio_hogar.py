@@ -11,7 +11,7 @@ from app.domain.tareas import EstadoTarea, Persona, Tarea
 from app.estado import Estado
 from app.infraestructura.errores import ErrorDeDatosGuardados
 from app.servicio_hogar import ServicioHogar
-from tests.ayudas import RepositorioQueFalla, repositorio_de
+from tests.ayudas import RepositorioQueFalla, repositorio_de, ruta_de
 
 
 def test_carga_el_estado_guardado_al_arrancar(tmp_path):
@@ -31,7 +31,7 @@ def test_sin_archivo_empieza_vacio_y_no_guarda_hasta_un_cambio(tmp_path):
 
     assert servicio.get_comidas(MedioConservacion.REFRIGERADA) == []
     assert servicio.get_tareas() == []
-    assert not (tmp_path / "datos.json").exists()
+    assert not (ruta_de(tmp_path)).exists()
 
     servicio.agregar_tarea(Tarea.crear(nombre="Barrer"))
 
@@ -127,7 +127,7 @@ def test_cambios_de_responsable_guardan(tmp_path):
 
 
 def test_una_operacion_que_falla_no_guarda(tmp_path):
-    ruta = tmp_path / "datos.json"
+    ruta = ruta_de(tmp_path)
     repositorio = repositorio_de(tmp_path)
     servicio = ServicioHogar(repositorio)
     servicio.agregar_tarea(Tarea.crear(nombre="Barrer"))
