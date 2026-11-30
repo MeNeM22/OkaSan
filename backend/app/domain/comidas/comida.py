@@ -21,7 +21,7 @@ from app.domain.errores import (
     FechaVencimientoInvalidaError,
     NombreInvalidoError,
 )
-from app.domain.nombres import normalizar_nombre
+from app.domain.nombres import mismo_nombre, validar_texto_no_vacio
 from app.domain.vencimientos import dias_restantes
 
 if TYPE_CHECKING:
@@ -60,16 +60,13 @@ class Comida:
     )
 
     def __post_init__(self) -> None:
-        if not isinstance(self._nombre, str):
-            raise NombreInvalidoError("El nombre de la comida debe ser texto")
-        nombre = self._nombre.strip()
-        if not nombre:
-            raise NombreInvalidoError("El nombre de la comida no puede estar vacío")
+        self._nombre = validar_texto_no_vacio(
+            self._nombre, NombreInvalidoError, "El nombre de la comida"
+        )
         _validar_cantidad(self._cantidad, "La cantidad debe ser mayor a cero")
         if self._fecha_vencimiento is not None and not isinstance(self._fecha_vencimiento, date):
             raise FechaVencimientoInvalidaError("La fecha de vencimiento debe ser una fecha")
 
-        self._nombre = nombre
         self._tipo = TipoComida(type(self).TIPO)
         if self._fecha_vencimiento is None:
             self._estimar_vencimiento(MedioConservacion.REFRIGERADA)
@@ -162,8 +159,10 @@ class Comida:
 
     def combinar_con(self, otra: Comida) -> None:
         """Suma otra comida igual y conserva la fecha de vencimiento más próxima."""
-        mismo_nombre = normalizar_nombre(self.get_nombre()) == normalizar_nombre(otra.get_nombre())
-        if not mismo_nombre or self.get_tipo() is not otra.get_tipo():
+        if (
+            not mismo_nombre(self.get_nombre(), otra.get_nombre())
+            or self.get_tipo() is not otra.get_tipo()
+        ):
             raise ComidasDistintasError("Solo se puede combinar comida del mismo nombre y tipo")
 
         self.aumentar_cantidad(otra.get_cantidad())

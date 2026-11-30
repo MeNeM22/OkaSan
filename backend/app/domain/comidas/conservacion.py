@@ -24,6 +24,7 @@ from datetime import date, timedelta
 from enum import StrEnum
 
 from app.domain.comidas.tipo_comida import TipoComida
+from app.domain.fechas import fecha_o_hoy
 
 
 class MedioConservacion(StrEnum):
@@ -81,7 +82,7 @@ def estimar_vencimiento(
     if plazo is None:
         return None
 
-    inicio = fecha_desde if fecha_desde is not None else date.today()
+    inicio = fecha_o_hoy(fecha_desde)
     if medio is MedioConservacion.CONGELADA:
         return _sumar_meses(inicio, plazo)
     return inicio + timedelta(days=plazo)

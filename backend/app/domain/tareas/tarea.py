@@ -12,6 +12,7 @@ from app.domain.errores import (
     NombreInvalidoError,
     ResponsableInvalidoError,
 )
+from app.domain.nombres import validar_texto_no_vacio
 from app.domain.tareas.persona import Persona
 from app.domain.vencimientos import dias_restantes
 
@@ -42,17 +43,14 @@ class Tarea:
     _fecha_limite: date | None
 
     def __post_init__(self) -> None:
-        if not isinstance(self._nombre, str):
-            raise NombreInvalidoError("El nombre de la tarea debe ser texto")
-        nombre = self._nombre.strip()
-        if not nombre:
-            raise NombreInvalidoError("El nombre de la tarea no puede estar vacío")
+        self._nombre = validar_texto_no_vacio(
+            self._nombre, NombreInvalidoError, "El nombre de la tarea"
+        )
         estado = validar_estado(self._estado)
         if self._fecha_limite is not None and not isinstance(self._fecha_limite, date):
             raise FechaLimiteInvalidaError("La fecha límite debe ser una fecha")
 
         self._validar_responsable(self._responsable)
-        self._nombre = nombre
         self._estado = estado
 
     @classmethod

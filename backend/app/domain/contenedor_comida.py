@@ -13,7 +13,7 @@ from app.domain.errores import (
     ComidasDistintasError,
     ObjetoInvalidoError,
 )
-from app.domain.nombres import normalizar_nombre
+from app.domain.nombres import indice_por_nombre
 from app.domain.vencimientos import ordenar_por_vencimiento
 
 
@@ -69,20 +69,17 @@ class ContenedorComida(ABC):
 
     def get_comida_por_nombre(self, nombre: str) -> Comida | None:
         """Busca una comida por nombre, sin importar mayúsculas ni espacios."""
-        buscado = normalizar_nombre(nombre)
-        for comida in self._comidas:
-            if normalizar_nombre(comida.get_nombre()) == buscado:
-                return comida
-        return None
+        indice = indice_por_nombre(self._comidas, nombre, Comida.get_nombre)
+        return self._comidas[indice] if indice is not None else None
 
     def quitar_comida(self, nombre: str) -> Comida:
         """Saca una comida del contenedor y la devuelve."""
-        buscado = normalizar_nombre(nombre)
-        for indice, comida in enumerate(self._comidas):
-            if normalizar_nombre(comida.get_nombre()) == buscado:
-                comida._liberar_contenedor(self)
-                return self._comidas.pop(indice)
-        raise ComidaNoEncontradaError(f"No hay comida llamada '{nombre}' en el contenedor")
+        indice = indice_por_nombre(self._comidas, nombre, Comida.get_nombre)
+        if indice is None:
+            raise ComidaNoEncontradaError(f"No hay comida llamada '{nombre}' en el contenedor")
+        comida = self._comidas[indice]
+        comida._liberar_contenedor(self)
+        return self._comidas.pop(indice)
 
     def mover_comida(self, nombre: str, destino: ContenedorComida) -> Comida:
         """Quita la comida de este contenedor y la guarda en el destino.

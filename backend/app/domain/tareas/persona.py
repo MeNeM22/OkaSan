@@ -9,6 +9,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from app.domain.errores import NombreInvalidoError
+from app.domain.nombres import validar_texto_no_vacio
 
 
 @dataclass(slots=True)
@@ -18,12 +19,9 @@ class Persona:
     _nombre: str
 
     def __post_init__(self) -> None:
-        if not isinstance(self._nombre, str):
-            raise NombreInvalidoError("El nombre de la persona debe ser texto")
-        nombre = self._nombre.strip()
-        if not nombre:
-            raise NombreInvalidoError("El nombre de la persona no puede estar vacío")
-        self._nombre = nombre
+        self._nombre = validar_texto_no_vacio(
+            self._nombre, NombreInvalidoError, "El nombre de la persona"
+        )
 
     @classmethod
     def crear(cls, *, nombre: str) -> Persona:

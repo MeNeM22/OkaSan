@@ -13,6 +13,7 @@ from typing import Any
 from app.domain.comidas import Comida, TipoComida
 from app.domain.comidas.catalogo import CAMPO_EXTRA_POR_TIPO, CLASES_POR_TIPO
 from app.domain.errores import DominioError
+from app.domain.fechas import parsear_fecha_iso
 from app.domain.tareas import EstadoTarea, Persona, Tarea
 from app.estado import Estado
 from app.infraestructura.errores import ErrorDeDatosGuardados
@@ -29,10 +30,9 @@ def _texto_a_fecha(texto: str | None) -> date | None:
         return None
     if not isinstance(texto, str):
         raise ErrorDeDatosGuardados("La fecha guardada debe ser texto o null")
-    try:
-        return date.fromisoformat(texto)
-    except ValueError as exc:
-        raise ErrorDeDatosGuardados(f"Fecha guardada inválida: {texto}") from exc
+    return parsear_fecha_iso(
+        texto, lambda valor: ErrorDeDatosGuardados(f"Fecha guardada inválida: {valor}")
+    )
 
 
 def _leer_campo(datos: dict[str, Any], nombre: str) -> Any:

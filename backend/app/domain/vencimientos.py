@@ -5,13 +5,14 @@ from __future__ import annotations
 from collections.abc import Callable
 from datetime import date
 
+from app.domain.fechas import fecha_o_hoy
+
 
 def dias_restantes(fecha: date | None, fecha_actual: date | None = None) -> int | None:
     """Devuelve días hasta la fecha; negativo si ya pasó, None si no hay fecha."""
     if fecha is None:
         return None
-    hoy = fecha_actual if fecha_actual is not None else date.today()
-    return (fecha - hoy).days
+    return (fecha - fecha_o_hoy(fecha_actual)).days
 
 
 def ordenar_por_vencimiento[T](

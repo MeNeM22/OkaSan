@@ -23,6 +23,7 @@ from app.adaptadores.fabricas_comida import fabricar_comida
 from app.domain.comidas import Comida, TipoComida
 from app.domain.comidas.conservacion import MedioConservacion
 from app.domain.errores import DominioError
+from app.domain.fechas import parsear_fecha_iso
 from app.domain.tareas import EstadoTarea, Persona, Tarea
 from app.infraestructura.mapper import comida_a_datos, tarea_a_datos
 from app.servicio_hogar import ServicioHogar
@@ -499,9 +500,6 @@ def _estado_desde_texto(texto: str) -> EstadoTarea:
 
 
 def _fecha_desde_texto(texto: str) -> date | None:
-    if not texto.strip():
-        return None
-    try:
-        return date.fromisoformat(texto)
-    except ValueError as error:
-        raise ValueError("La fecha debe tener el formato AAAA-MM-DD") from error
+    return parsear_fecha_iso(
+        texto, lambda _: ValueError("La fecha debe tener el formato AAAA-MM-DD")
+    )
