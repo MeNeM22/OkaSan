@@ -40,8 +40,17 @@ def test_no_se_puede_crear_comida_invalida():
     with pytest.raises(NombreInvalidoError):
         Comida(123, None, 1)
 
+    with pytest.raises(NombreInvalidoError):
+        Comida("", None, 1)
+
+    with pytest.raises(NombreInvalidoError):
+        Comida.restaurar(nombre=123, fecha_vencimiento=None, cantidad=1)
+
     with pytest.raises(FechaVencimientoInvalidaError):
         Comida.crear(nombre="Manzanas", fecha_vencimiento="2026-12-10", cantidad=1)
+
+    with pytest.raises(FechaVencimientoInvalidaError):
+        Comida("Manzanas", "2026-12-10", 1)
 
 
 def test_no_se_puede_restaurar_comida_con_fecha_estimada_invalida():
@@ -100,6 +109,12 @@ def test_aumentar_cantidad_modifica_la_misma_comida():
 
     with pytest.raises(CantidadInvalidaError):
         comida.aumentar_cantidad(0)
+
+    with pytest.raises(CantidadInvalidaError):
+        comida.aumentar_cantidad(-1)
+
+    with pytest.raises(CantidadInvalidaError):
+        comida.aumentar_cantidad("2")
 
 
 def test_esta_vencida():

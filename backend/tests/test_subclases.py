@@ -94,6 +94,9 @@ def test_no_se_pueden_crear_comidas_con_datos_opcionales_invalidos():
         Fruta.crear(nombre="Manzanas", cantidad=1, temporada=123)
 
     with pytest.raises(DatoOpcionalInvalidoError):
+        Fruta("Manzanas", None, 1, 123)
+
+    with pytest.raises(DatoOpcionalInvalidoError):
         Verdura.crear(nombre="Espinacas", cantidad=1, temporada=123)
 
     with pytest.raises(DatoOpcionalInvalidoError):
