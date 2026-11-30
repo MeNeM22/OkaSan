@@ -1,8 +1,9 @@
-"""Pasa el estado de datos.json a Supabase. Se ejecuta una sola vez.
+"""Pasa el estado de datos.json a un hogar de Supabase. Se ejecuta una sola vez.
 
-Antes de correrlo hay que aplicar `migraciones/001_estado.sql` y completar
-`DATABASE_URL` en el entorno o en `backend/.env`. Si Supabase ya tiene un
-estado, no lo sobrescribe.
+Antes de correrlo hay que aplicar las tres migraciones de `backend/migraciones/`
+y completar `DATABASE_URL` en el entorno o en `backend/.env`. El token que se
+pasa por argumento es el que irá en el link de ese hogar; solo se guarda su
+hash. Si ese hogar ya tiene estado, no lo sobrescribe.
 """
 
 from __future__ import annotations
