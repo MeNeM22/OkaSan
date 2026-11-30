@@ -499,7 +499,6 @@ select:focus-visible {
 
 .panel--heladera { --acento: var(--verde); --acento-2: var(--acento-heladera-claro); }
 .panel--freezer { --acento: var(--azul); --acento-2: var(--acento-freezer-claro); }
-.panel--tareas { --acento: var(--primario); --acento-2: var(--mostaza); }
 
 .panel__cabecera {
   display: flex;
@@ -777,15 +776,12 @@ select:focus-visible {
   animation: entrar 0.45s var(--curva) both;
 }
 
+/* Durante la secuencia 3D, el botón se desvanece para no tapar la escena. */
 .portada-heladera__agregar {
   position: absolute;
   z-index: 2;
   top: 0.2rem;
   right: 0;
-}
-
-/* Durante la secuencia 3D, los controles se desvanecen para no tapar la escena. */
-.portada-heladera__agregar {
   transition: opacity 0.25s ease;
 }
 
@@ -907,10 +903,6 @@ select:focus-visible {
 /* Vistas de lista: la portada y las listas comparten el mismo fondo. */
 .experiencia-comidas {
   position: relative;
-}
-
-.vista-comidas[hidden] {
-  display: none;
 }
 
 /* Portal de la heladera: la lista aparece recortada dentro del

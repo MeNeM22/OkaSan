@@ -13,7 +13,6 @@ dependencies = [
 
 [dependency-groups]
 dev = [
-    "httpx>=0.29.0",
     "httpx2>=2.16.2",
     "pytest>=9.1.1",
     "ruff>=0.17.3",

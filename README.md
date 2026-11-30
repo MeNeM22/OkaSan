@@ -4,9 +4,10 @@ Aplicación de gestión del hogar: inventario de heladeras y tareas del hogar. S
 
 ## Estado actual
 
-Fase 1: **dominio + persistencia en JSON + servicio de aplicación + API HTTP + web con plantillas**. Las reglas viven en objetos Python, el estado se guarda en un archivo, un servicio coordina carga y guardado, un adaptador HTTP expone todo y una web server-side muestra formularios; se prueba con pytest.
+Fase 1: **dominio + persistencia en JSON (o Supabase en producción) + servicio de aplicación + API HTTP + web con plantillas**. Las reglas viven en objetos Python, un repositorio guarda el estado, un servicio coordina carga y guardado, un adaptador HTTP expone todo y una web server-side muestra formularios; se prueba con pytest.
 
 ```
+render.yaml                 # blueprint para Render
 backend/
   app/
     main.py                 # punto de entrada de uvicorn
@@ -37,6 +38,7 @@ backend/
     infraestructura/
       mapper.py             # dominio <-> datos simples
       repositorio_json.py   # escribe y lee datos.json
+      repositorio_supabase.py # escribe y lee el estado en Postgres
       errores.py            # errores de guardado, separados del dominio
     adaptadores/
       fabricas_comida.py    # única fábrica de comidas por tipo
@@ -62,9 +64,15 @@ backend/
     test_fabricas_comida.py
     test_http.py
     test_web.py
+    test_repositorio_supabase.py
+  migraciones/
+    001_estado.sql          # tabla estado en Supabase
+  scripts/
+    migrar_a_supabase.py    # pasa datos.json a Supabase
+  .env.example              # plantilla de DATABASE_URL
 ```
 
-El dominio no importa frameworks ni persistencia. La aplicación solo conoce el puerto `RepositorioEstado`; el JSON es un adaptador que se puede cambiar por SQLite sin tocar las reglas. Cuando se agregue una interfaz, los errores de dominio se traducirán afuera (en un adaptador HTTP, por ejemplo).
+El dominio no importa frameworks ni persistencia. La aplicación solo conoce el puerto `RepositorioEstado`; JSON y Supabase son adaptadores intercambiables sin tocar las reglas. Cuando se agregue una interfaz, los errores de dominio se traducirán afuera (en un adaptador HTTP, por ejemplo).
 
 ## Objetos siempre válidos
 
@@ -192,10 +200,11 @@ Tanto la API (`GET /comidas`, `GET /tareas` y sus filtros) como la web usan esos
 
 ## Persistencia
 
-Se guarda el estado completo junto: heladera, freezer y lista de tareas. Es una sola fuente de verdad en `datos.json`.
+Se guarda el estado completo junto: heladera, freezer y lista de tareas. Es una sola fuente de verdad: `datos.json` en local, o una fila `jsonb` en Supabase cuando se define `OKASAN_PERSISTENCIA=supabase`.
 
 - `app/puertos.py` define `RepositorioEstado` con `cargar()` y `guardar(estado)`. `cargar()` devuelve `None` si todavía no hay archivo.
-- `app/infraestructura/repositorio_json.py` implementa ese contrato. Escribe un archivo temporal y recién después reemplaza el original, para no dejar un JSON a medias si se corta la escritura.
+- `app/infraestructura/repositorio_json.py` implementa ese contrato con un archivo: escribe un temporal y recién después reemplaza el original, para no dejar un JSON a medias si se corta la escritura.
+- `app/infraestructura/repositorio_supabase.py` implementa el mismo contrato con una tabla `estado` de una sola fila. Usa el pooler de transacciones con `prepare_threshold=None`, porque no admite prepared statements.
 - `app/infraestructura/mapper.py` convierte dominio ↔ datos. Guarda `nombre`, `fecha_vencimiento`, `cantidad`, `tipo`, `fecha_es_estimada` y, según la clase, `origen` o `temporada`. Las tareas guardan el responsable como su **nombre** porque `Persona` todavía no tiene identificador.
 - El puntero que tiene cada comida hacia su contenedor **no se guarda**: se reconstruye al cargar. Por eso `Comida.restaurar()` y `ContenedorComida.restaurar_comida()` respetan la fecha guardada en vez de volver a estimarla.
 - El JSON incluye `"version": 1`. Si cambia el formato, se sube ese número y se rechazan los archivos viejos con `ErrorDeDatosGuardados`, en vez de leerlos mal.
@@ -247,7 +256,7 @@ La regla es que **toda modificación pasa por el servicio**. Si alguien toma una
 
 ## Adaptador HTTP
 
-`app/adaptadores/http.py` expone el servicio con FastAPI. `crear_app(servicio)` permite inyectar cualquier servicio (útil en los tests); `app/main.py` arma el servicio real con el repositorio JSON.
+`app/adaptadores/http.py` expone el servicio con FastAPI. `crear_app(servicio)` permite inyectar cualquier servicio (útil en los tests); `app/main.py` elige el repositorio JSON o Supabase según `OKASAN_PERSISTENCIA`.
 
 Endpoints:
 
