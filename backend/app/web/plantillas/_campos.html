@@ -1,0 +1,25 @@
+{%- macro campo_texto(nombre, etiqueta, valor, espacios, placeholder='', tipo='text', requerido=false, atributos='', ayuda='', atributos_input='') -%}
+{{ espacios }}<div class="campo"{% if atributos %} {{ atributos | safe }}{% endif %}>
+{{ espacios }}  <label for="{{ nombre }}">{{ etiqueta }}</label>
+{{ espacios }}  <input id="{{ nombre }}" name="{{ nombre }}" type="{{ tipo }}"{% if atributos_input %} {{ atributos_input | safe }}{% endif %} value="{{ valor }}"{% if placeholder %} placeholder="{{ placeholder }}"{% endif %}{% if requerido %} required{% endif %} />
+{% if ayuda %}{{ espacios }}  <span class="ayuda">{{ ayuda }}</span>
+{% endif %}{{ espacios }}</div>
+{%- endmacro -%}
+
+{%- macro campo_select(nombre, etiqueta, opciones, seleccionado, espacios) -%}
+{{ espacios }}<div class="campo">
+{{ espacios }}  <label for="{{ nombre }}">{{ etiqueta }}</label>
+{{ espacios }}  <select id="{{ nombre }}" name="{{ nombre }}">
+{{ espacios }}    {% for opcion in opciones %}
+{{ espacios }}    <option value="{{ opcion.value }}" {% if opcion.value == seleccionado %}selected{% endif %}>{{ opcion.label }}</option>
+{{ espacios }}    {% endfor %}
+{{ espacios }}  </select>
+{{ espacios }}</div>
+{%- endmacro -%}
+
+{%- macro acciones(guardar, cancelar_href, espacios) -%}
+{{ espacios }}<div class="formulario__acciones">
+{{ espacios }}  <button type="submit" class="boton">{{ guardar }} <span aria-hidden="true">→</span></button>
+{{ espacios }}  <a class="boton boton--suave" href="{{ cancelar_href }}">Cancelar</a>
+{{ espacios }}</div>
+{%- endmacro -%}

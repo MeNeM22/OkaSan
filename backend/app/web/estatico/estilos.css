@@ -360,17 +360,21 @@ body {
   line-height: 1.6;
 }
 
-.pill {
+.pill,
+.etiqueta {
   display: inline-flex;
   align-items: center;
-  gap: 0.5rem;
-  padding: 0.4rem 0.8rem;
   border: 1px solid var(--borde);
   border-radius: 999px;
   background: var(--panel);
   color: var(--texto-suave);
-  font-size: 0.76rem;
   font-weight: 800;
+}
+
+.pill {
+  gap: 0.5rem;
+  padding: 0.4rem 0.8rem;
+  font-size: 0.76rem;
   letter-spacing: 0.03em;
   text-transform: uppercase;
 }
@@ -591,16 +595,9 @@ select:focus-visible {
 }
 
 .etiqueta {
-  display: inline-flex;
-  align-items: center;
   gap: 0.35rem;
   padding: 0.25rem 0.55rem;
-  border-radius: 999px;
-  border: 1px solid var(--borde);
-  background: var(--panel);
-  color: var(--texto-suave);
   font-size: 0.75rem;
-  font-weight: 800;
   white-space: nowrap;
 }
 

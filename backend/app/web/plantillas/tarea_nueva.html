@@ -1,4 +1,4 @@
-{% extends "layout.html" %} {% block contenido %}
+{% extends "layout.html" %}{% from "_campos.html" import campo_texto, acciones %} {% block contenido %}
 <div class="cabecera aparecer">
   <div>
     <h1 class="titulo titulo--chico">Agregar tarea</h1>
@@ -18,25 +18,13 @@
 
   <div class="panel__cuerpo">
     <form class="formulario" method="post" action="/web/tareas/nueva" novalidate>
-      <div class="campo">
-        <label for="nombre">Nombre</label>
-        <input id="nombre" name="nombre" type="text" value="{{ valores.nombre }}" placeholder="Ej: Sacar la basura" required />
-      </div>
+{{ campo_texto('nombre', 'Nombre', valores.nombre, '      ', placeholder='Ej: Sacar la basura', requerido=true) }}
       <div class="formulario__rejilla">
-        <div class="campo">
-          <label for="responsable">Responsable (opcional)</label>
-          <input id="responsable" name="responsable" type="text" value="{{ valores.responsable }}" placeholder="Ej: Ana" />
-        </div>
-        <div class="campo">
-          <label for="fecha_limite">Fecha límite (opcional)</label>
-          <input id="fecha_limite" name="fecha_limite" type="date" value="{{ valores.fecha_limite }}" />
-        </div>
+{{ campo_texto('responsable', 'Responsable (opcional)', valores.responsable, '        ', placeholder='Ej: Ana') }}
+{{ campo_texto('fecha_limite', 'Fecha límite (opcional)', valores.fecha_limite, '        ', tipo='date') }}
       </div>
 
-      <div class="formulario__acciones">
-        <button type="submit" class="boton">Guardar tarea <span aria-hidden="true">→</span></button>
-        <a class="boton boton--suave" href="/web/tareas">Cancelar</a>
-      </div>
+{{ acciones('Guardar tarea', '/web/tareas', '      ') }}
     </form>
   </div>
 </section>

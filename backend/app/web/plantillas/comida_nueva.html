@@ -1,4 +1,4 @@
-{% extends "layout.html" %} {% block contenido %}
+{% extends "layout.html" %}{% from "_campos.html" import campo_texto, campo_select, acciones %} {% block contenido %}
 <div class="cabecera aparecer">
   <div>
     <h1 class="titulo titulo--chico">Agregar comida</h1>
@@ -19,50 +19,17 @@
   <div class="panel__cuerpo">
     <form class="formulario" method="post" action="/web/comidas/nueva" novalidate>
       <div class="formulario__rejilla">
-        <div class="campo">
-          <label for="nombre">Nombre</label>
-          <input id="nombre" name="nombre" type="text" value="{{ valores.nombre }}" placeholder="Ej: Bife de chorizo" required />
-        </div>
-        <div class="campo">
-          <label for="cantidad">Cantidad</label>
-          <input id="cantidad" name="cantidad" type="number" min="1" value="{{ valores.cantidad }}" required />
-        </div>
-        <div class="campo">
-          <label for="tipo">Tipo</label>
-          <select id="tipo" name="tipo">
-            {% for opcion in tipos %}
-            <option value="{{ opcion.value }}" {% if opcion.value == valores.tipo %}selected{% endif %}>{{ opcion.label }}</option>
-            {% endfor %}
-          </select>
-        </div>
-        <div class="campo">
-          <label for="medio">Medio</label>
-          <select id="medio" name="medio">
-            {% for opcion in medios %}
-            <option value="{{ opcion.value }}" {% if opcion.value == valores.medio %}selected{% endif %}>{{ opcion.label }}</option>
-            {% endfor %}
-          </select>
-        </div>
-        <div class="campo" id="campo-origen" {% if valores.tipo != 'pescado' %}hidden{% endif %}>
-          <label for="origen">Origen</label>
-          <input id="origen" name="origen" type="text" value="{{ valores.origen }}" placeholder="Ej: mar" />
-        </div>
-        <div class="campo" id="campo-temporada" {% if valores.tipo not in ['fruta', 'verdura'] %}hidden{% endif %}>
-          <label for="temporada">Temporada</label>
-          <input id="temporada" name="temporada" type="text" value="{{ valores.temporada }}" placeholder="Ej: verano" />
-        </div>
+{{ campo_texto('nombre', 'Nombre', valores.nombre, '        ', placeholder='Ej: Bife de chorizo', requerido=true) }}
+{{ campo_texto('cantidad', 'Cantidad', valores.cantidad, '        ', tipo='number', requerido=true, atributos_input='min="1"') }}
+{{ campo_select('tipo', 'Tipo', tipos, valores.tipo, '        ') }}
+{{ campo_select('medio', 'Medio', medios, valores.medio, '        ') }}
+{{ campo_texto('origen', 'Origen', valores.origen, '        ', placeholder='Ej: mar', atributos='id="campo-origen" ' ~ ('hidden' if valores.tipo != 'pescado' else '')) }}
+{{ campo_texto('temporada', 'Temporada', valores.temporada, '        ', placeholder='Ej: verano', atributos='id="campo-temporada" ' ~ ('hidden' if valores.tipo not in ['fruta', 'verdura'] else '')) }}
       </div>
 
-      <div class="campo">
-        <label for="fecha_vencimiento">Vencimiento (opcional)</label>
-        <input id="fecha_vencimiento" name="fecha_vencimiento" type="date" value="{{ valores.fecha_vencimiento }}" />
-        <span class="ayuda">Si se deja vacío, el sistema calcula una fecha estimada según el tipo y el medio.</span>
-      </div>
+{{ campo_texto('fecha_vencimiento', 'Vencimiento (opcional)', valores.fecha_vencimiento, '      ', tipo='date', ayuda='Si se deja vacío, el sistema calcula una fecha estimada según el tipo y el medio.') }}
 
-      <div class="formulario__acciones">
-        <button type="submit" class="boton">Guardar comida <span aria-hidden="true">→</span></button>
-        <a class="boton boton--suave" href="/web/comidas">Cancelar</a>
-      </div>
+{{ acciones('Guardar comida', '/web/comidas', '      ') }}
     </form>
   </div>
 </section>

@@ -425,26 +425,35 @@ function iniciarHeladera() {
       ancho: experiencia.clientWidth,
       alto: vista.offsetHeight || experiencia.clientHeight,
     };
-    if (estiloOriginal === null) {
-      vista.removeAttribute("style");
-    } else {
-      vista.setAttribute("style", estiloOriginal);
-    }
+    restaurarEstilo(vista, estiloOriginal);
     vista.hidden = estabaOculta;
     return medidas;
   }
 
+  // La boca de cada compartimiento se calcula en un solo lugar: la usa la
+  // cámara al encuadrar y el portal al recortar la lista.
+  function geometriaPuerta(medio) {
+    const esFreezer = medio === "congelada";
+    return {
+      y0: esFreezer
+        ? MEDIDAS.alto - MEDIDAS.margenSuperior - MEDIDAS.altoPuertaFreezer
+        : MEDIDAS.margenSuperior,
+      y1: esFreezer
+        ? MEDIDAS.alto - MEDIDAS.margenSuperior
+        : MEDIDAS.margenSuperior + MEDIDAS.altoPuertaHeladera,
+      x0: -MEDIDAS.ancho / 2 + MEDIDAS.grosor,
+      x1: MEDIDAS.ancho / 2 - MEDIDAS.grosor,
+      z: MEDIDAS.profundidad / 2,
+      alto: esFreezer ? MEDIDAS.altoPuertaFreezer : MEDIDAS.altoPuertaHeladera,
+      ancho: MEDIDAS.ancho - MEDIDAS.grosor * 2,
+      centroY: esFreezer
+        ? MEDIDAS.alto - MEDIDAS.margenSuperior - MEDIDAS.altoPuertaFreezer / 2
+        : MEDIDAS.margenSuperior + MEDIDAS.altoPuertaHeladera / 2,
+    };
+  }
+
   function rectoApertura(zona) {
-    const esFreezer = zona.medio === "congelada";
-    const y0 = esFreezer
-      ? MEDIDAS.alto - MEDIDAS.margenSuperior - MEDIDAS.altoPuertaFreezer
-      : MEDIDAS.margenSuperior;
-    const y1 = esFreezer
-      ? MEDIDAS.alto - MEDIDAS.margenSuperior
-      : MEDIDAS.margenSuperior + MEDIDAS.altoPuertaHeladera;
-    const x0 = -MEDIDAS.ancho / 2 + MEDIDAS.grosor;
-    const x1 = MEDIDAS.ancho / 2 - MEDIDAS.grosor;
-    const z = MEDIDAS.profundidad / 2;
+    const { y0, y1, x0, x1, z } = geometriaPuerta(zona.medio);
 
     camara.updateMatrixWorld();
     camara.matrixWorldInverse.copy(camara.matrixWorld).invert();
@@ -600,6 +609,25 @@ function iniciarHeladera() {
     );
   }
 
+  function restaurarEstilo(vista, estiloOriginal) {
+    if (estiloOriginal === null) {
+      vista.removeAttribute("style");
+    } else {
+      vista.setAttribute("style", estiloOriginal);
+    }
+  }
+
+  function desmontarPortal(portal, vista, padre, siguiente, estiloOriginal) {
+    portal.remove();
+    restaurarEstilo(vista, estiloOriginal);
+    if (siguiente && siguiente.parentNode === padre) {
+      padre.insertBefore(vista, siguiente);
+    } else {
+      padre.appendChild(vista);
+    }
+    portalActivo = null;
+  }
+
   function finalizarPortal(zona) {
     if (!portalActivo) return;
 
@@ -608,18 +636,8 @@ function iniciarHeladera() {
     window.clearTimeout(temporizadorPortal);
     temporizadorPortal = 0;
 
-    portal.remove();
-    if (estiloOriginal === null) {
-      vista.removeAttribute("style");
-    } else {
-      vista.setAttribute("style", estiloOriginal);
-    }
+    desmontarPortal(portal, vista, padre, siguiente, estiloOriginal);
     vista.hidden = false;
-    if (siguiente && siguiente.parentNode === padre) {
-      padre.insertBefore(vista, siguiente);
-    } else {
-      padre.appendChild(vista);
-    }
 
     contenedor.hidden = true;
     cancelarTransiciones();
@@ -645,19 +663,9 @@ function iniciarHeladera() {
 
     const { vista, padre, siguiente, estiloOriginal, portal } = portalActivo;
     portalActivo = null;
-    portal.remove();
-    if (estiloOriginal === null) {
-      vista.removeAttribute("style");
-    } else {
-      vista.setAttribute("style", estiloOriginal);
-    }
+    desmontarPortal(portal, vista, padre, siguiente, estiloOriginal);
     vista.classList.remove("vista-comidas--asentada");
     vista.hidden = true;
-    if (siguiente && siguiente.parentNode === padre) {
-      padre.insertBefore(vista, siguiente);
-    } else {
-      padre.appendChild(vista);
-    }
     experiencia.style.minHeight = "";
   }
 
@@ -1042,6 +1050,23 @@ function iniciarHeladera() {
     }
   }
 
+  // Etapas 1 y 3 mueven la cámara igual; solo cambia el progreso.
+  function aplicarCamaraInterpolada(progreso) {
+    camara.position.lerpVectors(
+      animacion.camaraInicio,
+      animacion.camaraObjetivo,
+      progreso,
+    );
+    camara.lookAt(
+      animacion.miradaInicio.x +
+        (animacion.miradaObjetivo.x - animacion.miradaInicio.x) * progreso,
+      animacion.miradaInicio.y +
+        (animacion.miradaObjetivo.y - animacion.miradaInicio.y) * progreso,
+      animacion.miradaInicio.z +
+        (animacion.miradaObjetivo.z - animacion.miradaInicio.z) * progreso,
+    );
+  }
+
   function animar() {
     const ahora = performance.now();
     const delta = Math.min((ahora - ultimoFrame) / 1000, 0.05);
@@ -1067,19 +1092,7 @@ function iniciarHeladera() {
     if (animacion.etapa === 1) {
       const t = limitar01(transcurrido / DURACION_ALINEAR_MS);
       const e = easeInOutCubic(t);
-      camara.position.lerpVectors(
-        animacion.camaraInicio,
-        animacion.camaraObjetivo,
-        e,
-      );
-      camara.lookAt(
-        animacion.miradaInicio.x +
-          (animacion.miradaObjetivo.x - animacion.miradaInicio.x) * e,
-        animacion.miradaInicio.y +
-          (animacion.miradaObjetivo.y - animacion.miradaInicio.y) * e,
-        animacion.miradaInicio.z +
-          (animacion.miradaObjetivo.z - animacion.miradaInicio.z) * e,
-      );
+      aplicarCamaraInterpolada(e);
 
       if (t >= 1) {
         animacion.etapa = 2;
@@ -1125,15 +1138,9 @@ function iniciarHeladera() {
           animacion.etapa = 3;
           animacion.tiempoInicio = ahora;
 
-          const esFreezer = zona.medio === "congelada";
-          const altoApertura = esFreezer
-            ? MEDIDAS.altoPuertaFreezer
-            : MEDIDAS.altoPuertaHeladera;
-          const anchoApertura = MEDIDAS.ancho - MEDIDAS.grosor * 2;
+          const { alto: altoApertura, ancho: anchoApertura, centroY } =
+            geometriaPuerta(zona.medio);
           const distancia = distanciaParaApertura(altoApertura, anchoApertura);
-          const centroY = esFreezer
-            ? MEDIDAS.alto - MEDIDAS.margenSuperior - MEDIDAS.altoPuertaFreezer / 2
-            : MEDIDAS.margenSuperior + MEDIDAS.altoPuertaHeladera / 2;
 
           animacion.camaraInicio.copy(camara.position);
           animacion.camaraObjetivo.set(
@@ -1159,19 +1166,7 @@ function iniciarHeladera() {
 
       const t = limitar01(transcurrido / DURACION_ACERCAR_MS);
       const e = easeInOutCubic(t);
-      camara.position.lerpVectors(
-        animacion.camaraInicio,
-        animacion.camaraObjetivo,
-        e,
-      );
-      camara.lookAt(
-        animacion.miradaInicio.x +
-          (animacion.miradaObjetivo.x - animacion.miradaInicio.x) * e,
-        animacion.miradaInicio.y +
-          (animacion.miradaObjetivo.y - animacion.miradaInicio.y) * e,
-        animacion.miradaInicio.z +
-          (animacion.miradaObjetivo.z - animacion.miradaInicio.z) * e,
-      );
+      aplicarCamaraInterpolada(e);
 
       if (t >= 1) {
         camara.position.copy(animacion.camaraObjetivo);
