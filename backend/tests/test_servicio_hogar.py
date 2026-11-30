@@ -10,16 +10,12 @@ from app.domain.errores import ObjetoInvalidoError, TareaYaExisteError
 from app.domain.tareas import EstadoTarea, Persona, Tarea
 from app.estado import Estado
 from app.infraestructura.errores import ErrorDeDatosGuardados
-from app.infraestructura.repositorio_json import RepositorioJson
 from app.servicio_hogar import ServicioHogar
-
-
-def _repositorio(tmp_path):
-    return RepositorioJson(tmp_path / "datos.json")
+from tests.ayudas import RepositorioQueFalla, repositorio_de
 
 
 def test_carga_el_estado_guardado_al_arrancar(tmp_path):
-    repositorio = _repositorio(tmp_path)
+    repositorio = repositorio_de(tmp_path)
     estado = Estado()
     estado.heladera.agregar_comida(Carne.crear(nombre="Bife", cantidad=1))
     repositorio.guardar(estado)
@@ -30,7 +26,7 @@ def test_carga_el_estado_guardado_al_arrancar(tmp_path):
 
 
 def test_sin_archivo_empieza_vacio_y_no_guarda_hasta_un_cambio(tmp_path):
-    repositorio = _repositorio(tmp_path)
+    repositorio = repositorio_de(tmp_path)
     servicio = ServicioHogar(repositorio)
 
     assert servicio.get_comidas(MedioConservacion.REFRIGERADA) == []
@@ -43,7 +39,7 @@ def test_sin_archivo_empieza_vacio_y_no_guarda_hasta_un_cambio(tmp_path):
 
 
 def test_agregar_comida_guarda_automaticamente(tmp_path):
-    repositorio = _repositorio(tmp_path)
+    repositorio = repositorio_de(tmp_path)
     servicio = ServicioHogar(repositorio)
 
     servicio.agregar_comida(
@@ -56,7 +52,7 @@ def test_agregar_comida_guarda_automaticamente(tmp_path):
 
 
 def test_los_datos_viejos_con_nombres_equivalentes_se_fusionan_al_guardar(tmp_path):
-    repositorio = _repositorio(tmp_path)
+    repositorio = repositorio_de(tmp_path)
     estado = Estado()
     estado.freezer.restaurar_comida(Carne.crear(nombre="Vacio", cantidad=2))
     estado.freezer.restaurar_comida(Carne.crear(nombre="Va cio", cantidad=1))
@@ -74,7 +70,7 @@ def test_los_datos_viejos_con_nombres_equivalentes_se_fusionan_al_guardar(tmp_pa
 
 
 def test_mover_y_quitar_comida_guardan(tmp_path):
-    repositorio = _repositorio(tmp_path)
+    repositorio = repositorio_de(tmp_path)
     servicio = ServicioHogar(repositorio)
     servicio.agregar_comida(
         Fruta.crear(nombre="Manzanas", cantidad=1),
@@ -95,7 +91,7 @@ def test_mover_y_quitar_comida_guardan(tmp_path):
 
 
 def test_cambios_de_estado_de_tarea_guardan(tmp_path):
-    repositorio = _repositorio(tmp_path)
+    repositorio = repositorio_de(tmp_path)
     servicio = ServicioHogar(repositorio)
     servicio.agregar_tarea(Tarea.crear(nombre="Barrer"))
 
@@ -116,7 +112,7 @@ def test_cambios_de_estado_de_tarea_guardan(tmp_path):
 
 
 def test_cambios_de_responsable_guardan(tmp_path):
-    repositorio = _repositorio(tmp_path)
+    repositorio = repositorio_de(tmp_path)
     servicio = ServicioHogar(repositorio)
     ana = Persona.crear(nombre="Ana")
     servicio.agregar_tarea(Tarea.crear(nombre="Barrer"))
@@ -132,7 +128,7 @@ def test_cambios_de_responsable_guardan(tmp_path):
 
 def test_una_operacion_que_falla_no_guarda(tmp_path):
     ruta = tmp_path / "datos.json"
-    repositorio = RepositorioJson(ruta)
+    repositorio = repositorio_de(tmp_path)
     servicio = ServicioHogar(repositorio)
     servicio.agregar_tarea(Tarea.crear(nombre="Barrer"))
     contenido_antes = ruta.read_bytes()
@@ -161,13 +157,6 @@ def test_el_servicio_exige_que_cargar_devuelva_un_estado():
 
 
 def test_un_fallo_al_guardar_se_propaga():
-    class RepositorioQueFalla:
-        def cargar(self) -> Estado | None:
-            return None
-
-        def guardar(self, estado: Estado) -> None:
-            raise ErrorDeDatosGuardados("no se pudo guardar")
-
     servicio = ServicioHogar(RepositorioQueFalla())
 
     with pytest.raises(ErrorDeDatosGuardados, match="no se pudo guardar"):

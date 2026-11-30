@@ -3,16 +3,12 @@
 import re
 from datetime import date, timedelta
 
-from fastapi.testclient import TestClient
-
-from app.adaptadores.http import crear_app
-from app.infraestructura.repositorio_json import RepositorioJson
-from app.servicio_hogar import ServicioHogar
-
-
-def _client(tmp_path) -> TestClient:
-    app = crear_app(ServicioHogar(RepositorioJson(tmp_path / "datos.json")))
-    return TestClient(app, follow_redirects=False)
+from tests.ayudas import (
+    ORDEN_POR_VENCIMIENTO,
+    cliente_web,
+    fechas_de_vencimiento,
+    repositorio_de,
+)
 
 
 def _comida(nombre: str = "Bife", medio: str = "refrigerada") -> dict[str, str]:
@@ -25,7 +21,7 @@ def _comida(nombre: str = "Bife", medio: str = "refrigerada") -> dict[str, str]:
 
 
 def test_inicio_y_navegacion(tmp_path):
-    cliente = _client(tmp_path)
+    cliente = cliente_web(repositorio_de(tmp_path))
 
     assert cliente.get("/").status_code == 200
     pagina = cliente.get("/web")
@@ -35,7 +31,7 @@ def test_inicio_y_navegacion(tmp_path):
 
 
 def test_layout_carga_el_script_de_formularios(tmp_path):
-    cliente = _client(tmp_path)
+    cliente = cliente_web(repositorio_de(tmp_path))
 
     pagina = cliente.get("/web")
     assert "/web/estatico/formularios.js" in pagina.text
@@ -43,7 +39,7 @@ def test_layout_carga_el_script_de_formularios(tmp_path):
 
 
 def test_layout_ofrece_boton_de_tema(tmp_path):
-    cliente = _client(tmp_path)
+    cliente = cliente_web(repositorio_de(tmp_path))
 
     pagina = cliente.get("/web").text
 
@@ -55,7 +51,7 @@ def test_layout_ofrece_boton_de_tema(tmp_path):
 
 
 def test_los_estilos_definen_ambos_temas(tmp_path):
-    cliente = _client(tmp_path)
+    cliente = cliente_web(repositorio_de(tmp_path))
 
     estilos = cliente.get("/web/estatico/estilos.css").text
 
@@ -65,7 +61,7 @@ def test_los_estilos_definen_ambos_temas(tmp_path):
 
 
 def test_inicio_muestra_resumen_y_navegacion_activa(tmp_path):
-    cliente = _client(tmp_path)
+    cliente = cliente_web(repositorio_de(tmp_path))
     cliente.post("/web/comidas/nueva", data=_comida())
     cliente.post("/web/tareas/nueva", data={"nombre": "Lavar"})
 
@@ -76,14 +72,14 @@ def test_inicio_muestra_resumen_y_navegacion_activa(tmp_path):
 
 
 def test_estilos_y_efectos_se_sirven(tmp_path):
-    cliente = _client(tmp_path)
+    cliente = cliente_web(repositorio_de(tmp_path))
 
     assert cliente.get("/web/estatico/estilos.css").status_code == 200
     assert cliente.get("/web/estatico/efectos.js").status_code == 200
 
 
 def test_agregar_comida_por_formulario_se_ve_en_la_web_y_en_la_api(tmp_path):
-    cliente = _client(tmp_path)
+    cliente = cliente_web(repositorio_de(tmp_path))
 
     respuesta = cliente.post("/web/comidas/nueva", data=_comida())
 
@@ -98,7 +94,7 @@ def test_agregar_comida_por_formulario_se_ve_en_la_web_y_en_la_api(tmp_path):
 
 
 def test_agregar_comida_con_espacios_intermedios_suma_la_cantidad(tmp_path):
-    cliente = _client(tmp_path)
+    cliente = cliente_web(repositorio_de(tmp_path))
 
     cliente.post("/web/comidas/nueva", data=_comida("Vacio", medio="congelada"))
     cliente.post("/web/comidas/nueva", data=_comida("Va cio", medio="congelada"))
@@ -110,7 +106,7 @@ def test_agregar_comida_con_espacios_intermedios_suma_la_cantidad(tmp_path):
 
 
 def test_el_formulario_conserva_los_tipos_pasta_y_lacteo(tmp_path):
-    cliente = _client(tmp_path)
+    cliente = cliente_web(repositorio_de(tmp_path))
     for nombre, tipo in (("Fideos", "pasta"), ("Leche", "lacteo")):
         datos = _comida(nombre)
         datos["tipo"] = tipo
@@ -124,7 +120,7 @@ def test_el_formulario_conserva_los_tipos_pasta_y_lacteo(tmp_path):
 
 
 def test_formulario_con_fecha_invalida_muestra_error_y_no_guarda(tmp_path):
-    cliente = _client(tmp_path)
+    cliente = cliente_web(repositorio_de(tmp_path))
     datos = _comida()
     datos["fecha_vencimiento"] = "no-es-una-fecha"
 
@@ -136,7 +132,7 @@ def test_formulario_con_fecha_invalida_muestra_error_y_no_guarda(tmp_path):
 
 
 def test_comidas_filtra_por_heladera_o_freezer(tmp_path):
-    cliente = _client(tmp_path)
+    cliente = cliente_web(repositorio_de(tmp_path))
     cliente.post("/web/comidas/nueva", data=_comida("Bife"))
     cliente.post("/web/comidas/nueva", data=_comida("Helado", medio="congelada"))
 
@@ -158,7 +154,7 @@ def test_comidas_filtra_por_heladera_o_freezer(tmp_path):
 
 
 def test_comidas_con_medio_invalido_muestra_error(tmp_path):
-    cliente = _client(tmp_path)
+    cliente = cliente_web(repositorio_de(tmp_path))
 
     respuesta = cliente.get("/web/comidas", params={"medio": "tibio"})
 
@@ -167,7 +163,7 @@ def test_comidas_con_medio_invalido_muestra_error(tmp_path):
 
 
 def test_heladera_3d_y_three_se_sirven_solo_en_comidas(tmp_path):
-    cliente = _client(tmp_path)
+    cliente = cliente_web(repositorio_de(tmp_path))
 
     comidas = cliente.get("/web/comidas")
     assert "data-heladera-3d" in comidas.text
@@ -194,7 +190,7 @@ def test_heladera_3d_y_three_se_sirven_solo_en_comidas(tmp_path):
 
 
 def test_las_acciones_vuelven_al_medio_correspondiente(tmp_path):
-    cliente = _client(tmp_path)
+    cliente = cliente_web(repositorio_de(tmp_path))
 
     alta = cliente.post("/web/comidas/nueva", data=_comida("Bife"))
     assert alta.status_code == 303
@@ -216,7 +212,7 @@ def test_las_acciones_vuelven_al_medio_correspondiente(tmp_path):
 
 
 def test_mover_y_quitar_comida_por_formulario(tmp_path):
-    cliente = _client(tmp_path)
+    cliente = cliente_web(repositorio_de(tmp_path))
     cliente.post("/web/comidas/nueva", data=_comida())
 
     movida = cliente.post(
@@ -240,7 +236,7 @@ def test_mover_y_quitar_comida_por_formulario(tmp_path):
 
 
 def test_tareas_por_formulario(tmp_path):
-    cliente = _client(tmp_path)
+    cliente = cliente_web(repositorio_de(tmp_path))
     datos = {
         "nombre": "Sacar la basura",
         "responsable": "Ana",
@@ -281,7 +277,7 @@ def test_tareas_por_formulario(tmp_path):
 
 
 def test_las_acciones_de_la_tarea_estan_dentro_de_detalles(tmp_path):
-    cliente = _client(tmp_path)
+    cliente = cliente_web(repositorio_de(tmp_path))
     cliente.post("/web/tareas/nueva", data={"nombre": "Lavar", "responsable": "Ana"})
 
     pagina = cliente.get("/web/tareas").text
@@ -301,7 +297,7 @@ def test_las_acciones_de_la_tarea_estan_dentro_de_detalles(tmp_path):
 
 
 def test_tareas_se_agrupan_en_un_tablero_de_tres_columnas(tmp_path):
-    cliente = _client(tmp_path)
+    cliente = cliente_web(repositorio_de(tmp_path))
     cliente.post("/web/tareas/nueva", data={"nombre": "Lavar los platos"})
     cliente.post("/web/tareas/nueva", data={"nombre": "Regar las plantas"})
     cliente.post("/web/tareas/nueva", data={"nombre": "Pagar la luz"})
@@ -331,7 +327,7 @@ def test_tareas_se_agrupan_en_un_tablero_de_tres_columnas(tmp_path):
 
 
 def test_el_tablero_prepara_el_movimiento_sin_recargar(tmp_path):
-    cliente = _client(tmp_path)
+    cliente = cliente_web(repositorio_de(tmp_path))
     cliente.post(
         "/web/tareas/nueva", data={"nombre": "Lavar", "fecha_limite": "2026-12-01"}
     )
@@ -352,7 +348,7 @@ def test_el_tablero_prepara_el_movimiento_sin_recargar(tmp_path):
 
 
 def test_estado_de_tarea_invalido_muestra_error(tmp_path):
-    cliente = _client(tmp_path)
+    cliente = cliente_web(repositorio_de(tmp_path))
     cliente.post("/web/tareas/nueva", data={"nombre": "Lavar"})
 
     respuesta = cliente.post(
@@ -365,7 +361,7 @@ def test_estado_de_tarea_invalido_muestra_error(tmp_path):
 
 
 def test_mover_tarea_desde_el_tablero_responde_sin_redirigir(tmp_path):
-    cliente = _client(tmp_path)
+    cliente = cliente_web(repositorio_de(tmp_path))
     cliente.post("/web/tareas/nueva", data={"nombre": "Lavar"})
 
     respuesta = cliente.post(
@@ -380,7 +376,7 @@ def test_mover_tarea_desde_el_tablero_responde_sin_redirigir(tmp_path):
 
 
 def test_el_tablero_recibe_el_error_en_json(tmp_path):
-    cliente = _client(tmp_path)
+    cliente = cliente_web(repositorio_de(tmp_path))
     cliente.post("/web/tareas/nueva", data={"nombre": "Lavar"})
 
     respuesta = cliente.post(
@@ -394,28 +390,24 @@ def test_el_tablero_recibe_el_error_en_json(tmp_path):
 
 
 def test_la_web_muestra_vencimientos_y_ordena_las_comidas(tmp_path):
-    cliente = _client(tmp_path)
-    hoy = date.today()
-    casos = (("Lejana", 20), ("Vencida", -1), ("Manana", 1), ("SinFecha", None))
-    for nombre, dias in casos:
+    cliente = cliente_web(repositorio_de(tmp_path))
+    for nombre, fecha in fechas_de_vencimiento(date.today()):
         datos = _comida(nombre)
         datos["tipo"] = "otro"
-        if dias is not None:
-            datos["fecha_vencimiento"] = (hoy + timedelta(days=dias)).isoformat()
+        if fecha is not None:
+            datos["fecha_vencimiento"] = fecha.isoformat()
         assert cliente.post("/web/comidas/nueva", data=datos).status_code == 303
 
     texto = cliente.get("/web/comidas", params={"medio": "refrigerada"}).text
 
-    for etiqueta in ("Vencida", "Vence en 1 día", "Vence en 20 días", "sin fecha"):
+    for etiqueta in ("Vencida", "Vence en 2 días", "Vence en 20 días", "sin fecha"):
         assert etiqueta in texto
-    posiciones = [
-        texto.index(f">{nombre}</td>") for nombre in ("Vencida", "Manana", "Lejana", "SinFecha")
-    ]
+    posiciones = [texto.index(f">{nombre}</td>") for nombre in ORDEN_POR_VENCIMIENTO]
     assert posiciones == sorted(posiciones)
 
 
 def test_la_web_muestra_vencimientos_y_ordena_las_tareas(tmp_path):
-    cliente = _client(tmp_path)
+    cliente = cliente_web(repositorio_de(tmp_path))
     hoy = date.today()
     casos = (("Lejana", 20), ("Vencida", -1), ("Hoy", 0), ("SinFecha", None), ("HechaVieja", -5))
     for nombre, dias in casos:
