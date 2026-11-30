@@ -1,7 +1,7 @@
 """Contratos entre el dominio y el mundo exterior.
 
 El dominio y la aplicación solo conocen estos contratos. El medio real (JSON
-hoy, SQLite mañana) se decide en la infraestructura y se conecta aquí.
+hoy, Postgres mañana) se decide en la infraestructura y se conecta aquí.
 """
 
 from __future__ import annotations
@@ -13,10 +13,10 @@ from app.estado import Estado
 
 @runtime_checkable
 class RepositorioEstado(Protocol):
-    """Guarda y carga el estado completo del hogar."""
+    """Guarda y carga el estado de un hogar identificado por su hash."""
 
-    def cargar(self) -> Estado | None:
-        """Devuelve el estado guardado, o None si todavía no hay ninguno."""
+    def cargar(self, hogar_id: str) -> Estado | None:
+        """Devuelve el estado de ese hogar, o None si todavía no tiene uno."""
 
-    def guardar(self, estado: Estado) -> None:
-        """Guarda el estado, reemplazando al anterior."""
+    def guardar(self, estado: Estado, hogar_id: str) -> None:
+        """Guarda el estado de ese hogar, reemplazando al anterior."""

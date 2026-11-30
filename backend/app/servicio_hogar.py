@@ -17,19 +17,23 @@ from app.domain.tareas.persona import Persona
 from app.domain.tareas.tarea import EstadoTarea, Tarea
 from app.domain.vencimientos import ordenar_por_vencimiento
 from app.estado import Estado
+from app.hogares import es_id_valido
 from app.puertos import RepositorioEstado
 
 
 class ServicioHogar:
     """Administra el estado del hogar y lo persiste después de cada cambio."""
 
-    def __init__(self, repositorio: RepositorioEstado) -> None:
+    def __init__(self, repositorio: RepositorioEstado, hogar_id: str) -> None:
         if not isinstance(repositorio, RepositorioEstado):
             raise ObjetoInvalidoError("El repositorio debe cumplir RepositorioEstado")
-        estado = repositorio.cargar()
+        if not es_id_valido(hogar_id):
+            raise ObjetoInvalidoError("El id de hogar no es válido")
+        estado = repositorio.cargar(hogar_id)
         if estado is not None and not isinstance(estado, Estado):
             raise ObjetoInvalidoError("El repositorio debe devolver un Estado o None")
         self._repositorio = repositorio
+        self._hogar_id = hogar_id
         self._estado = estado if estado is not None else Estado()
 
     def get_estado(self) -> Estado:
@@ -128,4 +132,4 @@ class ServicioHogar:
         return self._estado.get_contenedor(medio)
 
     def _guardar(self) -> None:
-        self._repositorio.guardar(self._estado)
+        self._repositorio.guardar(self._estado, self._hogar_id)

@@ -11,9 +11,8 @@ from app.domain.tareas import EstadoTarea, Persona, Tarea
 from app.estado import Estado
 from app.infraestructura.errores import ErrorDeDatosGuardados
 from app.infraestructura.mapper import VERSION_FORMATO, estado_a_datos
-from app.infraestructura.repositorio_json import RepositorioJson
 from app.puertos import RepositorioEstado
-from tests.ayudas import repositorio_de, ruta_de
+from tests.ayudas import HOGAR_TEST, archivo_de, repositorio_de
 
 
 def test_el_repositorio_json_cumple_el_puerto(tmp_path):
@@ -21,21 +20,20 @@ def test_el_repositorio_json_cumple_el_puerto(tmp_path):
 
 
 def test_el_repositorio_no_guarda_objetos_que_no_sean_estado(tmp_path):
-    ruta = ruta_de(tmp_path)
+    ruta = archivo_de(tmp_path)
 
     with pytest.raises(ObjetoInvalidoError):
-        RepositorioJson(ruta).guardar({"heladera": []})
+        repositorio_de(tmp_path).guardar({"heladera": []}, HOGAR_TEST)
 
     assert not ruta.exists()
 
 
 def test_sin_archivo_no_hay_estado_guardado(tmp_path):
-    assert repositorio_de(tmp_path).cargar() is None
+    assert repositorio_de(tmp_path).cargar(HOGAR_TEST) is None
 
 
 def test_ida_y_vuelta_conserva_comidas_contenedores_y_tareas(tmp_path):
-    ruta = ruta_de(tmp_path)
-    repositorio = RepositorioJson(ruta)
+    repositorio = repositorio_de(tmp_path)
     estado = Estado()
 
     bife = Carne.crear(nombre="Bife", fecha_vencimiento=date(2027, 1, 15), cantidad=2)
@@ -53,9 +51,9 @@ def test_ida_y_vuelta_conserva_comidas_contenedores_y_tareas(tmp_path):
             fecha_limite=date(2026, 12, 1),
         )
     )
-    repositorio.guardar(estado)
+    repositorio.guardar(estado, HOGAR_TEST)
 
-    cargado = repositorio.cargar()
+    cargado = repositorio.cargar(HOGAR_TEST)
 
     assert cargado is not None
     bife_guardado = cargado.heladera.get_comida_por_nombre("bife")
@@ -86,9 +84,9 @@ def test_la_fecha_estimada_no_se_recalcula_al_cargar(tmp_path):
     fruta = Fruta.crear(nombre="Manzanas", cantidad=1)
     estado.heladera.agregar_comida(fruta)
     fecha_guardada = fruta.get_fecha_vencimiento()
-    repositorio.guardar(estado)
+    repositorio.guardar(estado, HOGAR_TEST)
 
-    cargado = repositorio.cargar()
+    cargado = repositorio.cargar(HOGAR_TEST)
     fruta_cargada = cargado.heladera.get_comida_por_nombre("Manzanas")
 
     assert fruta_cargada.get_fecha_vencimiento() == fecha_guardada
@@ -99,9 +97,9 @@ def test_la_comida_cargada_vuelve_a_pertenecer_a_un_contenedor(tmp_path):
     repositorio = repositorio_de(tmp_path)
     estado = Estado()
     estado.heladera.agregar_comida(Carne.crear(nombre="Bife", cantidad=1))
-    repositorio.guardar(estado)
+    repositorio.guardar(estado, HOGAR_TEST)
 
-    cargado = repositorio.cargar()
+    cargado = repositorio.cargar(HOGAR_TEST)
     bife = cargado.heladera.get_comida_por_nombre("Bife")
 
     with pytest.raises(ComidaEnUsoError):
@@ -114,11 +112,11 @@ def test_la_comida_cargada_vuelve_a_pertenecer_a_un_contenedor(tmp_path):
 
 
 def test_el_json_no_guarda_el_contenedor_pero_si_los_datos_propios(tmp_path):
-    ruta = ruta_de(tmp_path)
+    ruta = archivo_de(tmp_path)
     estado = Estado()
     estado.heladera.agregar_comida(Carne.crear(nombre="Bife", cantidad=1))
     estado.freezer.agregar_comida(Pescado.crear(nombre="Merluza", cantidad=1, origen="mar"))
-    RepositorioJson(ruta).guardar(estado)
+    repositorio_de(tmp_path).guardar(estado, HOGAR_TEST)
 
     datos = json.loads(ruta.read_text(encoding="utf-8"))
     bife = datos["heladera"][0]
@@ -133,35 +131,35 @@ def test_el_json_no_guarda_el_contenedor_pero_si_los_datos_propios(tmp_path):
 
 
 def test_escritura_atomica_no_deja_archivos_temporales(tmp_path):
-    ruta = ruta_de(tmp_path)
-    repositorio = RepositorioJson(ruta)
+    ruta = archivo_de(tmp_path)
+    repositorio = repositorio_de(tmp_path)
 
-    repositorio.guardar(Estado())
+    repositorio.guardar(Estado(), HOGAR_TEST)
 
     assert ruta.exists()
     assert list(tmp_path.glob("*.tmp")) == []
 
 
 def test_un_json_roto_se_rechaza_con_error_claro(tmp_path):
-    ruta = ruta_de(tmp_path)
+    ruta = archivo_de(tmp_path)
     ruta.write_text("{ esto no es json", encoding="utf-8")
 
     with pytest.raises(ErrorDeDatosGuardados):
-        RepositorioJson(ruta).cargar()
+        repositorio_de(tmp_path).cargar(HOGAR_TEST)
 
 
 def test_una_version_desconocida_se_rechaza(tmp_path):
-    ruta = ruta_de(tmp_path)
+    ruta = archivo_de(tmp_path)
     datos = estado_a_datos(Estado())
     datos["version"] = VERSION_FORMATO + 1
     ruta.write_text(json.dumps(datos), encoding="utf-8")
 
     with pytest.raises(ErrorDeDatosGuardados, match="Versión de datos"):
-        RepositorioJson(ruta).cargar()
+        repositorio_de(tmp_path).cargar(HOGAR_TEST)
 
 
 def test_comidas_equivalentes_en_el_json_se_fusionan_al_cargar(tmp_path):
-    ruta = ruta_de(tmp_path)
+    ruta = archivo_de(tmp_path)
     datos = estado_a_datos(Estado())
     datos["freezer"] = [
         {
@@ -181,7 +179,7 @@ def test_comidas_equivalentes_en_el_json_se_fusionan_al_cargar(tmp_path):
     ]
     ruta.write_text(json.dumps(datos), encoding="utf-8")
 
-    estado = RepositorioJson(ruta).cargar()
+    estado = repositorio_de(tmp_path).cargar(HOGAR_TEST)
 
     comidas = estado.freezer.get_comidas()
     assert len(comidas) == 1
@@ -191,7 +189,7 @@ def test_comidas_equivalentes_en_el_json_se_fusionan_al_cargar(tmp_path):
 
 
 def test_comidas_repetidas_con_tipos_distintos_se_rechazan(tmp_path):
-    ruta = ruta_de(tmp_path)
+    ruta = archivo_de(tmp_path)
     datos = estado_a_datos(Estado())
     datos["heladera"] = [
         {
@@ -212,14 +210,40 @@ def test_comidas_repetidas_con_tipos_distintos_se_rechazan(tmp_path):
     ruta.write_text(json.dumps(datos), encoding="utf-8")
 
     with pytest.raises(ErrorDeDatosGuardados, match="mismo nombre y tipo"):
-        RepositorioJson(ruta).cargar()
+        repositorio_de(tmp_path).cargar(HOGAR_TEST)
 
 
 def test_un_campo_faltante_se_rechaza(tmp_path):
-    ruta = ruta_de(tmp_path)
+    ruta = archivo_de(tmp_path)
     datos = estado_a_datos(Estado())
     datos["heladera"] = [{"nombre": "Bife", "tipo": "carne"}]
     ruta.write_text(json.dumps(datos), encoding="utf-8")
 
     with pytest.raises(ErrorDeDatosGuardados, match="fecha_vencimiento"):
-        RepositorioJson(ruta).cargar()
+        repositorio_de(tmp_path).cargar(HOGAR_TEST)
+
+
+def test_cada_hogar_guarda_su_propio_estado(tmp_path):
+    repositorio = repositorio_de(tmp_path)
+    otro_hogar = "b" * 64
+    estado = Estado()
+    estado.heladera.agregar_comida(Carne.crear(nombre="Bife", cantidad=1))
+    repositorio.guardar(estado, HOGAR_TEST)
+
+    assert repositorio.cargar(otro_hogar) is None
+
+    otro_estado = Estado()
+    otro_estado.heladera.agregar_comida(Carne.crear(nombre="Bife", cantidad=5))
+    repositorio.guardar(otro_estado, otro_hogar)
+
+    assert repositorio.cargar(HOGAR_TEST).heladera.get_comidas()[0].get_cantidad() == 1
+    assert repositorio.cargar(otro_hogar).heladera.get_comidas()[0].get_cantidad() == 5
+
+
+def test_el_repositorio_rechaza_ids_de_hogar_invalidos(tmp_path):
+    repositorio = repositorio_de(tmp_path)
+
+    with pytest.raises(ObjetoInvalidoError):
+        repositorio.cargar("../otro")
+    with pytest.raises(ObjetoInvalidoError):
+        repositorio.guardar(Estado(), "../otro")

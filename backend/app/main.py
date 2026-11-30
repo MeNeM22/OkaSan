@@ -18,6 +18,7 @@ from app.adaptadores.http import (
     VARIABLE_RUTA_DATOS,
     crear_app,
 )
+from app.hogares import hash_token
 from app.infraestructura.repositorio_json import RepositorioJson
 from app.infraestructura.repositorio_supabase import RepositorioSupabase
 from app.puertos import RepositorioEstado
@@ -41,4 +42,7 @@ def crear_repositorio() -> RepositorioEstado:
     return RepositorioJson(os.getenv(VARIABLE_RUTA_DATOS, RUTA_DATOS_POR_DEFECTO))
 
 
-app = crear_app(ServicioHogar(crear_repositorio()))
+# Hasta el paso 3 hay un único hogar. La resolución por link llega después.
+HOGAR_UNICO = hash_token("hogar-unico")
+
+app = crear_app(ServicioHogar(crear_repositorio(), HOGAR_UNICO))

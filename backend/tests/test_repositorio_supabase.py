@@ -17,6 +17,7 @@ from app.infraestructura.mapper import estado_a_datos
 from app.infraestructura.repositorio_json import RepositorioJson
 from app.infraestructura.repositorio_supabase import RepositorioSupabase
 from app.puertos import RepositorioEstado
+from tests.ayudas import HOGAR_TEST
 
 
 class ConexionFalsa:
@@ -70,7 +71,7 @@ def test_sin_dsn_no_se_puede_crear():
 def test_sin_fila_no_hay_estado(monkeypatch):
     monkeypatch.setattr(modulo.psycopg, "connect", _conectar(ConexionFalsa()))
 
-    assert RepositorioSupabase("postgresql://ejemplo").cargar() is None
+    assert RepositorioSupabase("postgresql://ejemplo").cargar(HOGAR_TEST) is None
 
 
 def test_carga_el_estado_guardado(monkeypatch):
@@ -78,18 +79,18 @@ def test_carga_el_estado_guardado(monkeypatch):
     conexion = ConexionFalsa((datos,))
     monkeypatch.setattr(modulo.psycopg, "connect", _conectar(conexion))
 
-    cargado = RepositorioSupabase("postgresql://ejemplo").cargar()
+    cargado = RepositorioSupabase("postgresql://ejemplo").cargar(HOGAR_TEST)
 
     assert cargado is not None
     assert cargado.heladera.get_comida_por_nombre("bife").get_cantidad() == 2
-    assert "SELECT datos FROM estado" in conexion.sentencias[0][0]
+    assert "SELECT datos FROM estado WHERE hogar = %s" in conexion.sentencias[0][0]
 
 
 def test_carga_datos_que_vienen_como_texto(monkeypatch):
     datos = json.dumps(estado_a_datos(_estado_con_comida()), ensure_ascii=False)
     monkeypatch.setattr(modulo.psycopg, "connect", _conectar(ConexionFalsa((datos,))))
 
-    cargado = RepositorioSupabase("postgresql://ejemplo").cargar()
+    cargado = RepositorioSupabase("postgresql://ejemplo").cargar(HOGAR_TEST)
 
     assert cargado is not None
     assert cargado.heladera.get_comida_por_nombre("bife") is not None
@@ -100,18 +101,18 @@ def test_guarda_el_documento_completo_con_upsert(monkeypatch):
     conexion = ConexionFalsa()
     monkeypatch.setattr(modulo.psycopg, "connect", _conectar(conexion))
 
-    RepositorioSupabase("postgresql://ejemplo").guardar(estado)
+    RepositorioSupabase("postgresql://ejemplo").guardar(estado, HOGAR_TEST)
 
     sql, params = conexion.sentencias[0]
-    assert "ON CONFLICT (id) DO UPDATE" in sql
+    assert "ON CONFLICT (hogar) DO UPDATE" in sql
     assert conexion.opciones["prepare_threshold"] is None
-    assert params[0] == 1
+    assert params[0] == HOGAR_TEST
     assert json.loads(params[1]) == estado_a_datos(estado)
 
 
 def test_rechaza_objetos_que_no_sean_estado():
     with pytest.raises(ObjetoInvalidoError, match="Solo se puede guardar"):
-        RepositorioSupabase("postgresql://ejemplo").guardar({"heladera": []})
+        RepositorioSupabase("postgresql://ejemplo").guardar({"heladera": []}, HOGAR_TEST)
 
 
 def test_errores_de_la_base_se_tradicen(monkeypatch):
@@ -120,9 +121,9 @@ def test_errores_de_la_base_se_tradicen(monkeypatch):
     repositorio = RepositorioSupabase("postgresql://ejemplo")
 
     with pytest.raises(ErrorDeDatosGuardados, match="No se pudo leer"):
-        repositorio.cargar()
+        repositorio.cargar(HOGAR_TEST)
     with pytest.raises(ErrorDeDatosGuardados, match="No se pudo guardar"):
-        repositorio.guardar(Estado())
+        repositorio.guardar(Estado(), HOGAR_TEST)
 
 
 def test_main_elige_supabase_cuando_se_pide(monkeypatch):

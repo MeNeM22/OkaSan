@@ -14,6 +14,7 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 
+from app.hogares import es_token_valido, hash_token
 from app.infraestructura.errores import ErrorDeDatosGuardados
 from app.infraestructura.mapper import datos_a_estado
 from app.infraestructura.repositorio_supabase import RepositorioSupabase
@@ -23,6 +24,14 @@ load_dotenv(RUTA_BACKEND / ".env")
 
 
 def main() -> int:
+    if len(sys.argv) != 2 or not es_token_valido(sys.argv[1]):
+        print(
+            "Uso: uv run python scripts/migrar_a_supabase.py <token-del-hogar>",
+            file=sys.stderr,
+        )
+        return 1
+
+    hogar_id = hash_token(sys.argv[1])
     dsn = os.getenv("DATABASE_URL")
     if not dsn:
         print("Falta DATABASE_URL en el entorno o en backend/.env", file=sys.stderr)
@@ -34,13 +43,13 @@ def main() -> int:
         return 1
 
     repositorio = RepositorioSupabase(dsn)
-    if repositorio.cargar() is not None:
+    if repositorio.cargar(hogar_id) is not None:
         print("Supabase ya tiene un estado; no se sobrescribió nada.", file=sys.stderr)
         return 1
 
     try:
         datos = json.loads(ruta.read_text(encoding="utf-8"))
-        repositorio.guardar(datos_a_estado(datos))
+        repositorio.guardar(datos_a_estado(datos), hogar_id)
     except (ErrorDeDatosGuardados, OSError, json.JSONDecodeError) as exc:
         print(f"No se pudo migrar el estado: {exc}", file=sys.stderr)
         return 1

@@ -7,16 +7,16 @@ import pytest
 
 from app.infraestructura.errores import ErrorDeDatosGuardados
 from app.infraestructura.mapper import VERSION_FORMATO
-from app.infraestructura.repositorio_json import RepositorioJson
 from app.servicio_hogar import ServicioHogar
 from tests.ayudas import (
     DIAS_POR_VENCIMIENTO,
+    HOGAR_TEST,
     ORDEN_POR_VENCIMIENTO,
     RepositorioQueFalla,
+    archivo_de,
     cliente_api,
     fechas_de_vencimiento,
     repositorio_de,
-    ruta_de,
 )
 
 
@@ -246,11 +246,11 @@ def test_tarea_duplicada_devuelve_409(tmp_path):
 
 
 def test_un_archivo_roto_falla_al_arrancar(tmp_path):
-    ruta = ruta_de(tmp_path)
+    ruta = archivo_de(tmp_path)
     ruta.write_text(json.dumps({"version": 99}), encoding="utf-8")
 
     with pytest.raises(ErrorDeDatosGuardados, match="Versión de datos"):
-        ServicioHogar(RepositorioJson(ruta))
+        ServicioHogar(repositorio_de(tmp_path), HOGAR_TEST)
 
 
 def test_un_fallo_al_guardar_devuelve_500():

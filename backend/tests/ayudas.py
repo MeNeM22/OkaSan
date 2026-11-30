@@ -14,31 +14,35 @@ from app.infraestructura.repositorio_json import RepositorioJson
 from app.puertos import RepositorioEstado
 from app.servicio_hogar import ServicioHogar
 
+HOGAR_TEST = "a" * 64
+
 
 class RepositorioQueFalla:
     """Repositorio que falla al guardar, para probar la traducción de errores."""
 
-    def cargar(self) -> Estado | None:
+    def cargar(self, hogar_id: str) -> Estado | None:
         return None
 
-    def guardar(self, estado: Estado) -> None:
+    def guardar(self, estado: Estado, hogar_id: str) -> None:
         raise ErrorDeDatosGuardados("no se pudo guardar")
 
 
-def ruta_de(tmp_path: Path) -> Path:
-    return tmp_path / "datos.json"
+def archivo_de(tmp_path: Path, hogar_id: str = HOGAR_TEST) -> Path:
+    return tmp_path / f"{hogar_id}.json"
 
 
 def repositorio_de(tmp_path: Path) -> RepositorioJson:
-    return RepositorioJson(ruta_de(tmp_path))
+    return RepositorioJson(tmp_path)
 
 
 def cliente_api(repositorio: RepositorioEstado) -> TestClient:
-    return TestClient(crear_app(ServicioHogar(repositorio)))
+    return TestClient(crear_app(ServicioHogar(repositorio, HOGAR_TEST)))
 
 
 def cliente_web(repositorio: RepositorioEstado) -> TestClient:
-    return TestClient(crear_app(ServicioHogar(repositorio)), follow_redirects=False)
+    return TestClient(
+        crear_app(ServicioHogar(repositorio, HOGAR_TEST)), follow_redirects=False
+    )
 
 
 # Un solo juego de casos para las pruebas de orden por vencimiento de la API y
