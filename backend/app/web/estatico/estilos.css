@@ -683,38 +683,136 @@ select:focus-visible {
   min-height: 260px;
 }
 
-/* Bienvenida: crear un hogar o unirse al de otra persona. */
-.bienvenida {
+/* Acceso: bienvenida para crear un hogar o unirse al de otra persona. */
+.acceso {
   display: grid;
-  gap: 1.8rem;
-  padding: 1rem 0 2.4rem;
+  align-content: center;
+  gap: 1.7rem;
+  min-height: calc(100vh - 15rem);
+  max-width: 940px;
+  margin-inline: auto;
+  padding: 0.5rem 0 1rem;
 }
 
-.bienvenida__intro {
-  max-width: 62ch;
+.acceso__intro {
+  max-width: 620px;
+  margin-inline: auto;
+  text-align: center;
 }
 
-.bienvenida__opciones {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 1rem;
-  align-items: start;
-}
-
-.bienvenida__opcion .panel__cuerpo {
-  display: grid;
-  gap: 1rem;
-  align-content: start;
-}
-
-.bienvenida__texto {
+.acceso__sobre {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65rem;
   margin: 0;
   color: var(--texto-suave);
-  line-height: 1.6;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
 }
 
-.bienvenida__opcion form {
+.acceso__sobre::before,
+.acceso__sobre::after {
+  content: "";
+  width: 1.6rem;
+  height: 1px;
+  background: var(--borde);
+}
+
+.acceso__titulo {
+  margin: 0.7rem 0 0.75rem;
+  font-family: "Fraunces", Georgia, serif;
+  font-size: clamp(2rem, 4.2vw, 2.8rem);
+  line-height: 1.08;
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+
+.acceso__bajada {
+  margin: 0 auto;
+  max-width: 54ch;
+  color: var(--texto-suave);
+  font-size: 1rem;
+  line-height: 1.6;
+  text-wrap: pretty;
+}
+
+.acceso__tarjeta {
+  border: 1px solid var(--borde);
+  border-radius: calc(var(--radio) + 4px);
+  background: var(--panel);
+  box-shadow: var(--sombra);
+  overflow: hidden;
+}
+
+.acceso__opcion {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(280px, 340px);
+  gap: 1.4rem 2.4rem;
+  align-items: center;
+  padding: 1.5rem 1.6rem;
+}
+
+.acceso__opcion + .acceso__opcion {
+  border-top: 1px solid var(--borde);
+}
+
+.acceso__opcion-info {
+  display: flex;
+  align-items: flex-start;
+  gap: 1rem;
+}
+
+.acceso__icono {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  flex: 0 0 auto;
+  border: 1px solid var(--borde);
+  border-radius: 12px;
+  background: var(--fondo-2);
+  color: var(--primario);
+}
+
+.acceso__icono svg {
+  width: 21px;
+  height: 21px;
+}
+
+.acceso__titulo-opcion {
   margin: 0;
+  font-family: "Fraunces", Georgia, serif;
+  font-size: 1.18rem;
+  line-height: 1.2;
+  font-weight: 700;
+}
+
+.acceso__detalle {
+  margin: 0.25rem 0 0;
+  color: var(--texto-suave);
+  font-size: 0.9rem;
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+
+.acceso__accion {
+  display: grid;
+  gap: 0.65rem;
+  align-content: center;
+}
+
+.acceso__accion .boton {
+  width: 100%;
+}
+
+.acceso__nota {
+  margin: 0;
+  text-align: center;
+  color: var(--texto-suave);
+  font-size: 0.8rem;
 }
 
 .tarjeta-flotante {
@@ -1094,6 +1192,7 @@ select:focus-visible {
 .ayuda {
   color: var(--texto-suave);
   font-size: 0.78rem;
+  text-wrap: pretty;
 }
 
 [hidden] {
@@ -1213,8 +1312,20 @@ select:focus-visible {
     min-height: 220px;
   }
 
-  .bienvenida__opciones {
+  .acceso {
+    gap: 1.4rem;
+    min-height: auto;
+    padding: 0.5rem 0 1.5rem;
+  }
+
+  .acceso__opcion {
     grid-template-columns: 1fr;
+    gap: 1.1rem;
+    padding: 1.25rem;
+  }
+
+  .acceso__titulo {
+    font-size: clamp(1.8rem, 8vw, 2.3rem);
   }
 
   .barra__interior {
@@ -1264,6 +1375,7 @@ select:focus-visible {
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }

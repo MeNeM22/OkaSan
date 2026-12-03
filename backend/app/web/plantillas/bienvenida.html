@@ -1,76 +1,96 @@
 {% extends "layout.html" %} {% block contenido %}
-<section class="bienvenida">
-  <div class="bienvenida__intro aparecer">
-    <span class="pill">
-      <span class="punto" aria-hidden="true"></span>
-      Bienvenido
-    </span>
-    <h1 class="titulo">Tu hogar, <span class="titulo__degrade">en un solo lugar.</span></h1>
-    <p class="bajada">
-      Comidas, vencimientos y tareas de casa. Empezá creando un hogar nuevo o unite al que ya
-      usa tu familia.
+<section class="acceso" aria-labelledby="acceso-titulo">
+  <div class="acceso__intro aparecer">
+    <p class="acceso__sobre">Bienvenido a OkaSan</p>
+    <h1 id="acceso-titulo" class="acceso__titulo">
+      Tu hogar, <span class="titulo__degrade">en un solo lugar.</span>
+    </h1>
+    <p class="acceso__bajada">
+      Comidas, vencimientos y tareas de casa. Creá un hogar nuevo o unite al que ya usa tu
+      familia.
     </p>
   </div>
 
-  <div class="bienvenida__opciones">
-    <article class="panel panel--heladera bienvenida__opcion aparecer" style="--retraso: 0.08s">
-      <div class="panel__cabecera">
-        <span class="panel__icono" aria-hidden="true">✦</span>
+  <div class="acceso__tarjeta aparecer" style="--retraso: 0.08s">
+    <section class="acceso__opcion" aria-labelledby="crear-titulo">
+      <div class="acceso__opcion-info">
+        <span class="acceso__icono" aria-hidden="true">
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="M3 10.5 12 3l9 7.5" />
+            <path d="M5 9.5V21h14V9.5" />
+            <path d="M9.5 21v-6h5v6" />
+          </svg>
+        </span>
         <div>
-          <h2 class="panel__titulo">Crear un hogar</h2>
-          <p class="panel__subtitulo">Empezás de cero</p>
+          <h2 id="crear-titulo" class="acceso__titulo-opcion">Crear un hogar</h2>
+          <p class="acceso__detalle">
+            Empezás de cero. Te damos un link para compartir con tu familia.
+          </p>
         </div>
       </div>
-      <div class="panel__cuerpo">
-        <p class="bienvenida__texto">
-          Te damos un link para compartir con quien vive con vos. Quien lo abra ve la misma
-          heladera y las mismas tareas.
-        </p>
-        <form method="post" action="/web/nuevo">
-          <button class="boton" type="submit">
-            Crear hogar <span aria-hidden="true">→</span>
-          </button>
-        </form>
-      </div>
-    </article>
+      <form class="acceso__accion" method="post" action="/web/nuevo">
+        <button class="boton" type="submit">
+          Crear hogar <span aria-hidden="true">→</span>
+        </button>
+      </form>
+    </section>
 
-    <article class="panel panel--freezer bienvenida__opcion aparecer" style="--retraso: 0.16s">
-      <div class="panel__cabecera">
-        <span class="panel__icono" aria-hidden="true">↗</span>
+    <section class="acceso__opcion" aria-labelledby="unirse-titulo">
+      <div class="acceso__opcion-info">
+        <span class="acceso__icono" aria-hidden="true">
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4" />
+            <path d="m10 17 5-5-5-5" />
+            <path d="M15 12H3" />
+          </svg>
+        </span>
         <div>
-          <h2 class="panel__titulo">Unirme a un hogar</h2>
-          <p class="panel__subtitulo">Ya te compartieron el link</p>
+          <h2 id="unirse-titulo" class="acceso__titulo-opcion">Unirme a un hogar</h2>
+          <p class="acceso__detalle">
+            Pegá el link completo o el código de 22 caracteres que te pasaron.
+          </p>
         </div>
       </div>
-      <div class="panel__cuerpo">
-        <p class="bienvenida__texto">
-          Pegá el link completo o el código de 22 caracteres que te pasaron.
-        </p>
-        <form class="formulario" method="post" action="/web/unirse">
-          <div class="campo">
-            <label for="codigo">Código o link del hogar</label>
-            <input
-              id="codigo"
-              name="codigo"
-              type="text"
-              value="{{ codigo }}"
-              placeholder="Pegá el link o el código"
-              autocomplete="off"
-              autocapitalize="none"
-              spellcheck="false"
-              aria-describedby="ayuda-codigo"
-              required
-            />
-            <span id="ayuda-codigo" class="ayuda">
-              Si pegás el link completo, sacamos el código automáticamente.
-            </span>
-          </div>
-          <div class="formulario__acciones">
-            <button class="boton boton--suave" type="submit">Unirme</button>
-          </div>
-        </form>
-      </div>
-    </article>
+      <form class="acceso__accion" method="post" action="/web/unirse">
+        <div class="campo">
+          <label for="codigo">Código o link del hogar</label>
+          <input
+            id="codigo"
+            name="codigo"
+            type="text"
+            value="{{ codigo }}"
+            placeholder="Pegá el link o el código"
+            autocomplete="off"
+            autocapitalize="none"
+            spellcheck="false"
+            aria-describedby="ayuda-codigo"
+            required
+          />
+          <span id="ayuda-codigo" class="ayuda">
+            Si pegás el link completo, sacamos el código.
+          </span>
+        </div>
+        <button class="boton boton--suave" type="submit">Unirme</button>
+      </form>
+    </section>
   </div>
+
+  <p class="acceso__nota aparecer" style="--retraso: 0.16s">
+    Sin cuentas ni contraseñas. El link de tu hogar es la llave.
+  </p>
 </section>
 {% endblock %}

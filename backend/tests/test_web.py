@@ -84,8 +84,8 @@ def test_la_bienvenida_tiene_estilos_y_extrae_el_codigo(tmp_path):
     estilos = cliente.get("/web/estatico/estilos.css").text
     javascript = cliente.get("/web/estatico/efectos.js").text
 
-    assert ".bienvenida__opciones" in estilos
-    assert ".bienvenida__opcion" in estilos
+    assert ".acceso__tarjeta" in estilos
+    assert ".acceso__opcion" in estilos
     assert 'getAttribute("action") === "/web/unirse"' in javascript
     assert "hogar=" in javascript
 
