@@ -24,11 +24,13 @@
           <span class="marca__icono" aria-hidden="true">✦</span>
           <span class="marca__nombre">OkaSan</span>
         </a>
+        {% if not sin_hogar %}
         <nav class="navegacion" aria-label="Navegación principal">
           <a class="enlace {% if seccion == 'inicio' %}activo{% endif %}" href="/web">Inicio</a>
           <a class="enlace {% if seccion == 'comidas' %}activo{% endif %}" href="/web/comidas">Comidas</a>
           <a class="enlace {% if seccion == 'tareas' %}activo{% endif %}" href="/web/tareas">Tareas</a>
         </nav>
+        {% endif %}
         <button
           id="boton-tema"
           class="boton-tema"

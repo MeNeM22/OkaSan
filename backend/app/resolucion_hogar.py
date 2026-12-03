@@ -1,8 +1,9 @@
 """Elección del hogar que corresponde a cada request.
 
-El link manda; si no hay link se usa la cookie; si no hay ninguna de las dos se
-crea un hogar nuevo. La cookie se fija en la respuesta para que los siguientes
-clics no tengan que arrastrar el token por la URL.
+El link manda; si no hay link se usa la cookie. Cuando no hay ninguna de las
+dos, una página web muestra la bienvenida y espera a que la persona cree un
+hogar o se una con un código. La cookie se fija en la respuesta para que los
+siguientes clics no tengan que arrastrar el token por la URL.
 """
 
 from __future__ import annotations
@@ -24,6 +25,15 @@ from app.servicio_hogar import ServicioHogar
 
 DURACION_COOKIE = 60 * 60 * 24 * 365  # un año
 RUTAS_SIN_HOGAR = ("/health", "/docs", "/openapi.json", "/redoc")
+RUTAS_WEB_PUBLICAS = ("/", RUTA_INICIO, f"{RUTA_INICIO}/nuevo", f"{RUTA_INICIO}/unirse")
+
+
+class FaltaHogarError(Exception):
+    """La visita web todavía no eligió un hogar: hay que mostrar la bienvenida."""
+
+
+def _es_ruta_web(ruta: str) -> bool:
+    return ruta == "/" or ruta == RUTA_INICIO or ruta.startswith(f"{RUTA_INICIO}/")
 
 
 def resolver_hogar(request: Request) -> None:
@@ -36,10 +46,12 @@ def resolver_hogar(request: Request) -> None:
     fijo = getattr(aplicacion.state, "servicio_fijo", None)
     if fijo is not None:
         request.state.servicio = fijo
+        request.state.hogar_identificado = True
         return
 
     token = request.query_params.get(PARAMETRO_LINK)
     token_de_cookie = request.cookies.get(NOMBRE_COOKIE)
+    identificado = False
     if token is not None:
         if not es_token_valido(token):
             raise HTTPException(
@@ -48,13 +60,26 @@ def resolver_hogar(request: Request) -> None:
             )
         if token != token_de_cookie:
             request.state.token_para_cookie = token
+        identificado = True
     elif token_de_cookie is not None and es_token_valido(token_de_cookie):
         token = token_de_cookie
+        identificado = True
     else:
         token = generar_token()
-        request.state.token_para_cookie = token
+        # La API mantiene el comportamiento de antes: el primer llamado crea su
+        # propia identidad. La web espera a que la persona elija en la bienvenida.
+        if not _es_ruta_web(ruta):
+            request.state.token_para_cookie = token
 
     request.state.token_hogar = token
+    request.state.hogar_identificado = identificado
+
+    if not identificado and _es_ruta_web(ruta):
+        if ruta not in RUTAS_WEB_PUBLICAS:
+            raise FaltaHogarError()
+        # La bienvenida, crear y unirse no necesitan cargar un estado.
+        return
+
     request.state.servicio = ServicioHogar(
         aplicacion.state.repositorio, hash_token(token)
     )
@@ -62,6 +87,8 @@ def resolver_hogar(request: Request) -> None:
 
 def link_del_hogar(request: Request) -> str:
     """La URL que se comparte para entrar a este hogar desde otro dispositivo."""
+    if not getattr(request.state, "hogar_identificado", False):
+        return ""  # todavía no hay hogar: la web muestra la bienvenida
     token = getattr(request.state, "token_hogar", None)
     if not es_token_valido(token):
         return ""  # modo con hogar fijo (tests): no hay link que mostrar

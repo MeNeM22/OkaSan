@@ -683,6 +683,40 @@ select:focus-visible {
   min-height: 260px;
 }
 
+/* Bienvenida: crear un hogar o unirse al de otra persona. */
+.bienvenida {
+  display: grid;
+  gap: 1.8rem;
+  padding: 1rem 0 2.4rem;
+}
+
+.bienvenida__intro {
+  max-width: 62ch;
+}
+
+.bienvenida__opciones {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+  align-items: start;
+}
+
+.bienvenida__opcion .panel__cuerpo {
+  display: grid;
+  gap: 1rem;
+  align-content: start;
+}
+
+.bienvenida__texto {
+  margin: 0;
+  color: var(--texto-suave);
+  line-height: 1.6;
+}
+
+.bienvenida__opcion form {
+  margin: 0;
+}
+
 .tarjeta-flotante {
   position: absolute;
   display: flex;
@@ -1177,6 +1211,10 @@ select:focus-visible {
 
   .hero__visual {
     min-height: 220px;
+  }
+
+  .bienvenida__opciones {
+    grid-template-columns: 1fr;
   }
 
   .barra__interior {

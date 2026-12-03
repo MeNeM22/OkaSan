@@ -78,6 +78,18 @@ def test_estilos_y_efectos_se_sirven(tmp_path):
     assert cliente.get("/web/estatico/efectos.js").status_code == 200
 
 
+def test_la_bienvenida_tiene_estilos_y_extrae_el_codigo(tmp_path):
+    cliente = cliente_web(repositorio_de(tmp_path))
+
+    estilos = cliente.get("/web/estatico/estilos.css").text
+    javascript = cliente.get("/web/estatico/efectos.js").text
+
+    assert ".bienvenida__opciones" in estilos
+    assert ".bienvenida__opcion" in estilos
+    assert 'getAttribute("action") === "/web/unirse"' in javascript
+    assert "hogar=" in javascript
+
+
 def test_agregar_comida_por_formulario_se_ve_en_la_web_y_en_la_api(tmp_path):
     cliente = cliente_web(repositorio_de(tmp_path))
 

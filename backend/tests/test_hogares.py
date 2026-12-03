@@ -7,6 +7,7 @@ from app.hogares import (
     es_token_valido,
     generar_token,
     hash_token,
+    token_desde_entrada,
 )
 
 
@@ -40,6 +41,29 @@ def test_el_hash_es_estable_y_no_contiene_el_token():
 
 def test_tokens_distintos_producen_claves_distintas():
     assert hash_token(generar_token()) != hash_token(generar_token())
+
+
+def test_lee_el_token_desde_un_link_completo():
+    token = generar_token()
+
+    assert token_desde_entrada(f"https://okasan.onrender.com/web?hogar={token}") == token
+    assert token_desde_entrada(f"  https://okasan.onrender.com/web?hogar={token}&x=1  ") == token
+    assert token_desde_entrada(f"https://okasan.onrender.com/web?hogar={token}#inicio") == token
+
+
+@pytest.mark.parametrize("formato", ["{token}", "hogar={token}", "?hogar={token}"])
+def test_lee_el_token_suelto_o_la_parte_hogar(formato):
+    token = generar_token()
+
+    assert token_desde_entrada(formato.format(token=token)) == token
+
+
+@pytest.mark.parametrize(
+    "texto",
+    ["", "   ", "malo", "https://okasan.onrender.com/web", "https://okasan.onrender.com/web?hogar=malo", "hogar="],
+)
+def test_rechaza_entradas_sin_un_token_valido(texto):
+    assert token_desde_entrada(texto) is None
 
 
 @pytest.mark.parametrize("hogar_id", [None, "", "abc", "..", "../../etc", " abc ", "g" * 64])

@@ -35,10 +35,19 @@ class ServicioHogar:
         self._repositorio = repositorio
         self._hogar_id = hogar_id
         self._estado = estado if estado is not None else Estado()
+        self._existia = estado is not None
 
     def get_estado(self) -> Estado:
         """Devuelve el estado cargado. No es una copia: refleja los cambios."""
         return self._estado
+
+    def existe(self) -> bool:
+        """Indica si el hogar ya tiene un estado guardado."""
+        return self._existia
+
+    def guardar(self) -> None:
+        """Guarda el estado actual; se usa al crear un hogar vacío."""
+        self._guardar()
 
     def get_comidas(self, medio: MedioConservacion) -> list[Comida]:
         """Devuelve la copia de comidas de un contenedor."""
@@ -133,3 +142,4 @@ class ServicioHogar:
 
     def _guardar(self) -> None:
         self._repositorio.guardar(self._estado, self._hogar_id)
+        self._existia = True

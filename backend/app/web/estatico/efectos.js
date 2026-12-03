@@ -292,3 +292,26 @@ if (botonCopiar && campoLink) {
     }
   });
 }
+
+// 7. En la bienvenida, si pegan el link completo, dejar solo el código.
+// El servidor también acepta el link entero: esto es solo comodidad.
+const campoCodigo = document.getElementById("codigo");
+const formularioUnirse = campoCodigo?.closest("form");
+
+if (campoCodigo && formularioUnirse?.getAttribute("action") === "/web/unirse") {
+  const extraerCodigo = (texto) => {
+    const limpio = texto.trim();
+    const conParametro = limpio.match(/[?&]hogar=([A-Za-z0-9_-]{22})(?:[&#]|$)/);
+    if (conParametro) return conParametro[1];
+    return /^[A-Za-z0-9_-]{22}$/.test(limpio) ? limpio : null;
+  };
+
+  const normalizarCodigo = () => {
+    const codigo = extraerCodigo(campoCodigo.value);
+    if (codigo) campoCodigo.value = codigo;
+  };
+
+  // El evento `paste` ocurre antes de que el navegador actualice el valor.
+  campoCodigo.addEventListener("paste", () => setTimeout(normalizarCodigo, 0));
+  campoCodigo.addEventListener("blur", normalizarCodigo);
+}

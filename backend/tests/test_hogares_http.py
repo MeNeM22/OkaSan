@@ -1,5 +1,6 @@
-"""El hogar se elige por link, se recuerda por cookie y queda aislado."""
+"""Bienvenida, elección del hogar por link o código, cookie y aislamiento."""
 
+import pytest
 from fastapi.testclient import TestClient
 
 from app.adaptadores.http import crear_app_con_hogares
@@ -9,6 +10,7 @@ from app.hogares import (
     PARAMETRO_LINK,
     es_token_valido,
     generar_token,
+    hash_token,
 )
 from tests.ayudas import cliente_web, repositorio_de
 
@@ -21,14 +23,123 @@ def nombres_de(cliente: TestClient) -> list[str]:
     return [tarea["nombre"] for tarea in cliente.get("/tareas").json()]
 
 
-def test_la_primera_visita_crea_un_hogar_y_fija_la_cookie(tmp_path):
+def test_la_primera_visita_muestra_la_bienvenida_sin_crear_hogar(tmp_path):
     cliente = cliente_de(tmp_path)
 
     respuesta = cliente.get("/web")
 
     assert respuesta.status_code == 200
-    assert es_token_valido(cliente.cookies.get(NOMBRE_COOKIE))
+    assert "Bienvenido" in respuesta.text
+    assert "Bienvenido" in cliente.get("/").text
+    assert "Crear hogar" in respuesta.text
+    assert "Unirme" in respuesta.text
+    assert 'href="/web/comidas"' not in respuesta.text
+    assert cliente.cookies.get(NOMBRE_COOKIE) is None
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_la_bienvenida_tiene_las_dos_opciones(tmp_path):
+    cliente = cliente_de(tmp_path)
+
+    respuesta = cliente.get("/web")
+
+    assert 'action="/web/nuevo"' in respuesta.text
+    assert 'action="/web/unirse"' in respuesta.text
+    assert 'name="codigo"' in respuesta.text
+    assert "Si pegás el link completo" in respuesta.text
+    assert "Link de este hogar" not in respuesta.text
+
+
+def test_una_pagina_privada_sin_hogar_vuelve_a_la_bienvenida(tmp_path):
+    cliente = TestClient(
+        crear_app_con_hogares(repositorio_de(tmp_path)), follow_redirects=False
+    )
+
+    respuesta = cliente.get("/web/comidas")
+
+    assert respuesta.status_code == 303
+    assert respuesta.headers["location"] == "/web"
+
+
+def test_crear_hogar_fija_la_cookie_y_guarda_el_hogar_vacio(tmp_path):
+    cliente = cliente_de(tmp_path)
+
+    respuesta = cliente.post("/web/nuevo")
+
+    assert respuesta.status_code == 200
+    assert "Tu casa" in respuesta.text
+    token = cliente.cookies.get(NOMBRE_COOKIE)
+    assert es_token_valido(token)
     assert nombres_de(cliente) == []
+    # Guardar el hogar vacío permite que su código se pueda usar para unirse.
+    assert (tmp_path / f"{hash_token(token)}.json").exists()
+
+
+def test_la_api_sin_hogar_crea_su_identidad(tmp_path):
+    cliente = cliente_de(tmp_path)
+
+    assert nombres_de(cliente) == []
+    assert es_token_valido(cliente.cookies.get(NOMBRE_COOKIE))
+
+
+def test_unirse_con_el_codigo_abre_el_hogar_compartido(tmp_path):
+    repositorio = repositorio_de(tmp_path)
+    primero = TestClient(crear_app_con_hogares(repositorio))
+    primero.post("/web/nuevo")
+    primero.post("/tareas", json={"nombre": "Barrer"})
+    token = primero.cookies.get(NOMBRE_COOKIE)
+
+    segundo = TestClient(crear_app_con_hogares(repositorio), follow_redirects=False)
+    respuesta = segundo.post("/web/unirse", data={"codigo": token})
+
+    assert respuesta.status_code == 303
+    assert respuesta.headers["location"] == "/web"
+    assert segundo.cookies.get(NOMBRE_COOKIE) == token
+    assert nombres_de(segundo) == ["Barrer"]
+
+
+def test_unirse_acepta_el_link_completo(tmp_path):
+    repositorio = repositorio_de(tmp_path)
+    primero = TestClient(crear_app_con_hogares(repositorio))
+    primero.post("/web/nuevo")
+    token = primero.cookies.get(NOMBRE_COOKIE)
+
+    segundo = TestClient(crear_app_con_hogares(repositorio), follow_redirects=False)
+    respuesta = segundo.post(
+        "/web/unirse",
+        data={"codigo": f"https://okasan.onrender.com/web?hogar={token}"},
+    )
+
+    assert respuesta.status_code == 303
+    assert segundo.cookies.get(NOMBRE_COOKIE) == token
+
+
+@pytest.mark.parametrize(
+    "codigo",
+    ["", "malo", "https://okasan.onrender.com/web?hogar=malo"],
+)
+def test_unirse_con_un_codigo_invalido_muestra_el_error(tmp_path, codigo):
+    cliente = TestClient(
+        crear_app_con_hogares(repositorio_de(tmp_path)), follow_redirects=False
+    )
+
+    respuesta = cliente.post("/web/unirse", data={"codigo": codigo})
+
+    assert respuesta.status_code == 400
+    assert "No reconozco ese código" in respuesta.text
+    assert cliente.cookies.get(NOMBRE_COOKIE) is None
+
+
+def test_unirse_con_un_codigo_valido_que_no_existe_muestra_el_error(tmp_path):
+    cliente = TestClient(
+        crear_app_con_hogares(repositorio_de(tmp_path)), follow_redirects=False
+    )
+
+    respuesta = cliente.post("/web/unirse", data={"codigo": generar_token()})
+
+    assert respuesta.status_code == 400
+    assert "No encontramos un hogar" in respuesta.text
+    assert cliente.cookies.get(NOMBRE_COOKIE) is None
 
 
 def test_el_link_compartido_abre_el_mismo_hogar_en_otro_navegador(tmp_path):
@@ -111,6 +222,8 @@ def test_una_request_lee_el_estado_una_sola_vez(tmp_path):
 
     repositorio = RepositorioConConteo()
     cliente = TestClient(crear_app_con_hogares(repositorio))
+    cliente.post("/web/nuevo")
+    repositorio.lecturas = 0
 
     cliente.get("/web/comidas")
 
@@ -119,6 +232,7 @@ def test_una_request_lee_el_estado_una_sola_vez(tmp_path):
 
 def test_el_inicio_muestra_el_link_para_compartir(tmp_path):
     cliente = cliente_de(tmp_path)
+    cliente.post("/web/nuevo")
 
     respuesta = cliente.get("/web")
     token = cliente.cookies.get(NOMBRE_COOKIE)

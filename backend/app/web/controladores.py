@@ -27,9 +27,15 @@ from app.domain.errores import DominioError
 from app.domain.fechas import parsear_fecha_iso
 from app.domain.medios import MEDIO_OPUESTO
 from app.domain.tareas import EstadoTarea, Persona, Tarea
-from app.hogares import PARAMETRO_LINK, RUTA_INICIO, generar_token
+from app.hogares import (
+    PARAMETRO_LINK,
+    RUTA_INICIO,
+    generar_token,
+    hash_token,
+    token_desde_entrada,
+)
 from app.infraestructura.mapper import comida_a_datos, tarea_a_datos
-from app.resolucion_hogar import link_del_hogar
+from app.resolucion_hogar import FaltaHogarError, link_del_hogar
 from app.servicio_hogar import ServicioHogar
 
 RUTA_PLANTILLAS = Path(__file__).parent / "plantillas"
@@ -105,8 +111,38 @@ def registrar_web(app: FastAPI) -> None:
         return _pagina_inicio(request)
 
     @router.get("/nuevo")
+    @router.post("/nuevo")
     def nuevo_hogar(request: Request) -> RedirectResponse:
-        request.state.token_para_cookie = generar_token()
+        if getattr(request.app.state, "servicio_fijo", None) is None:
+            token = generar_token()
+            repositorio = getattr(request.app.state, "repositorio", None)
+            if repositorio is not None:
+                ServicioHogar(repositorio, hash_token(token)).guardar()
+            request.state.token_para_cookie = token
+        return _redirigir(RUTA_INICIO)
+
+    @router.post("/unirse", response_class=HTMLResponse, response_model=None)
+    def unirse(
+        request: Request,
+        codigo: Annotated[str, Form()] = "",
+    ) -> HTMLResponse | RedirectResponse:
+        token = token_desde_entrada(codigo)
+        if token is None:
+            return _pagina_bienvenida(
+                request,
+                "No reconozco ese código. Pegá el link completo o los 22 caracteres del código.",
+                codigo,
+            )
+        repositorio = getattr(request.app.state, "repositorio", None)
+        if repositorio is not None and not ServicioHogar(
+            repositorio, hash_token(token)
+        ).existe():
+            return _pagina_bienvenida(
+                request,
+                "No encontramos un hogar con ese código. Revisalo o creá uno nuevo.",
+                codigo,
+            )
+        request.state.token_para_cookie = token
         return _redirigir(RUTA_INICIO)
 
     @router.get("/comidas", response_class=HTMLResponse)
@@ -261,6 +297,12 @@ def registrar_web(app: FastAPI) -> None:
             return _pagina_tareas(request, str(error), CODIGO_FORMULARIO_INCORRECTO)
         return _redirigir(RUTA_TAREAS)
 
+    @app.exception_handler(FaltaHogarError)
+    async def volver_a_la_bienvenida(
+        _request: Request, _exc: FaltaHogarError
+    ) -> RedirectResponse:
+        return _redirigir(RUTA_INICIO)
+
     @app.exception_handler(HTTPException)
     async def error_de_link(request: Request, exc: HTTPException) -> Response:
         es_pagina = request.url.path == "/" or request.url.path.startswith("/web")
@@ -272,6 +314,7 @@ def registrar_web(app: FastAPI) -> None:
                     "titulo": "Link no válido",
                     "seccion": "inicio",
                     "link_hogar": "",
+                    "sin_hogar": True,
                     "detalle": str(exc.detail),
                 },
                 status_code=400,
@@ -301,6 +344,9 @@ def _pagina_inicio(request: Request) -> HTMLResponse | RedirectResponse:
     if PARAMETRO_LINK in request.query_params:
         return _redirigir(RUTA_INICIO)
 
+    if not getattr(request.state, "hogar_identificado", True):
+        return _pagina_bienvenida(request)
+
     servicio = _servicio(request)
     conteo = {
         "heladera": len(servicio.get_comidas(MedioConservacion.REFRIGERADA)),
@@ -318,6 +364,26 @@ def _pagina_inicio(request: Request) -> HTMLResponse | RedirectResponse:
             "link_hogar": link_del_hogar(request),
         },
         status_code=CODIGO_OK,
+    )
+
+
+def _pagina_bienvenida(
+    request: Request,
+    error: str | None = None,
+    codigo_ingresado: str = "",
+) -> HTMLResponse:
+    return PLANTILLAS.TemplateResponse(
+        request,
+        "bienvenida.html",
+        {
+            "titulo": "Bienvenido",
+            "seccion": "inicio",
+            "link_hogar": "",
+            "sin_hogar": True,
+            "error": error,
+            "codigo": codigo_ingresado,
+        },
+        status_code=CODIGO_FORMULARIO_INCORRECTO if error else CODIGO_OK,
     )
 
 

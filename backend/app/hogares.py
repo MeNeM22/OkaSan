@@ -9,6 +9,7 @@ from __future__ import annotations
 import hashlib
 import re
 import secrets
+from urllib.parse import parse_qs, urlparse
 
 LONGITUD_TOKEN = 16  # bytes → 22 caracteres url-safe, ~128 bits de entropía
 NOMBRE_COOKIE = "okasan_hogar"
@@ -32,6 +33,16 @@ def es_token_valido(token: object) -> bool:
 def hash_token(token: str) -> str:
     """Clave con la que se guarda el hogar en la base de datos."""
     return hashlib.sha256(token.encode("utf-8")).hexdigest()
+
+
+def token_desde_entrada(texto: str) -> str | None:
+    """Acepta un token suelto, `hogar=TOKEN` o un link completo con `?hogar=`."""
+    valor = texto.strip()
+    if es_token_valido(valor):
+        return valor
+    consulta = urlparse(valor).query or valor
+    candidato = parse_qs(consulta).get(PARAMETRO_LINK, [""])[0]
+    return candidato if es_token_valido(candidato) else None
 
 
 def es_id_valido(hogar_id: object) -> bool:

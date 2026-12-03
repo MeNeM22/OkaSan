@@ -48,7 +48,7 @@ backend/
     web/
       controladores.py      # páginas HTML: formularios y renderizado
       estatico/             # CSS y JS de la web
-      plantillas/           # layout, inicio, comidas, tareas y link inválido
+      plantillas/           # layout, bienvenida, inicio, comidas, tareas y link inválido
   tests/
     test_nombres.py
     test_comida.py
@@ -68,7 +68,7 @@ backend/
     test_web.py
     test_repositorio_supabase.py
     test_hogares.py         # token, validación y hash
-    test_hogares_http.py    # link, cookie y aislamiento entre hogares
+    test_hogares_http.py    # bienvenida, link, cookie y aislamiento entre hogares
   migraciones/
     001_estado.sql          # tabla estado en Supabase
     002_hogares.sql         # columna hogar, única por fila
@@ -208,12 +208,14 @@ Tanto la API (`GET /comidas`, `GET /tareas` y sus filtros) como la web usan esos
 
 No hay IP ni login. Un hogar es un token opaco de 22 caracteres que viaja en el link `/web?hogar=TOKEN`. Al abrirlo, el servidor guarda el token en una cookie `HttpOnly`, `SameSite=Lax` (y `Secure` en HTTPS) y redirige a `/web` sin el query, para que el token no quede en el historial ni se filtre por `Referer`.
 
-- Si entrás a `/web` sin link y sin cookie, se crea un hogar nuevo vacío.
+- Si entrás a `/web` sin link y sin cookie, aparece la pantalla de bienvenida: podés **crear un hogar** o **unirte** pegando el link o el código de 22 caracteres que te compartieron. Todavía no se crea ni se guarda ningún hogar hasta que elegís.
 - Si entrás con link, el link gana sobre la cookie que ya tuvieras.
+- Al crear un hogar se guarda vacío en el acto, para que su código se pueda usar para unirse.
 - La cookie solo recuerda el hogar en **ese navegador**: para compartirlo se usa el botón **Copiar link** que aparece en la web.
 - **Crear otro hogar** genera un token nuevo y deja el anterior intacto, por si querés volver.
 - En la base se guarda `sha256(token)`, nunca el token en claro: un volcado de la tabla no permite entrar.
 - Un link malformado da un error amigable (`400`) con opción de crear otro hogar, nunca un `500`.
+- Un código con formato válido pero sin hogar guardado también da un error amigable, para no abrir un hogar vacío por error.
 
 La API usa las mismas reglas: acepta `?hogar=TOKEN` o la cookie. `/health` no necesita hogar. Dos personas con el mismo link ven el mismo estado; si editan al mismo tiempo, gana la última escritura.
 
@@ -249,7 +251,7 @@ assert otra_vez.heladera.get_comida_por_nombre("bife de chorizo").get_cantidad()
 
 ## Servicio de aplicación
 
-`ServicioHogar` es el punto de entrada para usar el hogar. Se crea con un repositorio y el `hogar_id` que atiende, **carga su estado al arrancar** (o empieza vacío si no hay nada guardado) y **guarda automáticamente después de cada cambio**. Quien lo usa no tiene que acordarse de llamar a `guardar()`. En la app se crea uno por request, nunca uno global compartido.
+`ServicioHogar` es el punto de entrada para usar el hogar. Se crea con un repositorio y el `hogar_id` que atiende, **carga su estado al arrancar** (o empieza vacío si no hay nada guardado) y **guarda automáticamente después de cada cambio**. Quien lo usa no tiene que acordarse de llamar a `guardar()`; la única excepción es la creación de un hogar vacío, que llama a `guardar()` a propósito. `existe()` indica si al cargarlo ya había un estado guardado. En la app se crea uno por request, nunca uno global compartido.
 
 ```python
 from app.domain.comidas import Carne
@@ -318,12 +320,13 @@ El diseño es propio, bajo el nombre **"casa cálida"**: fondo de lino con luces
 
 La página de comidas abre con una **portada simple**: un título, una breve explicación y dos botones, **Heladera** y **Freezer**, que llevan a `/web/comidas?medio=refrigerada` o `?medio=congelada`. Desde ahí se ve la lista de ese medio y se puede volver a elegir compartimiento con **← Elegir compartimiento**. No hay canvas, WebGL ni dependencias externas: la navegación es HTML normal, así que funciona igual con o sin JavaScript.
 
-La web **no toca el repositorio ni el dominio**: sus controladores llaman al mismo `ServicioHogar` que usa la API. Por eso una comida cargada en un formulario aparece en `GET /comidas` y una tarea creada por HTTP aparece en la página. Las rutas de la web están bajo `/web` para no pisar los endpoints JSON; `/` muestra el inicio. En la cabecera de todas las páginas aparece el link del hogar con un botón **Copiar link** y otro **Crear otro hogar**; si el link es inválido se muestra una página con la opción de crear uno nuevo.
+La web **no toca el repositorio ni el dominio**: sus controladores llaman al mismo `ServicioHogar` que usa la API. Por eso una comida cargada en un formulario aparece en `GET /comidas` y una tarea creada por HTTP aparece en la página. Las rutas de la web están bajo `/web` para no pisar los endpoints JSON; `/` muestra el inicio. La primera vez que alguien entra sin link ni cookie ve la **bienvenida**, donde puede crear un hogar o unirse con el link/código que le pasaron. En la cabecera de las páginas con hogar aparece el link para compartir con un botón **Copiar link** y otro **Crear otro hogar**; si el link es inválido se muestra una página con la opción de crear uno nuevo.
 
 | Método | Ruta | Qué hace |
 | --- | --- | --- |
-| `GET` | `/` y `/web` | Inicio; con `?hogar=TOKEN` abre ese hogar |
-| `GET` | `/web/nuevo` | Crea otro hogar y redirige a `/web` |
+| `GET` | `/` y `/web` | Inicio; sin hogar muestra la bienvenida; con `?hogar=TOKEN` abre ese hogar |
+| `GET`/`POST` | `/web/nuevo` | Crea un hogar vacío y redirige a `/web` |
+| `POST` | `/web/unirse` | Une al hogar del link o código recibido; si no existe, muestra el error |
 | `GET` | `/web/comidas` | Portada simple para elegir heladera o freezer; `?medio=refrigerada` o `?medio=congelada` muestra la lista de ese medio |
 | `GET` | `/web/comidas/nueva` | Formulario de alta |
 | `POST` | `/web/comidas/nueva` | Agrega una comida |
@@ -355,7 +358,7 @@ uv run ruff check .
 uv run uvicorn app.main:app --reload
 ```
 
-La web queda en `http://127.0.0.1:8000/` (o `/web`) y la documentación interactiva de la API en `http://127.0.0.1:8000/docs`. Al entrar por primera vez se crea un hogar vacío y la web muestra el link para compartirlo.
+La web queda en `http://127.0.0.1:8000/` (o `/web`) y la documentación interactiva de la API en `http://127.0.0.1:8000/docs`. Al entrar por primera vez aparece la bienvenida para crear un hogar o unirse con un código; al crear uno, la web muestra el link para compartirlo.
 
 ## Poner la página en internet
 
@@ -372,7 +375,7 @@ uv run python -m scripts.migrar_a_supabase <token-del-hogar>
 
    El link de ese hogar será `https://TU-URL/web?hogar=<token>`. Sin ese paso, la app arranca con hogares vacíos.
 
-5. Abrir la URL de Render: se crea un hogar nuevo y la web muestra el link para compartirlo con la familia. Cada hogar tiene su propio link y su propio estado.
+5. Abrir la URL de Render: aparece la bienvenida. Elegí **Crear hogar** y la web muestra el link para compartirlo con la familia. Cada hogar tiene su propio link y su propio estado.
 
 Cualquiera con el link de un hogar puede cargar o borrar **los datos de ese hogar**; los demás no se ven afectados. No hay login: el link es la credencial, así que conviene tratarlo como tal.
 

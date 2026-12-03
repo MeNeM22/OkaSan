@@ -38,6 +38,27 @@ def test_sin_archivo_empieza_vacio_y_no_guarda_hasta_un_cambio(tmp_path):
     assert repositorio.cargar(HOGAR_TEST) is not None
 
 
+def test_existe_distingue_un_hogar_guardado_de_uno_nuevo(tmp_path):
+    repositorio = repositorio_de(tmp_path)
+    servicio = ServicioHogar(repositorio, HOGAR_TEST)
+
+    assert servicio.existe() is False
+
+    servicio.guardar()
+
+    assert archivo_de(tmp_path).exists()
+    assert servicio.existe() is True
+    assert ServicioHogar(repositorio, HOGAR_TEST).existe() is True
+
+
+def test_existe_tambien_es_cierto_despues_de_un_cambio(tmp_path):
+    servicio = ServicioHogar(repositorio_de(tmp_path), HOGAR_TEST)
+
+    servicio.agregar_tarea(Tarea.crear(nombre="Barrer"))
+
+    assert servicio.existe() is True
+
+
 def test_agregar_comida_guarda_automaticamente(tmp_path):
     repositorio = repositorio_de(tmp_path)
     servicio = ServicioHogar(repositorio, HOGAR_TEST)
