@@ -47,7 +47,7 @@ backend/
       http.py               # rutas FastAPI y traducción de errores
     web/
       controladores.py      # páginas HTML: formularios y renderizado
-      estatico/             # CSS, JS y Three.js vendorizado
+      estatico/             # CSS y JS de la web
       plantillas/           # layout, inicio, comidas, tareas y link inválido
   tests/
     test_nombres.py
@@ -314,9 +314,9 @@ Ejemplo de comida:
 
 La página sigue el patrón de vistas de Lima, pero con **Jinja2**, el equivalente de Handlebars en Python: `{{ variable }}`, `{% if %}`, `{% for %}` y `{% extends %}` en vez de `{{#if}}`, `{{#each}}` y `layout.hbs`. No hay npm ni build: FastAPI sirve el HTML ya armado.
 
-El diseño es propio, bajo el nombre **"casa cálida"**: fondo de lino con luces muy tenues, tarjetas claras, tipografía serif en los títulos y una paleta sobria (terracota para acciones, verde para la heladera y las tareas terminadas, azul apagado para el freezer, mostaza para "en curso"). Tiene **modo oscuro**: arranca siguiendo la preferencia del sistema, el botón ☾/☀ de la barra alterna los temas y la elección queda guardada en `localStorage`; `tema.js` se ejecuta antes que el CSS para que no haya parpadeo al cargar. La heladera 3D usa una paleta propia para cada tema y reacciona al cambio sin recargar. Los efectos son deliberadamente tranquilos: apariciones escalonadas, botones con brillo y onda al apretarlos, badges con pulso y contadores que suben desde cero. Todo está en `app/web/estatico/estilos.css`; las plantillas solo eligen clases. Las fuentes se piden a Google Fonts y, si no hay conexión, caen a fuentes del sistema. Se respeta `prefers-reduced-motion`: quien lo pide ve todo sin animaciones.
+El diseño es propio, bajo el nombre **"casa cálida"**: fondo de lino con luces muy tenues, tarjetas claras, tipografía serif en los títulos y una paleta sobria (terracota para acciones, verde para la heladera y las tareas terminadas, azul apagado para el freezer, mostaza para "en curso"). Tiene **modo oscuro**: arranca siguiendo la preferencia del sistema, el botón ☾/☀ de la barra alterna los temas y la elección queda guardada en `localStorage`; `tema.js` se ejecuta antes que el CSS para que no haya parpadeo al cargar. Los efectos son deliberadamente tranquilos: apariciones escalonadas, botones con brillo y onda al apretarlos, badges con pulso y contadores que suben desde cero. Todo está en `app/web/estatico/estilos.css`; las plantillas solo eligen clases. Las fuentes se piden a Google Fonts y, si no hay conexión, caen a fuentes del sistema. Se respeta `prefers-reduced-motion`: quien lo pide ve todo sin animaciones.
 
-La página de comidas abre con una **portada 3D** hecha con Three.js: solo la heladera, un botón discreto para agregar comida y una pista translúcida que invita a tocar una puerta. La escena comparte el fondo de la página, sin tarjeta ni marco. La puerta grande es la heladera y la de arriba el freezer. Al pasar el mouse la puerta se entreabre y muestra los estantes; al hacer clic (o tocar, en el celular) la puerta se abre del todo, la escena se desvanece y aparece la lista de ese medio **en la misma página, sin recargar**. La URL se actualiza con `history.pushState`, así que atrás y adelante del navegador funcionan. Las pestañas **← Vista 3D / Heladera / Freezer** cambian de vista en la misma página, con un fundido corto. Three.js se sirve localmente desde `app/web/estatico/vendor/three.module.js` (licencia MIT incluida), así que la escena no depende de un CDN. Si WebGL o JavaScript no están disponibles, quedan enlaces de respaldo que navegan a `/web/comidas?medio=refrigerada` o `?medio=congelada`.
+La página de comidas abre con una **portada simple**: un título, una breve explicación y dos botones, **Heladera** y **Freezer**, que llevan a `/web/comidas?medio=refrigerada` o `?medio=congelada`. Desde ahí se ve la lista de ese medio y se puede volver a elegir compartimiento con **← Elegir compartimiento**. No hay canvas, WebGL ni dependencias externas: la navegación es HTML normal, así que funciona igual con o sin JavaScript.
 
 La web **no toca el repositorio ni el dominio**: sus controladores llaman al mismo `ServicioHogar` que usa la API. Por eso una comida cargada en un formulario aparece en `GET /comidas` y una tarea creada por HTTP aparece en la página. Las rutas de la web están bajo `/web` para no pisar los endpoints JSON; `/` muestra el inicio. En la cabecera de todas las páginas aparece el link del hogar con un botón **Copiar link** y otro **Crear otro hogar**; si el link es inválido se muestra una página con la opción de crear uno nuevo.
 
@@ -324,7 +324,7 @@ La web **no toca el repositorio ni el dominio**: sus controladores llaman al mis
 | --- | --- | --- |
 | `GET` | `/` y `/web` | Inicio; con `?hogar=TOKEN` abre ese hogar |
 | `GET` | `/web/nuevo` | Crea otro hogar y redirige a `/web` |
-| `GET` | `/web/comidas` | Portada 3D para elegir heladera o freezer; `?medio=refrigerada` o `?medio=congelada` muestra la lista de ese medio |
+| `GET` | `/web/comidas` | Portada simple para elegir heladera o freezer; `?medio=refrigerada` o `?medio=congelada` muestra la lista de ese medio |
 | `GET` | `/web/comidas/nueva` | Formulario de alta |
 | `POST` | `/web/comidas/nueva` | Agrega una comida |
 | `POST` | `/web/comidas/mover` | Mueve una comida entre medios |
@@ -340,7 +340,7 @@ La web **no toca el repositorio ni el dominio**: sus controladores llaman al mis
 
 Los formularios siguen el patrón POST → redirección (`303`) → GET, así al recargar la página no se repite el alta. Si los datos están mal o el dominio rechaza la operación, se vuelve a mostrar la misma página con el mensaje y código `400`, sin guardar nada. La única excepción es mover una tarjeta desde el tablero con JavaScript: va por `fetch`, recibe JSON y no redirige, para que la página no se refresque. Sin JS, ese mismo movimiento sigue siendo un POST con redirección.
 
-Hay tres scripts chicos: `formularios.js`, que hace que **Enter pase al siguiente campo vacío** en vez de enviar el formulario (cuando ya no queda ninguno, envía como siempre); `efectos.js`, que muestra u oculta `origen` y `temporada`, anima los contadores, dibuja la fecha de hoy, genera la onda de los botones y permite arrastrar las tarjetas del tablero; y `heladera3d.js`, que dibuja la heladera, abre la puerta elegida y cambia a la lista sin recargar, con navegación normal como respaldo. Ninguno es necesario para *leer* la página: si el JS falla, los datos siguen funcionando y el alta de tareas y comidas sigue disponible. Solamente el tablero usa `fetch` para mover tarjetas; no guarda estado de dominio en el navegador: el HTML se renderiza en el servidor y cada cambio se confirma con el mismo endpoint de siempre.
+Hay dos scripts chicos: `formularios.js`, que hace que **Enter pase al siguiente campo vacío** en vez de enviar el formulario (cuando ya no queda ninguno, envía como siempre); y `efectos.js`, que muestra u oculta `origen` y `temporada`, anima los contadores, dibuja la fecha de hoy, genera la onda de los botones y permite arrastrar las tarjetas del tablero. Ninguno es necesario para *leer* la página: si el JS falla, los datos siguen funcionando y el alta de tareas y comidas sigue disponible. Solamente el tablero usa `fetch` para mover tarjetas; no guarda estado de dominio en el navegador: el HTML se renderiza en el servidor y cada cambio se confirma con el mismo endpoint de siempre.
 
 ## Cómo correrlo
 

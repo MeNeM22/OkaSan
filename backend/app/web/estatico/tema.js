@@ -1,6 +1,5 @@
 // Tema de OkaSan. Se ejecuta en el <head>, antes del CSS, para evitar el
-// parpadeo inicial: respeta el sistema, guarda la elección del botón y avisa
-// a la escena 3D cuando el tema cambia.
+// parpadeo inicial: respeta el sistema y guarda la elección del botón.
 
 const CLAVE_TEMA = "okasan-tema";
 const raiz = document.documentElement;
@@ -29,7 +28,6 @@ function aplicarTema(tema, guardar) {
     }
   }
   actualizarBoton();
-  document.dispatchEvent(new CustomEvent("okasan:tema", { detail: { tema } }));
 }
 
 function actualizarBoton() {

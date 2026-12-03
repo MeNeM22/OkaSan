@@ -1,7 +1,6 @@
-{% set es_integrada = integrada|default(false) %}
 <div class="cabecera aparecer">
   <div>
-    <h1 class="titulo titulo--chico" tabindex="-1" data-titulo-vista>
+    <h1 class="titulo titulo--chico">
       {% if vista.medio.value == 'refrigerada' %}La heladera{% else %}El freezer{% endif %}
     </h1>
     <p class="bajada">
@@ -16,15 +15,12 @@
 </div>
 
 <nav class="filtros aparecer" aria-label="Cambiar de medio" style="--retraso: 0.06s">
-  <a class="filtro" href="/web/comidas" {% if es_integrada %}data-volver-portada{% endif %}>
-    ← Vista 3D
-  </a>
+  <a class="filtro" href="/web/comidas">← Elegir compartimiento</a>
   {% for opcion, etiqueta in medios %}
   <a
     class="filtro {% if opcion.value == vista.medio.value %}activo{% endif %}"
     href="/web/comidas?medio={{ opcion.value }}"
     {% if opcion.value == vista.medio.value %}aria-current="page"{% endif %}
-    {% if es_integrada %}data-cambiar-medio="{{ opcion.value }}"{% endif %}
   >
     {{ etiqueta }}
   </a>

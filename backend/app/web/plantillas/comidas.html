@@ -1,63 +1,27 @@
 {% extends "layout.html" %} {% block contenido %}
-<div class="experiencia-comidas" data-experiencia-comidas>
-  {% if not medio_activo %}
-  <h1 class="solo-lectores" tabindex="-1" data-titulo-portada>Comidas</h1>
-
-  <section
-    class="portada-heladera aparecer"
-    data-heladera-3d
-    data-url-heladera="/web/comidas?medio=refrigerada"
-    data-url-freezer="/web/comidas?medio=congelada"
-    aria-label="Elegí heladera o freezer"
-  >
-    <a class="boton boton--suave boton--chico portada-heladera__agregar" href="/web/comidas/nueva">
-      Agregar comida
-    </a>
-
-    <nav class="portada-heladera__accesos" aria-label="Elegir heladera o freezer">
-      <a class="filtro" href="/web/comidas?medio=refrigerada" data-abrir-medio="refrigerada">
-        Heladera
-      </a>
-      <a class="filtro" href="/web/comidas?medio=congelada" data-abrir-medio="congelada">
-        Freezer
-      </a>
-    </nav>
-
-    <div class="portada-heladera__escena">
-      <canvas class="escena3d__lienzo" aria-hidden="true"></canvas>
-      <div class="escena3d__vineta" aria-hidden="true"></div>
-      <p class="escena3d__aviso" hidden>
-        Tu navegador no puede mostrar la heladera 3D.
-        <a href="/web/comidas?medio=refrigerada">Ver heladera</a> o
-        <a href="/web/comidas?medio=congelada">Ver freezer</a>.
-      </p>
-      <noscript>
-        <p class="portada-heladera__sin-js">
-          <a href="/web/comidas?medio=refrigerada">Ver heladera</a>
-          <span aria-hidden="true">·</span>
-          <a href="/web/comidas?medio=congelada">Ver freezer</a>
-        </p>
-      </noscript>
-    </div>
-  </section>
-  {% endif %}
-
-  {% for vista in vistas %}
-  <div
-    class="vista-comidas"
-    data-vista-medio="{{ vista.medio.value }}"
-    data-titulo-documento="{{ vista.titulo }} · OkaSan"
-    {% if not medio_activo %}hidden{% endif %}
-  >
-    {% set integrada = not medio_activo %}
-    {% include "_lista_comidas.html" %}
-  </div>
-  {% endfor %}
-</div>
-{% endblock %}
-
-{% block scripts %}
 {% if not medio_activo %}
-<script type="module" src="/web/estatico/heladera3d.js"></script>
+<section class="portada-heladera aparecer" aria-labelledby="titulo-portada">
+  <h1 id="titulo-portada" class="titulo">Comidas</h1>
+  <p class="bajada">
+    Elegí qué compartimiento abrir: lo fresco y listo para usar, o lo guardado para más adelante.
+  </p>
+
+  <nav class="portada-heladera__accesos" aria-label="Elegir heladera o freezer">
+    <a class="boton" href="/web/comidas?medio=refrigerada">
+      🥬 Heladera <span aria-hidden="true">→</span>
+    </a>
+    <a class="boton boton--suave" href="/web/comidas?medio=congelada">
+      ❄️ Freezer <span aria-hidden="true">→</span>
+    </a>
+  </nav>
+
+  <a class="boton boton--suave boton--chico" href="/web/comidas/nueva">Agregar comida</a>
+</section>
+{% endif %}
+
+{% if medio_activo %}
+{% for vista in vistas %}
+{% include "_lista_comidas.html" %}
+{% endfor %}
 {% endif %}
 {% endblock %}

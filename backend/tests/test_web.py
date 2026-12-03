@@ -162,31 +162,27 @@ def test_comidas_con_medio_invalido_muestra_error(tmp_path):
     assert "Medio de conservación desconocido" in respuesta.text
 
 
-def test_heladera_3d_y_three_se_sirven_solo_en_comidas(tmp_path):
+def test_la_portada_ofrece_botones_y_no_queda_modelo_3d(tmp_path):
     cliente = cliente_web(repositorio_de(tmp_path))
 
     comidas = cliente.get("/web/comidas")
-    assert "data-heladera-3d" in comidas.text
-    assert "Hacé clic en la heladera" not in comidas.text
-    assert "/web/estatico/heladera3d.js" in comidas.text
-    assert 'data-vista-medio="refrigerada"' in comidas.text
-    assert 'data-vista-medio="congelada"' in comidas.text
-    assert comidas.text.count('class="vista-comidas"') == 2
-    assert "data-volver-portada" in comidas.text
-    assert 'data-abrir-medio="refrigerada"' in comidas.text
-    assert 'data-abrir-medio="congelada"' in comidas.text
-    assert 'data-cambiar-medio="congelada"' in comidas.text
-    assert cliente.get("/web/estatico/heladera3d.js").status_code == 200
-    assert cliente.get("/web/estatico/vendor/three.module.js").status_code == 200
+    assert comidas.status_code == 200
+    assert "data-heladera-3d" not in comidas.text
+    assert "/web/estatico/heladera3d.js" not in comidas.text
+    assert 'class="portada-heladera__accesos"' in comidas.text
+    assert 'href="/web/comidas?medio=refrigerada"' in comidas.text
+    assert 'href="/web/comidas?medio=congelada"' in comidas.text
+    assert 'data-vista-medio="refrigerada"' not in comidas.text
 
     filtrada = cliente.get("/web/comidas", params={"medio": "refrigerada"})
     assert "data-heladera-3d" not in filtrada.text
     assert "/web/estatico/heladera3d.js" not in filtrada.text
-    assert "← Vista 3D" in filtrada.text
+    assert "← Elegir compartimiento" in filtrada.text
     assert 'data-vista-medio="congelada"' not in filtrada.text
-    assert "data-volver-portada" not in filtrada.text
 
     assert "/web/estatico/heladera3d.js" not in cliente.get("/web/tareas").text
+    assert cliente.get("/web/estatico/heladera3d.js").status_code == 404
+    assert cliente.get("/web/estatico/vendor/three.module.js").status_code == 404
 
 
 def test_las_acciones_vuelven_al_medio_correspondiente(tmp_path):
