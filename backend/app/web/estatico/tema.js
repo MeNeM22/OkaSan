@@ -4,6 +4,19 @@
 const CLAVE_TEMA = "okasan-tema";
 const raiz = document.documentElement;
 
+// Dirección del deslizamiento lateral entre áreas. La guarda efectos.js al
+// cambiar de área y se aplica acá, antes del CSS, para que la página
+// siguiente arranque con la transición correcta.
+try {
+  const desliz = sessionStorage.getItem("okasan-desliz");
+  if (desliz === "adelante" || desliz === "atras") {
+    raiz.dataset.desliz = desliz;
+  }
+  if (desliz) sessionStorage.removeItem("okasan-desliz");
+} catch (_) {
+  // Sin sessionStorage se usa el fundido normal.
+}
+
 function temaGuardado() {
   try {
     const guardado = localStorage.getItem(CLAVE_TEMA);

@@ -315,3 +315,36 @@ if (campoCodigo && formularioUnirse?.getAttribute("action") === "/web/unirse") {
   campoCodigo.addEventListener("paste", () => setTimeout(normalizarCodigo, 0));
   campoCodigo.addEventListener("blur", normalizarCodigo);
 }
+
+// 8. Deslizamiento lateral entre las áreas del hogar. La dirección se guarda
+// en sessionStorage y tema.js la aplica antes del CSS de la página siguiente.
+// Se mira la URL destino: así cubre la barra, los accesos del inicio y
+// cualquier enlace entre áreas sin tener que marcar cada enlace.
+const ORDEN_AREAS = ["inicio", "comidas", "tareas"];
+const AREA_POR_RUTA = {
+  "/web": "inicio",
+  "/web/comidas": "comidas",
+  "/web/tareas": "tareas",
+};
+const CLAVE_DESLIZ = "okasan-desliz";
+const areaActual = document.body.dataset.area || "";
+
+if (ORDEN_AREAS.includes(areaActual)) {
+  document.querySelectorAll("a[href]").forEach((enlace) => {
+    enlace.addEventListener("click", (evento) => {
+      if (evento.defaultPrevented || evento.button !== 0) return;
+      if (evento.metaKey || evento.ctrlKey || evento.shiftKey || evento.altKey) return;
+      const destino = new URL(enlace.href, window.location.href);
+      if (destino.origin !== window.location.origin) return;
+      const ruta = destino.pathname.replace(/\/+$/, "") || "/";
+      const hasta = ORDEN_AREAS.indexOf(AREA_POR_RUTA[ruta]);
+      const desde = ORDEN_AREAS.indexOf(areaActual);
+      if (hasta < 0 || hasta === desde) return;
+      try {
+        sessionStorage.setItem(CLAVE_DESLIZ, hasta > desde ? "adelante" : "atras");
+      } catch (_) {
+        // Si sessionStorage está bloqueado, se usa el fundido normal.
+      }
+    });
+  });
+}

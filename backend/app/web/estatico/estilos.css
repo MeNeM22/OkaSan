@@ -191,6 +191,24 @@ body {
   to { opacity: 1; transform: none; }
 }
 
+/* Deslizamiento entre áreas: las dos páginas viajan juntas para que el
+   borde de una y el de la otra se toquen durante todo el recorrido. */
+@keyframes area-sale-izquierda {
+  to { transform: translateX(-100%); }
+}
+
+@keyframes area-entra-derecha {
+  from { transform: translateX(100%); }
+}
+
+@keyframes area-sale-derecha {
+  to { transform: translateX(100%); }
+}
+
+@keyframes area-entra-izquierda {
+  from { transform: translateX(-100%); }
+}
+
 /* Al mover una tarjeta no queremos que vuelva a "entrar": eso la hace
    desaparecer y reaparecer. Solo un resaltado breve, sin tocar opacidad. */
 @keyframes destacar {
@@ -1364,6 +1382,26 @@ select:focus-visible {
 
 ::view-transition-new(root) {
   animation: pagina-entra 280ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+/* Al cambiar entre Inicio, Comidas y Tareas, la página vieja y la nueva se
+   deslizan en el mismo sentido: Inicio → Comidas → Tareas va hacia la
+   izquierda y volver va hacia la derecha. Las demás navegaciones conservan
+   el fundido de arriba. */
+html[data-desliz="adelante"]::view-transition-old(root) {
+  animation: area-sale-izquierda 420ms cubic-bezier(0.32, 0.72, 0, 1) both;
+}
+
+html[data-desliz="adelante"]::view-transition-new(root) {
+  animation: area-entra-derecha 420ms cubic-bezier(0.32, 0.72, 0, 1) both;
+}
+
+html[data-desliz="atras"]::view-transition-old(root) {
+  animation: area-sale-derecha 420ms cubic-bezier(0.32, 0.72, 0, 1) both;
+}
+
+html[data-desliz="atras"]::view-transition-new(root) {
+  animation: area-entra-izquierda 420ms cubic-bezier(0.32, 0.72, 0, 1) both;
 }
 
 @media (prefers-reduced-motion: reduce) {

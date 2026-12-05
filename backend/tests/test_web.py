@@ -78,6 +78,26 @@ def test_estilos_y_efectos_se_sirven(tmp_path):
     assert cliente.get("/web/estatico/efectos.js").status_code == 200
 
 
+def test_las_areas_se_deslizan_de_costado(tmp_path):
+    cliente = cliente_web(repositorio_de(tmp_path))
+
+    inicio = cliente.get("/web").text
+    estilos = cliente.get("/web/estatico/estilos.css").text
+    javascript = cliente.get("/web/estatico/efectos.js").text
+    tema = cliente.get("/web/estatico/tema.js").text
+
+    assert '<body data-area="inicio">' in inicio
+    assert '"/web/comidas": "comidas"' in javascript
+    assert '"/web/tareas": "tareas"' in javascript
+    assert 'html[data-desliz="adelante"]::view-transition-new(root)' in estilos
+    assert 'html[data-desliz="atras"]::view-transition-old(root)' in estilos
+    assert "area-entra-derecha" in estilos
+    assert "area-sale-izquierda" in estilos
+    assert "area-entra-izquierda" in estilos
+    assert "okasan-desliz" in tema
+    assert "sessionStorage.setItem" in javascript
+
+
 def test_la_bienvenida_tiene_estilos_y_extrae_el_codigo(tmp_path):
     cliente = cliente_web(repositorio_de(tmp_path))
 
