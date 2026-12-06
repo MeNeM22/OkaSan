@@ -275,7 +275,24 @@ if (tablero && formularioMover) {
   });
 }
 
-// 6. Copiar el link del hogar. Si el navegador no da acceso al portapapeles,
+// 6. Panel para compartir el hogar: se cierra al tocar afuera o con Escape,
+// como cualquier menú. El copiado vive justo abajo.
+const panelCompartir = document.querySelector(".compartir");
+
+if (panelCompartir) {
+  document.addEventListener("click", (evento) => {
+    if (panelCompartir.open && !panelCompartir.contains(evento.target)) {
+      panelCompartir.open = false;
+    }
+  });
+  document.addEventListener("keydown", (evento) => {
+    if (evento.key === "Escape" && panelCompartir.open) {
+      panelCompartir.open = false;
+    }
+  });
+}
+
+// Copiar el link del hogar. Si el navegador no da acceso al portapapeles,
 // se selecciona el texto para que se pueda copiar a mano.
 const botonCopiar = document.getElementById("copiar-link");
 const campoLink = document.getElementById("link-hogar");
@@ -336,7 +353,7 @@ const deslizEnCss = document.documentElement.dataset.sinTransicion === "1";
 // anima la salida y recién ahí se navega; el temporizador asegura que el
 // click nunca quede sin efecto si la animación no llega a correr.
 const salirDeslizando = (evento, url, direccion) => {
-  const bloques = document.querySelectorAll(".principal, .hogar");
+  const bloques = document.querySelectorAll(".principal");
   if (reduceMotion || !bloques.length) return;
 
   evento.preventDefault();
@@ -359,7 +376,7 @@ const salirDeslizando = (evento, url, direccion) => {
 // como quedó: hay que sacarle la animación de salida que dejó el click.
 window.addEventListener("pageshow", (evento) => {
   if (!evento.persisted) return;
-  document.querySelectorAll(".principal, .hogar").forEach((bloque) => {
+  document.querySelectorAll(".principal").forEach((bloque) => {
     bloque.style.animation = "";
   });
 });

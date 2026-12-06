@@ -30,6 +30,33 @@
           <a class="enlace {% if seccion == 'comidas' %}activo{% endif %}" href="/web/comidas">Comidas</a>
           <a class="enlace {% if seccion == 'tareas' %}activo{% endif %}" href="/web/tareas">Tareas</a>
         </nav>
+        {% endif %} {% if link_hogar %}
+        <details class="compartir">
+          <summary class="compartir__boton">
+            <span aria-hidden="true">🔗</span>
+            <span class="compartir__texto">Compartir</span>
+          </summary>
+          <div class="compartir__panel">
+            <p class="compartir__titulo">Link de este hogar</p>
+            <p class="compartir__ayuda">
+              Compartilo con quienes viven con vos: quien lo abre ve esta misma nevera y estas
+              tareas.
+            </p>
+            <input
+              id="link-hogar"
+              type="text"
+              readonly
+              value="{{ link_hogar }}"
+              aria-label="Link para compartir"
+            />
+            <div class="compartir__acciones">
+              <button id="copiar-link" class="boton boton--suave boton--chico" type="button">
+                Copiar link
+              </button>
+              <a class="boton boton--suave boton--chico" href="/web/nuevo">Crear otro hogar</a>
+            </div>
+          </div>
+        </details>
         {% endif %}
         <button
           id="boton-tema"
@@ -43,20 +70,6 @@
         </button>
       </div>
     </header>
-
-    {% if link_hogar %}
-    <section class="hogar contenedor" aria-label="Compartir este hogar">
-      <div class="hogar__texto">
-        <span class="pill">Link de este hogar</span>
-        <p>Compartilo con quienes viven con vos: quien lo abre ve esta misma nevera y estas tareas.</p>
-      </div>
-      <div class="hogar__acciones">
-        <input id="link-hogar" type="text" readonly value="{{ link_hogar }}" aria-label="Link para compartir" />
-        <button id="copiar-link" class="boton boton--suave boton--chico" type="button">Copiar link</button>
-        <a class="boton boton--suave boton--chico" href="/web/nuevo">Crear otro hogar</a>
-      </div>
-    </section>
-    {% endif %}
 
     <main class="contenedor principal">
       {% if error %}
