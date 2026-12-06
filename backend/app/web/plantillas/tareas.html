@@ -17,7 +17,7 @@
   <section
     class="tablero__columna aparecer"
     data-estado="{{ columna.estado }}"
-    style="--retraso: {{ 0.06 + loop.index0 * 0.08 }}s"
+    style="--retraso: {{ 0.05 + loop.index0 * 0.05 }}s"
     aria-label="Tareas {{ columna.titulo }}"
   >
     <header class="tablero__cabecera">
@@ -38,7 +38,7 @@
         data-fecha-limite="{{ tarea.fecha_limite or '' }}"
         tabindex="0"
         aria-label="Tarea {{ tarea.nombre }}. Arrastrá a otra columna o usá las flechas del teclado."
-        style="--retraso: {{ 0.12 + loop.index0 * 0.04 }}s"
+        style="--retraso: {{ 0.08 + loop.index0 * 0.03 }}s"
       >
         <h3 class="tarjeta__nombre">{{ tarea.nombre }}</h3>
 

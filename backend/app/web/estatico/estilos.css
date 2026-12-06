@@ -9,7 +9,7 @@
   --fondo-alto: #fbf8f2;
   --panel: #fffdf9;
   --campo: #fff;
-  --barra: rgba(255, 253, 249, 0.88);
+  --barra: rgba(255, 253, 249, 0.96);
   --borde: #e2d8c8;
   --borde-suave: rgba(226, 216, 200, 0.65);
   --texto: #2f2a24;
@@ -60,7 +60,7 @@
   --fondo-alto: #25211c;
   --panel: #26221d;
   --campo: #2d2822;
-  --barra: rgba(26, 23, 20, 0.9);
+  --barra: rgba(26, 23, 20, 0.96);
   --borde: #3d362d;
   --borde-suave: rgba(61, 54, 45, 0.7);
   --texto: #f4ede1;
@@ -101,7 +101,6 @@
 }
 
 html {
-  scroll-behavior: smooth;
   scrollbar-gutter: stable;
 }
 
@@ -173,8 +172,11 @@ body {
   background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.6'/%3E%3C/svg%3E");
 }
 
+/* Las luces se mueven sin cambiar de tamaño: escalar un bloque con
+   `filter: blur()` obliga al navegador a volver a difuminarlo en cada
+   fotograma, y eso se notaba al cambiar de sección. */
 @keyframes respirar {
-  to { transform: translate3d(5vw, 4vh, 0) scale(1.12); }
+  to { transform: translate3d(4vw, 3vh, 0); }
 }
 
 @keyframes entrar {
@@ -222,8 +224,8 @@ body {
 }
 
 @keyframes latido {
-  0%, 100% { box-shadow: 0 0 0 0 var(--anillo); }
-  50% { box-shadow: 0 0 0 7px transparent; }
+  0%, 100% { opacity: 0; transform: scale(0.92); }
+  50% { opacity: 1; transform: scale(1.14); }
 }
 
 @keyframes pulso {
@@ -245,9 +247,10 @@ body {
   top: 0;
   z-index: 20;
   view-transition-name: barra;
+  /* Sin `backdrop-filter`: el desenfoque obligaba a recalcular todo lo que
+     pasa por detrás de la barra al desplazarse y al cambiar de área. */
   background: var(--barra);
   border-bottom: 1px solid var(--borde);
-  backdrop-filter: blur(14px);
 }
 
 .barra__interior {
@@ -272,6 +275,7 @@ body {
 }
 
 .marca__icono {
+  position: relative;
   display: grid;
   place-items: center;
   width: 38px;
@@ -280,7 +284,18 @@ body {
   font-size: 1.05rem;
   background: var(--primario);
   color: var(--texto-inverso);
-  animation: latido 5s ease-in-out infinite;
+}
+
+/* El latido va en un anillo aparte: animar `box-shadow` repinta el icono en
+   cada fotograma, mientras que mover y desvanecer el anillo no cuesta nada. */
+.marca__icono::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: 0 0 0 4px var(--anillo);
+  animation: latido 6s ease-in-out infinite;
+  pointer-events: none;
 }
 
 .marca__nombre {
@@ -354,7 +369,7 @@ body {
 }
 
 .aparecer {
-  animation: entrar 0.6s var(--curva) both;
+  animation: entrar 0.4s var(--curva) both;
   animation-delay: var(--retraso, 0s);
 }
 

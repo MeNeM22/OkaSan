@@ -32,7 +32,7 @@
 <section
   id="{% if vista.medio.value == 'refrigerada' %}heladera{% else %}freezer{% endif %}"
   class="panel aparecer {% if vista.medio.value == 'refrigerada' %}panel--heladera{% else %}panel--freezer{% endif %}"
-  style="--retraso: 0.12s"
+  style="--retraso: 0.08s"
 >
   <div class="panel__cabecera">
     <span class="panel__icono" aria-hidden="true">
@@ -61,7 +61,7 @@
         </thead>
         <tbody>
           {% for comida in vista.comidas %}
-          <tr class="aparecer" style="--retraso: {{ 0.16 + loop.index0 * 0.04 }}s">
+          <tr class="aparecer" style="--retraso: {{ 0.08 + loop.index0 * 0.03 }}s">
             <td>{{ comida.nombre }}</td>
             <td>{{ comida.tipo_texto }}</td>
             <td>{{ comida.cantidad }}</td>
