@@ -1540,11 +1540,11 @@ select:focus-visible {
 }
 
 ::view-transition-old(root) {
-  animation: pagina-sale 180ms ease-in both;
+  animation: pagina-sale 140ms ease-in both;
 }
 
 ::view-transition-new(root) {
-  animation: pagina-entra 280ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation: pagina-entra 220ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 
 /* Al cambiar entre Inicio, Comidas y Tareas, la página vieja y la nueva se
@@ -1552,30 +1552,49 @@ select:focus-visible {
    izquierda y volver va hacia la derecha. Las demás navegaciones conservan
    el fundido de arriba. */
 html[data-desliz="adelante"]::view-transition-old(root) {
-  animation: area-sale-izquierda 420ms cubic-bezier(0.32, 0.72, 0, 1) both;
+  animation: area-sale-izquierda 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 html[data-desliz="adelante"]::view-transition-new(root) {
-  animation: area-entra-derecha 420ms cubic-bezier(0.32, 0.72, 0, 1) both;
+  animation: area-entra-derecha 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 html[data-desliz="atras"]::view-transition-old(root) {
-  animation: area-sale-derecha 420ms cubic-bezier(0.32, 0.72, 0, 1) both;
+  animation: area-sale-derecha 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 html[data-desliz="atras"]::view-transition-new(root) {
-  animation: area-entra-izquierda 420ms cubic-bezier(0.32, 0.72, 0, 1) both;
+  animation: area-entra-izquierda 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 /* Respaldo para los navegadores que no animan el cambio entre documentos
-   (Firefox, por ahora): efectos.js anima la salida y esta página entra
-   deslizando desde el mismo lado. La barra queda quieta, igual que arriba. */
+   (Firefox, por ahora). Ahí la página entera no puede viajar desde afuera:
+   mientras recorre el camino se ve el hueco vacío y parece que tarda en
+   cargar. En cambio entra con un empujón corto en el sentido del recorrido,
+   que se siente inmediato y no deja la pantalla en blanco. La salida la
+   anima efectos.js con estas mismas medidas. */
 html[data-sin-transicion][data-desliz="adelante"] .principal {
-  animation: area-entra-derecha 420ms cubic-bezier(0.32, 0.72, 0, 1) both;
+  animation: area-entra-suave 240ms var(--curva) both;
 }
 
 html[data-sin-transicion][data-desliz="atras"] .principal {
-  animation: area-entra-izquierda 420ms cubic-bezier(0.32, 0.72, 0, 1) both;
+  animation: area-entra-suave-atras 240ms var(--curva) both;
+}
+
+@keyframes area-entra-suave {
+  from { opacity: 0; transform: translateX(14px); }
+}
+
+@keyframes area-entra-suave-atras {
+  from { opacity: 0; transform: translateX(-14px); }
+}
+
+@keyframes area-sale-suave-izquierda {
+  to { opacity: 0; transform: translateX(-14px); }
+}
+
+@keyframes area-sale-suave-derecha {
+  to { opacity: 0; transform: translateX(14px); }
 }
 
 /* Mientras se desliza, los bloques no vuelven a entrar por su cuenta: la

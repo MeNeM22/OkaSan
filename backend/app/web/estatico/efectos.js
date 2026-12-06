@@ -350,16 +350,18 @@ const areaActual = document.body.dataset.area || "";
 const deslizEnCss = document.documentElement.dataset.sinTransicion === "1";
 
 // Sin transición nativa, el navegador cambiaría de página en el acto. Se
-// anima la salida y recién ahí se navega; el temporizador asegura que el
-// click nunca quede sin efecto si la animación no llega a correr.
+// anima una salida corta y recién ahí se navega; el temporizador asegura que
+// el click nunca quede sin efecto si la animación no llega a correr. Va con
+// un empujón chico y no con la página entera viajando: así no queda un hueco
+// vacío a la vista que parece una carga lenta.
 const salirDeslizando = (evento, url, direccion) => {
   const bloques = document.querySelectorAll(".principal");
   if (reduceMotion || !bloques.length) return;
 
   evento.preventDefault();
-  const salida = direccion === "adelante" ? "area-sale-izquierda" : "area-sale-derecha";
+  const salida = direccion === "adelante" ? "area-sale-suave-izquierda" : "area-sale-suave-derecha";
   bloques.forEach((bloque) => {
-    bloque.style.animation = `${salida} 200ms ease-in both`;
+    bloque.style.animation = `${salida} 130ms ease-in both`;
   });
 
   let navegado = false;
@@ -369,7 +371,7 @@ const salirDeslizando = (evento, url, direccion) => {
     window.location.href = url;
   };
   bloques[0].addEventListener("animationend", navegar, { once: true });
-  setTimeout(navegar, 260);
+  setTimeout(navegar, 170);
 };
 
 // Al volver con el botón de atrás el navegador puede restaurar la página tal

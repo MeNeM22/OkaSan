@@ -100,7 +100,8 @@ def test_las_areas_se_deslizan_de_costado(tmp_path):
     assert "onpagereveal" in tema
     assert "sinTransicion" in tema
     assert 'html[data-sin-transicion][data-desliz="adelante"] .principal' in estilos
-    assert "area-sale-izquierda" in javascript
+    assert "area-sale-suave-izquierda" in javascript
+    assert "area-sale-suave-izquierda" in estilos
     assert "pageshow" in javascript
 
 
