@@ -1,3 +1,4 @@
+{% if vista.detallada %}
 <div class="cabecera aparecer">
   <div>
     <h1 class="titulo titulo--chico">
@@ -26,6 +27,7 @@
   </a>
   {% endfor %}
 </nav>
+{% endif %}
 
 <section
   id="{% if vista.medio.value == 'refrigerada' %}heladera{% else %}freezer{% endif %}"

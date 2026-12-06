@@ -1,27 +1,17 @@
 {% extends "layout.html" %} {% block contenido %}
 {% if not medio_activo %}
-<section class="portada-heladera aparecer" aria-labelledby="titulo-portada">
-  <h1 id="titulo-portada" class="titulo">Comidas</h1>
-  <p class="bajada">
-    Elegí qué compartimiento abrir: lo fresco y listo para usar, o lo guardado para más adelante.
-  </p>
-
-  <nav class="portada-heladera__accesos" aria-label="Elegir heladera o freezer">
-    <a class="boton" href="/web/comidas?medio=refrigerada">
-      🥬 Heladera <span aria-hidden="true">→</span>
-    </a>
-    <a class="boton boton--suave" href="/web/comidas?medio=congelada">
-      ❄️ Freezer <span aria-hidden="true">→</span>
-    </a>
-  </nav>
-
-  <a class="boton boton--suave boton--chico" href="/web/comidas/nueva">Agregar comida</a>
-</section>
+<div class="cabecera aparecer">
+  <div>
+    <h1 class="titulo titulo--chico">Comidas</h1>
+    <p class="bajada">
+      Lo que hay en la heladera y en el freezer, con lo que se vence primero arriba.
+    </p>
+  </div>
+  <a class="boton" href="/web/comidas/nueva">Agregar comida <span aria-hidden="true">＋</span></a>
+</div>
 {% endif %}
 
-{% if medio_activo %}
 {% for vista in vistas %}
 {% include "_lista_comidas.html" %}
 {% endfor %}
-{% endif %}
 {% endblock %}

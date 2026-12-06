@@ -423,6 +423,9 @@ def _pagina_comidas(
         {
             "medio": opcion,
             "titulo": etiqueta,
+            # Con un medio elegido la lista es la página entera; sin medio se
+            # muestran las dos listas y cada una solo lleva su panel.
+            "detallada": medio_activo is not None,
             "comidas": [
                 _vista_comida(comida, opcion)
                 for comida in servicio.get_comidas_ordenadas_por_vencimiento(opcion)

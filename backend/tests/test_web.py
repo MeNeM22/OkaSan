@@ -200,16 +200,20 @@ def test_comidas_con_medio_invalido_muestra_error(tmp_path):
     assert "Medio de conservación desconocido" in respuesta.text
 
 
-def test_la_portada_ofrece_botones_y_no_queda_modelo_3d(tmp_path):
+def test_las_comidas_muestran_los_dos_compartimientos_juntos(tmp_path):
     cliente = cliente_web(repositorio_de(tmp_path))
+    cliente.post("/web/comidas/nueva", data=_comida("Bife"))
+    cliente.post("/web/comidas/nueva", data=_comida("Helado", medio="congelada"))
 
     comidas = cliente.get("/web/comidas")
     assert comidas.status_code == 200
     assert "data-heladera-3d" not in comidas.text
     assert "/web/estatico/heladera3d.js" not in comidas.text
-    assert 'class="portada-heladera__accesos"' in comidas.text
-    assert 'href="/web/comidas?medio=refrigerada"' in comidas.text
-    assert 'href="/web/comidas?medio=congelada"' in comidas.text
+    assert 'class="portada-heladera__accesos"' not in comidas.text
+    assert 'id="heladera"' in comidas.text
+    assert 'id="freezer"' in comidas.text
+    assert "Bife" in comidas.text
+    assert "Helado" in comidas.text
     assert 'data-vista-medio="refrigerada"' not in comidas.text
 
     filtrada = cliente.get("/web/comidas", params={"medio": "refrigerada"})
