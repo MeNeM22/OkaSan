@@ -1410,11 +1410,20 @@ select:focus-visible {
     font-size: clamp(1.8rem, 8vw, 2.3rem);
   }
 
+  /* La barra se acomoda en dos filas: marca y acciones arriba, la navegación
+     abajo. Centrada ocupaba tres filas y se comía media pantalla. */
   .barra__interior {
-    justify-content: center;
+    justify-content: flex-start;
+    gap: 0.55rem 0.5rem;
+    padding: 0.6rem 0;
+  }
+
+  .marca {
+    margin-right: auto;
   }
 
   .navegacion {
+    order: 3;
     width: 100%;
     justify-content: center;
   }
@@ -1425,6 +1434,92 @@ select:focus-visible {
 
   .compartir__texto {
     display: none;
+  }
+
+  /* Anclado al botón, el panel se salía de la pantalla por la izquierda:
+     en el celular toma el ancho de la barra y cuelga justo debajo. */
+  .compartir {
+    position: static;
+  }
+
+  .compartir__panel {
+    left: 1rem;
+    right: 1rem;
+    width: auto;
+  }
+
+  /* En el celular la tabla no entra con cinco columnas, así que cada comida
+     pasa a ser una ficha: nombre arriba y, debajo, cantidad, vencimiento y
+     las acciones. Las etiquetas las pone el CSS para no duplicar el HTML. */
+  .tabla {
+    display: block;
+    min-width: 0;
+    border-spacing: 0;
+  }
+
+  .tabla thead {
+    display: none;
+  }
+
+  .tabla tbody,
+  .tabla tr,
+  .tabla td {
+    display: block;
+    width: auto;
+  }
+
+  .tabla tbody tr {
+    margin-bottom: 0.6rem;
+    padding: 0.75rem 0.85rem;
+    border: 1px solid var(--borde);
+    border-radius: 12px;
+    background: var(--fondo-alto);
+  }
+
+  .tabla td {
+    padding: 0 0 0.35rem;
+    border: 0;
+    background: transparent;
+    font-size: 0.92rem;
+  }
+
+  .tabla td:first-child {
+    border-radius: 0;
+    font-size: 1rem;
+  }
+
+  .tabla td:nth-child(2) {
+    display: none;
+  }
+
+  .tabla td:nth-child(3)::before {
+    content: "Cantidad: ";
+    color: var(--texto-suave);
+  }
+
+  .tabla td:nth-child(4)::before {
+    content: "Vence: ";
+    color: var(--texto-suave);
+  }
+
+  .tabla td:last-child {
+    padding-bottom: 0;
+  }
+
+  .tabla .acciones {
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin-top: 0.2rem;
+  }
+
+  .tabla .acciones form {
+    flex: 1 1 45%;
+  }
+
+  .tabla .acciones .boton {
+    width: 100%;
+    padding: 0.45rem 0.5rem;
+    font-size: 0.76rem;
   }
 
   .formulario__rejilla {
