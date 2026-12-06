@@ -104,18 +104,24 @@ def _crear_tarea(entrada: TareaEntrada) -> Tarea:
     )
 
 
+def _con_dias_para_vencer(datos: dict[str, Any], objeto: Comida | Tarea) -> dict[str, Any]:
+    """Agrega a los datos los días que faltan para vencer."""
+    return {**datos, "dias_para_vencer": objeto.dias_para_vencer()}
+
+
 def _datos_comida_api(comida: Comida) -> dict[str, Any]:
     """Serializa una comida para la API, con los días que faltan para vencer."""
-    datos = comida_a_datos(comida)
-    datos["dias_para_vencer"] = comida.dias_para_vencer()
-    return datos
+    return _con_dias_para_vencer(comida_a_datos(comida), comida)
 
 
 def _datos_tarea_api(tarea: Tarea) -> dict[str, Any]:
     """Serializa una tarea para la API, con los días que faltan para vencer."""
-    datos = tarea_a_datos(tarea)
-    datos["dias_para_vencer"] = tarea.dias_para_vencer()
-    return datos
+    return _con_dias_para_vencer(tarea_a_datos(tarea), tarea)
+
+
+def _tareas_api(tareas: list[Tarea]) -> list[dict[str, Any]]:
+    """Serializa una lista de tareas para la API."""
+    return [_datos_tarea_api(tarea) for tarea in tareas]
 
 
 def _servicio(request: Request) -> ServicioHogar:
@@ -202,32 +208,25 @@ def _crear_app(
 
     @app.get("/tareas")
     def listar_tareas(request: Request) -> list[dict[str, Any]]:
-        tareas = _servicio(request).get_tareas_ordenadas_por_vencimiento()
-        return [_datos_tarea_api(tarea) for tarea in tareas]
+        return _tareas_api(_servicio(request).get_tareas_ordenadas_por_vencimiento())
 
     @app.get("/tareas/pendientes")
     def tareas_pendientes(request: Request) -> list[dict[str, Any]]:
-        return [_datos_tarea_api(tarea) for tarea in _servicio(request).get_tareas_pendientes()]
+        return _tareas_api(_servicio(request).get_tareas_pendientes())
 
     @app.get("/tareas/vencidas")
     def tareas_vencidas(
         request: Request,
         fecha_actual: date | None = None,
     ) -> list[dict[str, Any]]:
-        return [
-            _datos_tarea_api(tarea)
-            for tarea in _servicio(request).get_tareas_vencidas(fecha_actual)
-        ]
+        return _tareas_api(_servicio(request).get_tareas_vencidas(fecha_actual))
 
     @app.get("/tareas/proximas")
     def tareas_proximas(
         request: Request,
         fecha_actual: date | None = None,
     ) -> list[dict[str, Any]]:
-        return [
-            _datos_tarea_api(tarea)
-            for tarea in _servicio(request).get_tareas_proximas(fecha_actual)
-        ]
+        return _tareas_api(_servicio(request).get_tareas_proximas(fecha_actual))
 
     @app.post("/tareas", status_code=201)
     def agregar_tarea(request: Request, entrada: TareaEntrada) -> dict[str, Any]:

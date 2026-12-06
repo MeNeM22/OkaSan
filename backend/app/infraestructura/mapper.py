@@ -12,9 +12,9 @@ from typing import Any
 
 from app.domain.comidas import Comida, TipoComida
 from app.domain.comidas.catalogo import CAMPO_EXTRA_POR_TIPO, CLASES_POR_TIPO
+from app.domain.contenedor_comida import ContenedorComida
 from app.domain.errores import DominioError
 from app.domain.fechas import parsear_fecha_iso
-from app.domain.medios import NOMBRE_CONTENEDOR_POR_MEDIO
 from app.domain.tareas import EstadoTarea, Persona, Tarea
 from app.estado import Estado
 from app.infraestructura.errores import ErrorDeDatosGuardados
@@ -134,15 +134,15 @@ def datos_a_tarea(datos: dict[str, Any]) -> Tarea:
 def estado_a_datos(estado: Estado) -> dict[str, Any]:
     """Convierte el estado completo en un diccionario listo para JSON."""
     datos: dict[str, Any] = {"version": VERSION_FORMATO}
-    for nombre in NOMBRE_CONTENEDOR_POR_MEDIO.values():
-        datos[nombre] = [
-            comida_a_datos(comida) for comida in getattr(estado, nombre).get_comidas()
-        ]
+    for nombre, contenedor in estado.contenedores().items():
+        datos[nombre] = [comida_a_datos(comida) for comida in contenedor.get_comidas()]
     datos["tareas"] = [tarea_a_datos(tarea) for tarea in estado.tareas.get_tareas()]
     return datos
 
 
-def _cargar_comidas(datos: dict[str, Any], nombre: str, destino: Any) -> None:
+def _cargar_comidas(
+    datos: dict[str, Any], nombre: str, destino: ContenedorComida
+) -> None:
     """Restaura comidas y combina las que tienen el mismo nombre normalizado.
 
     Los datos guardados con la regla anterior podían tener dos filas que hoy
@@ -171,8 +171,8 @@ def datos_a_estado(datos: dict[str, Any]) -> Estado:
 
     estado = Estado()
     try:
-        for nombre in NOMBRE_CONTENEDOR_POR_MEDIO.values():
-            _cargar_comidas(datos, nombre, getattr(estado, nombre))
+        for nombre, contenedor in estado.contenedores().items():
+            _cargar_comidas(datos, nombre, contenedor)
         for dato in _leer_lista(datos, "tareas"):
             estado.tareas.agregar_tarea(datos_a_tarea(dato))
     except (DominioError, KeyError, TypeError, ValueError) as exc:

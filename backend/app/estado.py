@@ -7,7 +7,6 @@ No es una clase del dominio: es una foto de los tres agregados que existen hoy
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import cast
 
 from app.domain.comidas.conservacion import MedioConservacion
 from app.domain.contenedor_comida import ContenedorComida
@@ -32,8 +31,15 @@ class Estado:
         if not isinstance(self.tareas, ListaDeTareas):
             raise ObjetoInvalidoError("Las tareas deben ser una ListaDeTareas")
 
+    def contenedores(self) -> dict[str, ContenedorComida]:
+        """Devuelve los contenedores indexados por el nombre con que se guardan."""
+        return {
+            nombre: getattr(self, nombre)
+            for nombre in NOMBRE_CONTENEDOR_POR_MEDIO.values()
+        }
+
     def get_contenedor(self, medio: MedioConservacion) -> ContenedorComida:
         """Devuelve la heladera o el freezer según el medio indicado."""
         medio_validado = MedioConservacion(medio)
         nombre = NOMBRE_CONTENEDOR_POR_MEDIO[medio_validado]
-        return cast("ContenedorComida", getattr(self, nombre))
+        return self.contenedores()[nombre]

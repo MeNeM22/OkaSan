@@ -16,6 +16,10 @@ class ComidaConDatoExtra(Comida):
     Las subclases solo definen `TIPO`, `NOMBRE_CAMPO` y `MENSAJE_EXTRA`. La
     validación y la creación/restauración viven acá para que un dato que viene
     de un formulario y uno que viene de Supabase se traten igual.
+
+    `@dataclass(slots=True)` recrea la clase, así que `super()` sin argumentos
+    apuntaría a la clase anterior y fallaría: las llamadas van con la base
+    explícita.
     """
 
     NOMBRE_CAMPO = "extra"
@@ -24,7 +28,7 @@ class ComidaConDatoExtra(Comida):
     _extra: str | None = None
 
     def __post_init__(self) -> None:
-        super().__post_init__()
+        Comida.__post_init__(self)
         validar_texto_opcional(self._extra, self.MENSAJE_EXTRA)
 
     @classmethod
@@ -36,7 +40,7 @@ class ComidaConDatoExtra(Comida):
         cantidad: int,
         **campo_extra: object,
     ) -> Self:
-        return super().crear(
+        return super(ComidaConDatoExtra, cls).crear(
             nombre=nombre,
             fecha_vencimiento=fecha_vencimiento,
             cantidad=cantidad,
@@ -53,7 +57,7 @@ class ComidaConDatoExtra(Comida):
         fecha_es_estimada: bool = False,
         **campo_extra: object,
     ) -> Self:
-        return super().restaurar(
+        return super(ComidaConDatoExtra, cls).restaurar(
             nombre=nombre,
             fecha_vencimiento=fecha_vencimiento,
             cantidad=cantidad,

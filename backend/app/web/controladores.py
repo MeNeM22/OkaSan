@@ -11,6 +11,7 @@ Si el JS no está, el formulario sigue haciendo el POST de toda la vida.
 from __future__ import annotations
 
 from datetime import date
+from enum import StrEnum
 from pathlib import Path
 from typing import Annotated, Any
 
@@ -69,15 +70,17 @@ ETIQUETAS_ESTADO: dict[EstadoTarea, str] = {
     EstadoTarea.HECHA: "Hecha",
 }
 
-MEDIOS: list[tuple[MedioConservacion, str]] = [
-    (medio, etiqueta) for medio, etiqueta in ETIQUETAS_MEDIO.items()
-]
-TIPOS_FORMULARIO = [
-    {"value": tipo.value, "label": etiqueta} for tipo, etiqueta in ETIQUETAS_TIPO.items()
-]
-MEDIOS_FORMULARIO = [
-    {"value": medio.value, "label": etiqueta} for medio, etiqueta in ETIQUETAS_MEDIO.items()
-]
+def _opciones_formulario[E: StrEnum](etiquetas: dict[E, str]) -> list[dict[str, str]]:
+    """Opciones {value, label} para los <select> de los formularios."""
+    return [
+        {"value": valor.value, "label": etiqueta}
+        for valor, etiqueta in etiquetas.items()
+    ]
+
+
+MEDIOS: list[tuple[MedioConservacion, str]] = list(ETIQUETAS_MEDIO.items())
+TIPOS_FORMULARIO = _opciones_formulario(ETIQUETAS_TIPO)
+MEDIOS_FORMULARIO = _opciones_formulario(ETIQUETAS_MEDIO)
 # Cada columna del tablero. El orden es el de la vida de una tarea: se empieza,
 # se hace y se termina. `detalle` solo ayuda a entender la columna.
 COLUMNAS_TABLERO = [
@@ -338,6 +341,21 @@ def _es_tablero_ajax(request: Request) -> bool:
     return request.headers.get("x-okasan-tablero") == "1"
 
 
+def _render(
+    request: Request,
+    plantilla: str,
+    contexto: dict[str, Any],
+    codigo: int = CODIGO_OK,
+) -> HTMLResponse:
+    """Renderiza una página agregando el link del hogar a su contexto."""
+    return PLANTILLAS.TemplateResponse(
+        request,
+        plantilla,
+        {"link_hogar": link_del_hogar(request), **contexto},
+        status_code=codigo,
+    )
+
+
 def _pagina_inicio(request: Request) -> HTMLResponse | RedirectResponse:
     # El token del link ya quedó en la cookie: sacarlo de la URL evita que
     # quede en el historial o se filtre por Referer.
@@ -354,16 +372,10 @@ def _pagina_inicio(request: Request) -> HTMLResponse | RedirectResponse:
         "pendientes": len(servicio.get_tareas_pendientes()),
         "vencidas": len(servicio.get_tareas_vencidas()),
     }
-    return PLANTILLAS.TemplateResponse(
+    return _render(
         request,
         "inicio.html",
-        {
-            "titulo": "Inicio",
-            "seccion": "inicio",
-            "conteo": conteo,
-            "link_hogar": link_del_hogar(request),
-        },
-        status_code=CODIGO_OK,
+        {"titulo": "Inicio", "seccion": "inicio", "conteo": conteo},
     )
 
 
@@ -419,7 +431,7 @@ def _pagina_comidas(
         for opcion, etiqueta in medios_visibles
     ]
     titulo = ETIQUETAS_MEDIO[medio_activo] if medio_activo is not None else "Comidas"
-    return PLANTILLAS.TemplateResponse(
+    return _render(
         request,
         "comidas.html",
         {
@@ -429,9 +441,8 @@ def _pagina_comidas(
             "vistas": vistas,
             "medio_activo": medio_activo.value if medio_activo is not None else None,
             "error": error,
-            "link_hogar": link_del_hogar(request),
         },
-        status_code=codigo,
+        codigo,
     )
 
 
@@ -441,7 +452,7 @@ def _pagina_comida_nueva(
     error: str | None = None,
     codigo: int = CODIGO_OK,
 ) -> HTMLResponse:
-    return PLANTILLAS.TemplateResponse(
+    return _render(
         request,
         "comida_nueva.html",
         {
@@ -451,9 +462,8 @@ def _pagina_comida_nueva(
             "tipos": TIPOS_FORMULARIO,
             "medios": MEDIOS_FORMULARIO,
             "error": error,
-            "link_hogar": link_del_hogar(request),
         },
-        status_code=codigo,
+        codigo,
     )
 
 
@@ -473,7 +483,7 @@ def _pagina_tareas(
         }
         for columna in COLUMNAS_TABLERO
     ]
-    return PLANTILLAS.TemplateResponse(
+    return _render(
         request,
         "tareas.html",
         {
@@ -482,9 +492,8 @@ def _pagina_tareas(
             "columnas": columnas,
             "total_tareas": len(tareas),
             "error": error,
-            "link_hogar": link_del_hogar(request),
         },
-        status_code=codigo,
+        codigo,
     )
 
 
@@ -494,7 +503,7 @@ def _pagina_tarea_nueva(
     error: str | None = None,
     codigo: int = CODIGO_OK,
 ) -> HTMLResponse:
-    return PLANTILLAS.TemplateResponse(
+    return _render(
         request,
         "tarea_nueva.html",
         {
@@ -502,9 +511,8 @@ def _pagina_tarea_nueva(
             "seccion": "tareas",
             "valores": valores if valores is not None else _valores_tarea_vacios(),
             "error": error,
-            "link_hogar": link_del_hogar(request),
         },
-        status_code=codigo,
+        codigo,
     )
 
 
@@ -579,25 +587,24 @@ def _comida_del_formulario(valores: dict[str, str]) -> tuple[Comida, MedioConser
     return comida, medio
 
 
-def _tipo_desde_texto(texto: str) -> TipoComida:
+def _valor_desde_texto[E: StrEnum](enum: type[E], texto: str, etiqueta: str) -> E:
+    """Convierte el texto de un formulario al enum, o falla con ValueError."""
     try:
-        return TipoComida(texto)
+        return enum(texto)
     except ValueError as error:
-        raise ValueError(f"Tipo de comida desconocido: {texto}") from error
+        raise ValueError(f"{etiqueta} desconocido: {texto}") from error
+
+
+def _tipo_desde_texto(texto: str) -> TipoComida:
+    return _valor_desde_texto(TipoComida, texto, "Tipo de comida")
 
 
 def _medio_desde_texto(texto: str) -> MedioConservacion:
-    try:
-        return MedioConservacion(texto)
-    except ValueError as error:
-        raise ValueError(f"Medio de conservación desconocido: {texto}") from error
+    return _valor_desde_texto(MedioConservacion, texto, "Medio de conservación")
 
 
 def _estado_desde_texto(texto: str) -> EstadoTarea:
-    try:
-        return EstadoTarea(texto)
-    except ValueError as error:
-        raise ValueError(f"Estado de tarea desconocido: {texto}") from error
+    return _valor_desde_texto(EstadoTarea, texto, "Estado de tarea")
 
 
 def _fecha_desde_texto(texto: str) -> date | None:
