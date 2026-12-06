@@ -328,6 +328,41 @@ const AREA_POR_RUTA = {
 };
 const CLAVE_DESLIZ = "okasan-desliz";
 const areaActual = document.body.dataset.area || "";
+// tema.js marca este atributo cuando el navegador no anima el cambio de
+// página entre documentos: ahí la salida la tenemos que animar nosotros.
+const deslizEnCss = document.documentElement.dataset.sinTransicion === "1";
+
+// Sin transición nativa, el navegador cambiaría de página en el acto. Se
+// anima la salida y recién ahí se navega; el temporizador asegura que el
+// click nunca quede sin efecto si la animación no llega a correr.
+const salirDeslizando = (evento, url, direccion) => {
+  const bloques = document.querySelectorAll(".principal, .hogar");
+  if (reduceMotion || !bloques.length) return;
+
+  evento.preventDefault();
+  const salida = direccion === "adelante" ? "area-sale-izquierda" : "area-sale-derecha";
+  bloques.forEach((bloque) => {
+    bloque.style.animation = `${salida} 200ms ease-in both`;
+  });
+
+  let navegado = false;
+  const navegar = () => {
+    if (navegado) return;
+    navegado = true;
+    window.location.href = url;
+  };
+  bloques[0].addEventListener("animationend", navegar, { once: true });
+  setTimeout(navegar, 260);
+};
+
+// Al volver con el botón de atrás el navegador puede restaurar la página tal
+// como quedó: hay que sacarle la animación de salida que dejó el click.
+window.addEventListener("pageshow", (evento) => {
+  if (!evento.persisted) return;
+  document.querySelectorAll(".principal, .hogar").forEach((bloque) => {
+    bloque.style.animation = "";
+  });
+});
 
 if (ORDEN_AREAS.includes(areaActual)) {
   document.querySelectorAll("a[href]").forEach((enlace) => {
@@ -340,11 +375,14 @@ if (ORDEN_AREAS.includes(areaActual)) {
       const hasta = ORDEN_AREAS.indexOf(AREA_POR_RUTA[ruta]);
       const desde = ORDEN_AREAS.indexOf(areaActual);
       if (hasta < 0 || hasta === desde) return;
+
+      const direccion = hasta > desde ? "adelante" : "atras";
       try {
-        sessionStorage.setItem(CLAVE_DESLIZ, hasta > desde ? "adelante" : "atras");
+        sessionStorage.setItem(CLAVE_DESLIZ, direccion);
       } catch (_) {
         // Si sessionStorage está bloqueado, se usa el fundido normal.
       }
+      if (deslizEnCss) salirDeslizando(evento, destino.href, direccion);
     });
   });
 }

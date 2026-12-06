@@ -1404,6 +1404,25 @@ html[data-desliz="atras"]::view-transition-new(root) {
   animation: area-entra-izquierda 420ms cubic-bezier(0.32, 0.72, 0, 1) both;
 }
 
+/* Respaldo para los navegadores que no animan el cambio entre documentos
+   (Firefox, por ahora): efectos.js anima la salida y esta página entra
+   deslizando desde el mismo lado. La barra queda quieta, igual que arriba. */
+html[data-sin-transicion][data-desliz="adelante"] .principal,
+html[data-sin-transicion][data-desliz="adelante"] .hogar {
+  animation: area-entra-derecha 420ms cubic-bezier(0.32, 0.72, 0, 1) both;
+}
+
+html[data-sin-transicion][data-desliz="atras"] .principal,
+html[data-sin-transicion][data-desliz="atras"] .hogar {
+  animation: area-entra-izquierda 420ms cubic-bezier(0.32, 0.72, 0, 1) both;
+}
+
+/* Mientras se desliza, los bloques no vuelven a entrar por su cuenta: la
+   página entera ya se está moviendo y sumar dos animaciones se ve sucio. */
+html[data-desliz] .aparecer {
+  animation: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
   @view-transition {
     navigation: none;

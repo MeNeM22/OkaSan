@@ -96,6 +96,12 @@ def test_las_areas_se_deslizan_de_costado(tmp_path):
     assert "area-entra-izquierda" in estilos
     assert "okasan-desliz" in tema
     assert "sessionStorage.setItem" in javascript
+    # Firefox no anima el cambio entre documentos: el respaldo va por CSS.
+    assert "onpagereveal" in tema
+    assert "sinTransicion" in tema
+    assert 'html[data-sin-transicion][data-desliz="adelante"] .principal' in estilos
+    assert "area-sale-izquierda" in javascript
+    assert "pageshow" in javascript
 
 
 def test_la_bienvenida_tiene_estilos_y_extrae_el_codigo(tmp_path):

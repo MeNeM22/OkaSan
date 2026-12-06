@@ -17,6 +17,15 @@ try {
   // Sin sessionStorage se usa el fundido normal.
 }
 
+// Firefox no anima el cambio de página entre documentos (no tiene
+// `pagereveal`, que es lo que dispara `@view-transition`), así que ahí el
+// deslizamiento se arma con CSS: efectos.js frena un instante la salida y la
+// página nueva entra deslizando. En el resto de los navegadores lo hace el
+// propio navegador y no hace falta el respaldo.
+if (!("onpagereveal" in window)) {
+  raiz.dataset.sinTransicion = "1";
+}
+
 function temaGuardado() {
   try {
     const guardado = localStorage.getItem(CLAVE_TEMA);
