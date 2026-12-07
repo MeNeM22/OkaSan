@@ -307,7 +307,16 @@ if (tablero && formularioMover) {
   });
 }
 
-// 6. Panel para compartir el hogar: se cierra al tocar afuera o con Escape,
+// 6. Pedir confirmación antes de quitar algo. El texto viaja en un atributo
+// y no dentro de un `onsubmit`: un nombre con apóstrofos ("Ana's cuarto")
+// cortaba el string de JavaScript y rompía el diálogo.
+document.querySelectorAll("form[data-confirmar]").forEach((formulario) => {
+  formulario.addEventListener("submit", (evento) => {
+    if (!window.confirm(formulario.dataset.confirmar)) evento.preventDefault();
+  });
+});
+
+// 7. Panel para compartir el hogar: se cierra al tocar afuera o con Escape,
 // como cualquier menú. El copiado vive justo abajo.
 const panelCompartir = document.querySelector(".compartir");
 

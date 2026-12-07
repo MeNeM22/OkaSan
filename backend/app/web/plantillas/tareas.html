@@ -101,7 +101,7 @@
             <form
               method="post"
               action="/web/tareas/quitar"
-              onsubmit="return confirm('¿Quitar la tarea {{ tarea.nombre }}?')"
+              data-confirmar="¿Quitar la tarea {{ tarea.nombre }}?"
             >
               <input type="hidden" name="nombre" value="{{ tarea.nombre }}" />
               <button type="submit" class="boton boton--peligro boton--chico">Quitar tarea</button>

@@ -89,7 +89,7 @@
                 <form
                   method="post"
                   action="/web/comidas/quitar"
-                  onsubmit="return confirm('¿Quitar {{ comida.nombre }}?')"
+                  data-confirmar="¿Quitar {{ comida.nombre }}?"
                 >
                   <input type="hidden" name="nombre" value="{{ comida.nombre }}" />
                   <input type="hidden" name="medio" value="{{ vista.medio.value }}" />

@@ -360,6 +360,17 @@ def test_cada_tarjeta_permite_completarse_o_reabrirse_sin_arrastrar(tmp_path):
     assert 'value="pendiente"' in hecha
 
 
+def test_quitar_pide_confirmacion_sin_poner_el_nombre_en_el_js(tmp_path):
+    cliente = cliente_web(repositorio_de(tmp_path))
+    cliente.post("/web/tareas/nueva", data={"nombre": "Ana's cuarto"})
+
+    pagina = cliente.get("/web/tareas").text
+
+    assert 'data-confirmar="¿Quitar la tarea Ana&#39;s cuarto?"' in pagina
+    assert "onsubmit=" not in pagina
+    assert "form[data-confirmar]" in cliente.get("/web/estatico/efectos.js").text
+
+
 def test_tareas_se_agrupan_en_un_tablero_de_tres_columnas(tmp_path):
     cliente = cliente_web(repositorio_de(tmp_path))
     cliente.post("/web/tareas/nueva", data={"nombre": "Lavar los platos"})
