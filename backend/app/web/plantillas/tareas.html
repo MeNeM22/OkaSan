@@ -12,6 +12,38 @@
 
 <div id="aviso-tablero" class="aviso" role="alert" hidden></div>
 
+{% if total_tareas %}
+<div class="tablero-filtros aparecer" role="search">
+  <label class="tablero-filtros__busqueda">
+    <span aria-hidden="true">⌕</span>
+    <input
+      id="buscar-tarea"
+      type="search"
+      placeholder="Buscar por tarea o responsable…"
+      aria-label="Buscar tarea"
+      autocomplete="off"
+    />
+  </label>
+  <div class="tablero-filtros__chips" role="group" aria-label="Filtrar tareas">
+    <button type="button" class="chip activo" data-filtro="todas" aria-pressed="true">
+      Todas
+    </button>
+    <button type="button" class="chip" data-filtro="vencidas" aria-pressed="false">
+      Vencidas
+    </button>
+    <button type="button" class="chip" data-filtro="semana" aria-pressed="false">
+      Esta semana
+    </button>
+    <button type="button" class="chip" data-filtro="sin-responsable" aria-pressed="false">
+      Sin responsable
+    </button>
+  </div>
+  <p id="conteo-filtrado" class="tablero-filtros__conteo" aria-live="polite">
+    {{ total_tareas }} tareas
+  </p>
+</div>
+{% endif %}
+
 <div class="tablero">
   {% for columna in columnas %}
   <section
@@ -35,6 +67,10 @@
       <article
         class="tarjeta aparecer"
         data-nombre="{{ tarea.nombre }}"
+        data-responsable="{{ tarea.responsable or '' }}"
+        data-buscar="{{ (tarea.nombre ~ ' ' ~ (tarea.responsable or '')) | lower }}"
+        data-vencida="{{ '1' if tarea.vencida else '0' }}"
+        data-proxima="{{ '1' if tarea.proxima else '0' }}"
         data-fecha-limite="{{ tarea.fecha_limite or '' }}"
         tabindex="0"
         aria-label="Tarea {{ tarea.nombre }}. Arrastrá a otra columna o usá las flechas del teclado."

@@ -360,6 +360,33 @@ def test_cada_tarjeta_permite_completarse_o_reabrirse_sin_arrastrar(tmp_path):
     assert 'value="pendiente"' in hecha
 
 
+def test_el_tablero_se_puede_buscar_y_filtrar(tmp_path):
+    cliente = cliente_web(repositorio_de(tmp_path))
+    hoy = date.today()
+    cliente.post(
+        "/web/tareas/nueva",
+        data={"nombre": "Lavar", "responsable": "Ana", "fecha_limite": hoy.isoformat()},
+    )
+    cliente.post(
+        "/web/tareas/nueva",
+        data={"nombre": "Barrer", "fecha_limite": (hoy - timedelta(days=3)).isoformat()},
+    )
+
+    pagina = cliente.get("/web/tareas").text
+
+    assert 'id="buscar-tarea"' in pagina
+    assert 'data-filtro="vencidas"' in pagina
+    assert 'data-filtro="semana"' in pagina
+    assert 'data-filtro="sin-responsable"' in pagina
+    assert 'data-vencida="1"' in pagina
+    assert 'data-proxima="1"' in pagina
+    assert 'data-buscar="lavar ana"' in pagina
+    assert 'id="conteo-filtrado"' in pagina
+    javascript = cliente.get("/web/estatico/efectos.js").text
+    assert "aplicarFiltro" in javascript
+    assert ".tarjeta:not([hidden])" in javascript
+
+
 def test_quitar_pide_confirmacion_sin_poner_el_nombre_en_el_js(tmp_path):
     cliente = cliente_web(repositorio_de(tmp_path))
     cliente.post("/web/tareas/nueva", data={"nombre": "Ana's cuarto"})

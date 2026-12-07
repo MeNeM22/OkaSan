@@ -83,7 +83,7 @@ if (tablero && formularioMover) {
 
   const actualizarColumna = (columna) => {
     const lista = columna.querySelector(".tablero__lista");
-    const cantidad = lista.querySelectorAll(".tarjeta").length;
+    const cantidad = lista.querySelectorAll(".tarjeta:not([hidden])").length;
     const conteo = columna.querySelector(".tablero__conteo");
     conteo.textContent = String(cantidad);
     conteo.setAttribute("aria-label", `${cantidad} tareas`);
@@ -303,6 +303,71 @@ if (tablero && formularioMover) {
       if (indice < 0 || indice >= columnas.length) return;
       evento.preventDefault();
       mover(tarjeta, columnas[indice].dataset.estado);
+    });
+  });
+}
+
+// 5b. Buscar y filtrar el tablero sin recargar: las tarjetas ya traen sus
+// datos en atributos y las columnas se recalculan solas.
+const filtrosTareas = document.querySelector(".tablero-filtros");
+
+if (tablero && filtrosTareas) {
+  const buscador = document.getElementById("buscar-tarea");
+  const chips = Array.from(filtrosTareas.querySelectorAll(".chip"));
+  const conteo = document.getElementById("conteo-filtrado");
+  const total = tablero.querySelectorAll(".tarjeta").length;
+  let filtro = "todas";
+
+  // Sin acentos ni mayúsculas: "aná" encuentra a "Ana".
+  const normalizar = (texto) =>
+    texto
+      .toLowerCase()
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "");
+
+  const coincide = (tarjeta) => {
+    const busqueda = normalizar(buscador.value.trim());
+    if (busqueda && !normalizar(tarjeta.dataset.buscar || "").includes(busqueda)) {
+      return false;
+    }
+    if (filtro === "vencidas") return tarjeta.dataset.vencida === "1";
+    if (filtro === "semana") return tarjeta.dataset.proxima === "1";
+    if (filtro === "sin-responsable") return !tarjeta.dataset.responsable;
+    return true;
+  };
+
+  const aplicarFiltro = () => {
+    let visibles = 0;
+    tablero.querySelectorAll(".tarjeta").forEach((tarjeta) => {
+      tarjeta.hidden = !coincide(tarjeta);
+      if (!tarjeta.hidden) visibles += 1;
+    });
+
+    tablero.querySelectorAll(".tablero__columna").forEach((columna) => {
+      const cantidad = columna.querySelectorAll(".tarjeta:not([hidden])").length;
+      const contador = columna.querySelector(".tablero__conteo");
+      contador.textContent = String(cantidad);
+      contador.setAttribute("aria-label", `${cantidad} tareas`);
+      const vacio = columna.querySelector(".tablero__vacio");
+      if (vacio) vacio.hidden = cantidad > 0;
+    });
+
+    conteo.textContent =
+      visibles === total ? `${total} tareas` : `${visibles} de ${total} tareas`;
+  };
+
+  buscador.addEventListener("input", aplicarFiltro);
+  buscador.addEventListener("search", aplicarFiltro);
+
+  chips.forEach((chip) => {
+    chip.addEventListener("click", () => {
+      filtro = chip.dataset.filtro;
+      chips.forEach((otro) => {
+        const activo = otro === chip;
+        otro.classList.toggle("activo", activo);
+        otro.setAttribute("aria-pressed", String(activo));
+      });
+      aplicarFiltro();
     });
   });
 }

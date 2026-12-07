@@ -553,6 +553,11 @@ def _vista_tarea(tarea: Tarea) -> dict[str, Any]:
     datos["fecha_texto"] = fecha_limite_legible(tarea.get_fecha_limite())
     datos["fecha_clase"] = _clase_de_fecha(dias, tarea.get_estado())
     datos["vencida"] = tarea.esta_vencida()
+    datos["proxima"] = (
+        dias is not None
+        and 0 <= dias <= 7
+        and tarea.get_estado() is not EstadoTarea.HECHA
+    )
     return datos
 
 

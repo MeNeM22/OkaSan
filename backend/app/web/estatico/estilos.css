@@ -960,7 +960,8 @@ select:focus-visible {
   margin-bottom: 1.2rem;
 }
 
-.filtro {
+.filtro,
+.chip {
   padding: 0.45rem 0.9rem;
   border: 1px solid var(--borde);
   border-radius: 999px;
@@ -972,15 +973,80 @@ select:focus-visible {
   transition: color 0.2s, background 0.2s, border-color 0.2s;
 }
 
-.filtro:hover {
+.filtro:hover,
+.chip:hover {
   color: var(--texto);
   border-color: var(--primario);
 }
 
-.filtro.activo {
+.chip {
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.filtro.activo,
+.chip.activo {
   color: var(--texto-inverso);
   background: var(--primario);
   border-color: var(--primario);
+}
+
+/* Buscar y acotar: con diez tareas el tablero se vuelve una lista larga y
+   no hay forma de encontrar una sin recorrer las tres columnas. */
+.tablero-filtros {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.55rem;
+  margin-bottom: 0.9rem;
+}
+
+.tablero-filtros__busqueda {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex: 1 1 240px;
+  padding: 0.45rem 0.9rem;
+  border: 1px solid var(--borde);
+  border-radius: 999px;
+  background: var(--campo);
+  color: var(--texto-suave);
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.tablero-filtros__busqueda:focus-within {
+  border-color: var(--primario);
+  box-shadow: 0 0 0 3px var(--foco);
+}
+
+.tablero-filtros__busqueda input {
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--texto);
+  font: inherit;
+  font-size: 0.9rem;
+}
+
+.tablero-filtros__busqueda input:focus {
+  outline: none;
+}
+
+.tablero-filtros__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.tablero-filtros__conteo {
+  margin: 0 0 0 auto;
+  color: var(--texto-suave);
+  font-size: 0.78rem;
+  font-weight: 800;
+  white-space: nowrap;
 }
 
 /* Tablero de tareas: una columna por estado, como un issue board. */
