@@ -45,6 +45,11 @@
   --sombra-tarjeta: 0 6px 16px rgba(74, 57, 40, 0.06);
   --sombra-fantasma: 0 18px 40px rgba(74, 57, 40, 0.22);
   --curva: cubic-bezier(0.2, 0.8, 0.2, 1);
+  /* El recorrido entre áreas es la distancia más larga de la interfaz. Con
+     `--curva` (muy acelerada al principio) casi todo el viaje pasaba en los
+     primeros 100ms y después se arrastraba: se sentía trabado. Esta curva
+     reparte el movimiento en todo el tiempo. */
+  --desliz: 300ms cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 /* La misma casa cálida, con menos luz. `tema.js` pone data-tema antes del CSS,
@@ -1552,19 +1557,19 @@ select:focus-visible {
    izquierda y volver va hacia la derecha. Las demás navegaciones conservan
    el fundido de arriba. */
 html[data-desliz="adelante"]::view-transition-old(root) {
-  animation: area-sale-izquierda 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: area-sale-izquierda var(--desliz) both;
 }
 
 html[data-desliz="adelante"]::view-transition-new(root) {
-  animation: area-entra-derecha 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: area-entra-derecha var(--desliz) both;
 }
 
 html[data-desliz="atras"]::view-transition-old(root) {
-  animation: area-sale-derecha 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: area-sale-derecha var(--desliz) both;
 }
 
 html[data-desliz="atras"]::view-transition-new(root) {
-  animation: area-entra-izquierda 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: area-entra-izquierda var(--desliz) both;
 }
 
 /* Respaldo para los navegadores que no animan el cambio entre documentos

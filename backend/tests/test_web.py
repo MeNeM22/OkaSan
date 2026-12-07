@@ -103,6 +103,15 @@ def test_las_areas_se_deslizan_de_costado(tmp_path):
     assert "area-sale-suave-izquierda" in javascript
     assert "area-sale-suave-izquierda" in estilos
     assert "pageshow" in javascript
+    # El sentido lo aplica también la página que sale: cada lado se anima con
+    # el CSS de su propio documento, y si el que sale no lo sabe usa el fundido
+    # por defecto. Se veía como dos animaciones encimadas y como una carga.
+    assert "document.documentElement.dataset.desliz = direccion" in javascript
+    # La barra marca el área destino en el acto, mientras viaja la página.
+    assert "marcarEnlaceActivo(ruta)" in javascript
+    # Llegando desde otra área los números ya están en su valor: un contador
+    # subiendo durante el deslizamiento parece una sección que todavía carga.
+    assert "if (reduceMotion || document.documentElement.dataset.desliz)" in javascript
 
 
 def test_la_bienvenida_tiene_estilos_y_extrae_el_codigo(tmp_path):

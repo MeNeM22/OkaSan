@@ -31,9 +31,12 @@ document.querySelectorAll(".boton").forEach((boton) => {
 });
 
 // 3. Contadores que suben desde cero hasta su valor real.
+// Al llegar desde otra área, el número se muestra ya en su valor: si contara
+// desde cero durante el deslizamiento, la sección nueva parecería estar
+// todavía cargando.
 document.querySelectorAll(".metrica__numero").forEach((numero) => {
   const destino = Number(numero.dataset.valor || 0);
-  if (reduceMotion) {
+  if (reduceMotion || document.documentElement.dataset.desliz) {
     numero.textContent = String(destino);
     return;
   }
@@ -383,6 +386,13 @@ window.addEventListener("pageshow", (evento) => {
   });
 });
 
+const marcarEnlaceActivo = (ruta) => {
+  document.querySelectorAll(".navegacion .enlace").forEach((enlace) => {
+    const propia = new URL(enlace.href, window.location.href).pathname.replace(/\/+$/, "") || "/";
+    enlace.classList.toggle("activo", propia === ruta);
+  });
+};
+
 if (ORDEN_AREAS.includes(areaActual)) {
   document.querySelectorAll("a[href]").forEach((enlace) => {
     enlace.addEventListener("click", (evento) => {
@@ -396,6 +406,14 @@ if (ORDEN_AREAS.includes(areaActual)) {
       if (hasta < 0 || hasta === desde) return;
 
       const direccion = hasta > desde ? "adelante" : "atras";
+      // La página que sale también necesita saber el sentido: el navegador
+      // anima cada lado con el CSS de su propio documento, y si el que sale
+      // no lo tiene usa el fundido por defecto. Eso se veía como dos
+      // animaciones encimadas y como si la sección nueva se armara sola.
+      document.documentElement.dataset.desliz = direccion;
+      // El botón de la barra se marca en el acto: es la señal de que el click
+      // se registró mientras el navegador trae la página siguiente.
+      marcarEnlaceActivo(ruta);
       try {
         sessionStorage.setItem(CLAVE_DESLIZ, direccion);
       } catch (_) {
