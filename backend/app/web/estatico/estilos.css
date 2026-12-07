@@ -1101,6 +1101,51 @@ select:focus-visible {
   box-shadow: var(--sombra-fantasma);
 }
 
+.tarjeta__fila {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+/* Completar o reabrir sin arrastrar: en el celular el arrastre pelea con el
+   scroll y en la compu nadie adivina que la tarjeta se puede mover. */
+.tarjeta__alternar {
+  flex: 0 0 auto;
+  margin: 0;
+}
+
+.tarjeta__hecho {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 1px solid var(--borde);
+  border-radius: 50%;
+  background: var(--panel);
+  color: var(--texto-suave);
+  font: inherit;
+  font-size: 0.95rem;
+  font-weight: 800;
+  line-height: 1;
+  cursor: pointer;
+  transition: color 0.2s, background 0.2s, border-color 0.2s, transform 0.2s var(--curva);
+}
+
+.tarjeta__hecho:hover {
+  color: var(--texto-inverso);
+  background: var(--verde);
+  border-color: var(--verde);
+  transform: scale(1.06);
+}
+
+.tablero__columna[data-estado="hecha"] .tarjeta__hecho {
+  color: var(--texto-inverso);
+  background: var(--verde);
+  border-color: var(--verde);
+}
+
 .tarjeta__nombre {
   margin: 0;
   font-size: 0.98rem;

@@ -107,6 +107,25 @@ if (tablero && formularioMover) {
     });
   };
 
+  // El botón de la tarjeta dice lo contrario de su columna: en pendiente y
+  // en curso completa, en hecha reabre. Al mover la tarjeta hay que darle
+  // vuelta, porque el mismo elemento viaja a la otra columna.
+  const actualizarAlternar = (tarjeta, estado) => {
+    const formulario = tarjeta.querySelector(".tarjeta__alternar");
+    if (!formulario) return;
+    const campo = formulario.querySelector('input[name="estado"]');
+    const boton = formulario.querySelector("button");
+    const nombre = tarjeta.dataset.nombre || "";
+    const hecha = estado === "hecha";
+    campo.value = hecha ? "pendiente" : "hecha";
+    boton.textContent = hecha ? "↺" : "✓";
+    boton.title = hecha ? "Reabrir" : "Marcar como hecha";
+    boton.setAttribute(
+      "aria-label",
+      hecha ? `Reabrir ${nombre}` : `Marcar ${nombre} como hecha`,
+    );
+  };
+
   const insertarAlFinal = (lista, tarjeta) => {
     const vacio = lista.querySelector(".tablero__vacio");
     if (vacio) lista.insertBefore(tarjeta, vacio);
@@ -150,6 +169,7 @@ if (tablero && formularioMover) {
     mostrarAviso("");
 
     insertarOrdenado(listaDestino, tarjeta);
+    actualizarAlternar(tarjeta, estado);
     actualizarColumna(columnaActual);
     actualizarColumna(columnaDestino);
     destacar(tarjeta);
@@ -177,6 +197,7 @@ if (tablero && formularioMover) {
       } else {
         insertarAlFinal(listaOrigen, tarjeta);
       }
+      actualizarAlternar(tarjeta, columnaActual.dataset.estado);
       actualizarColumna(columnaActual);
       actualizarColumna(columnaDestino);
       destacar(tarjeta);
@@ -264,6 +285,14 @@ if (tablero && formularioMover) {
       limpiar();
       inicio = null;
       arrastrando = false;
+    });
+
+    // Con JS el POST del botón no recarga la página: viaja con la tarjeta.
+    // Sin JS, el formulario sigue funcionando de la forma de siempre.
+    tarjeta.querySelector(".tarjeta__alternar")?.addEventListener("submit", (evento) => {
+      evento.preventDefault();
+      const campo = evento.currentTarget.querySelector('input[name="estado"]');
+      mover(tarjeta, campo.value);
     });
 
     tarjeta.addEventListener("keydown", (evento) => {

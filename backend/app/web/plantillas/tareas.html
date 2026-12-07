@@ -40,7 +40,25 @@
         aria-label="Tarea {{ tarea.nombre }}. Arrastrá a otra columna o usá las flechas del teclado."
         style="--retraso: {{ 0.08 + loop.index0 * 0.03 }}s"
       >
-        <h3 class="tarjeta__nombre">{{ tarea.nombre }}</h3>
+        <div class="tarjeta__fila">
+          <h3 class="tarjeta__nombre">{{ tarea.nombre }}</h3>
+          <form class="tarjeta__alternar" method="post" action="/web/tareas/estado">
+            <input type="hidden" name="nombre" value="{{ tarea.nombre }}" />
+            <input
+              type="hidden"
+              name="estado"
+              value="{% if tarea.estado == 'hecha' %}pendiente{% else %}hecha{% endif %}"
+            />
+            <button
+              type="submit"
+              class="tarjeta__hecho"
+              aria-label="{% if tarea.estado == 'hecha' %}Reabrir {{ tarea.nombre }}{% else %}Marcar {{ tarea.nombre }} como hecha{% endif %}"
+              title="{% if tarea.estado == 'hecha' %}Reabrir{% else %}Marcar como hecha{% endif %}"
+            >
+              <span aria-hidden="true">{% if tarea.estado == 'hecha' %}↺{% else %}✓{% endif %}</span>
+            </button>
+          </form>
+        </div>
 
         <div class="tarjeta__meta">
           <span>👤 {{ tarea.responsable or 'Sin responsable' }}</span>

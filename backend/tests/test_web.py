@@ -345,6 +345,21 @@ def test_las_acciones_de_la_tarea_estan_dentro_de_detalles(tmp_path):
     assert "Quitar tarea" in contenido
 
 
+def test_cada_tarjeta_permite_completarse_o_reabrirse_sin_arrastrar(tmp_path):
+    cliente = cliente_web(repositorio_de(tmp_path))
+    cliente.post("/web/tareas/nueva", data={"nombre": "Lavar"})
+
+    pendiente = cliente.get("/web/tareas").text
+    assert 'class="tarjeta__alternar"' in pendiente
+    assert 'value="hecha"' in pendiente
+    assert "Marcar Lavar como hecha" in pendiente
+
+    cliente.post("/web/tareas/estado", data={"nombre": "Lavar", "estado": "hecha"})
+    hecha = cliente.get("/web/tareas").text
+    assert "Reabrir Lavar" in hecha
+    assert 'value="pendiente"' in hecha
+
+
 def test_tareas_se_agrupan_en_un_tablero_de_tres_columnas(tmp_path):
     cliente = cliente_web(repositorio_de(tmp_path))
     cliente.post("/web/tareas/nueva", data={"nombre": "Lavar los platos"})
