@@ -38,6 +38,7 @@ from app.hogares import (
 from app.infraestructura.mapper import comida_a_datos, tarea_a_datos
 from app.resolucion_hogar import FaltaHogarError, link_del_hogar
 from app.servicio_hogar import ServicioHogar
+from app.web.fechas_texto import fecha_limite_legible
 
 RUTA_PLANTILLAS = Path(__file__).parent / "plantillas"
 RUTA_ESTATICA = Path(__file__).parent / "estatico"
@@ -547,12 +548,25 @@ def _vista_comida(comida: Comida, medio: MedioConservacion) -> dict[str, Any]:
 
 def _vista_tarea(tarea: Tarea) -> dict[str, Any]:
     datos = tarea_a_datos(tarea)
+    dias = tarea.dias_para_vencer()
     datos["estado_texto"] = ETIQUETAS_ESTADO[EstadoTarea(datos["estado"])]
-    if tarea.get_estado() is EstadoTarea.HECHA:
-        datos.update({"vencimiento_texto": "", "vencimiento_clase": ""})
-    else:
-        datos.update(_etiqueta_vencimiento(tarea.dias_para_vencer()))
+    datos["fecha_texto"] = fecha_limite_legible(tarea.get_fecha_limite())
+    datos["fecha_clase"] = _clase_de_fecha(dias, tarea.get_estado())
+    datos["vencida"] = tarea.esta_vencida()
     return datos
+
+
+def _clase_de_fecha(dias: int | None, estado: EstadoTarea) -> str:
+    """Color de la fecha: vencida, hoy o dentro de la semana."""
+    if dias is None or estado is EstadoTarea.HECHA:
+        return ""
+    if dias < 0:
+        return "fecha--vencida"
+    if dias == 0:
+        return "fecha--hoy"
+    if dias <= 7:
+        return "fecha--proxima"
+    return ""
 
 
 def _valores_comida_vacios() -> dict[str, str]:

@@ -1117,6 +1117,31 @@ select:focus-visible {
   font-size: 0.78rem;
 }
 
+.tarjeta__fecha {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.25rem;
+}
+
+/* La fecha sola ya dice cuándo vence; el color agrega la urgencia. */
+.tarjeta__fecha--vencida {
+  color: var(--coral);
+  font-weight: 800;
+}
+
+.tarjeta__fecha--hoy {
+  color: var(--mostaza);
+  font-weight: 800;
+}
+
+.tarjeta__fecha--proxima {
+  color: var(--texto);
+}
+
+.tarjeta__fecha--sin {
+  color: var(--placeholder);
+}
+
 .tarjeta__acciones {
   display: flex;
   flex-wrap: wrap;

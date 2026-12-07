@@ -3,6 +3,7 @@
 import re
 from datetime import date, timedelta
 
+from app.web.fechas_texto import fecha_limite_legible
 from tests.ayudas import (
     ORDEN_POR_VENCIMIENTO,
     cliente_web,
@@ -469,7 +470,7 @@ def test_la_web_muestra_vencimientos_y_ordena_las_tareas(tmp_path):
 
     texto = cliente.get("/web/tareas").text
 
-    for etiqueta in ("Vencida", "Vence hoy", "Vence en 20 días", "sin fecha"):
+    for etiqueta in ("Vencida", ">Hoy<", fecha_limite_legible(hoy + timedelta(days=20)), "Sin fecha"):
         assert etiqueta in texto
     posiciones = [
         texto.index(f'data-nombre="{nombre}"') for nombre in ("Vencida", "Hoy", "Lejana", "SinFecha")
