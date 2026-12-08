@@ -30,10 +30,17 @@ from app.infraestructura.mapper import comida_a_datos, estado_a_datos, tarea_a_d
 from app.puertos import RepositorioEstado
 from app.resolucion_hogar import CookieDelHogar, resolver_hogar
 from app.servicio_hogar import ServicioHogar
+from app.voz.modelos import Propuesta
+from app.voz.parser import interpretar as interpretar_comando
 from app.web.controladores import registrar_web
 
 VARIABLE_RUTA_DATOS = "OKASAN_DATOS"
 RUTA_DATOS_POR_DEFECTO = "datos"
+
+AYUDA_DE_VOZ = (
+    "No pude interpretarlo. Probá «agregá dos yogures a la heladera» "
+    "o «comprar detergente»."
+)
 
 NO_ENCONTRADOS = (ComidaNoEncontradaError, TareaNoEncontradaError)
 CONFLICTOS = (ComidaEnUsoError, ComidasDistintasError, TareaYaExisteError)
@@ -79,6 +86,13 @@ class ResponsableEntrada(BaseModel):
     nombre: str
 
 
+class VozEntrada(BaseModel):
+    """Frase dictada o escrita que se quiere interpretar."""
+
+    texto: str = Field(min_length=1, max_length=300)
+    hoy: date | None = None
+
+
 def _crear_comida(entrada: ComidaEntrada) -> Comida:
     return fabricar_comida(
         entrada.tipo,
@@ -122,6 +136,24 @@ def _datos_tarea_api(tarea: Tarea) -> dict[str, Any]:
 def _tareas_api(tareas: list[Tarea]) -> list[dict[str, Any]]:
     """Serializa una lista de tareas para la API."""
     return [_datos_tarea_api(tarea) for tarea in tareas]
+
+
+def _datos_propuesta(propuesta: Propuesta) -> dict[str, Any]:
+    """Serializa una propuesta de voz, todavía sin ejecutar."""
+    return {
+        "accion": propuesta.accion.value,
+        "nombre": propuesta.nombre,
+        "cantidad": propuesta.cantidad,
+        "medio": propuesta.medio.value if propuesta.medio is not None else None,
+        "tipo": propuesta.tipo.value if propuesta.tipo is not None else None,
+        "fecha_limite": (
+            propuesta.fecha_limite.isoformat() if propuesta.fecha_limite else None
+        ),
+        "responsable": propuesta.responsable,
+        "desde": propuesta.desde.value if propuesta.desde is not None else None,
+        "hacia": propuesta.hacia.value if propuesta.hacia is not None else None,
+        "avisos": list(propuesta.avisos),
+    }
 
 
 def _servicio(request: Request) -> ServicioHogar:
@@ -177,6 +209,18 @@ def _crear_app(
     @app.get("/estado")
     def get_estado(request: Request) -> dict[str, Any]:
         return estado_a_datos(_servicio(request).get_estado())
+
+    @app.post("/voz/interpretar")
+    def interpretar_voz(entrada: VozEntrada) -> dict[str, Any]:
+        """Interpreta una frase y devuelve qué haría; no guarda nada."""
+        hoy = entrada.hoy if entrada.hoy is not None else date.today()
+        propuestas = interpretar_comando(entrada.texto, hoy=hoy)
+        return {
+            "texto": entrada.texto,
+            "hoy": hoy.isoformat(),
+            "propuestas": [_datos_propuesta(propuesta) for propuesta in propuestas],
+            "detalle": None if propuestas else AYUDA_DE_VOZ,
+        }
 
     @app.get("/comidas")
     def listar_comidas(request: Request, medio: MedioConservacion) -> list[dict[str, Any]]:
