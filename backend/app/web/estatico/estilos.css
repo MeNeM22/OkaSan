@@ -1552,33 +1552,6 @@ select:focus-visible {
   position: relative;
 }
 
-.compartir__boton {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.45rem;
-  padding: 0.5rem 0.8rem;
-  border: 1px solid var(--borde);
-  border-radius: 999px;
-  color: var(--texto-suave);
-  font: inherit;
-  font-size: 0.82rem;
-  font-weight: 700;
-  cursor: pointer;
-  list-style: none;
-  user-select: none;
-  transition: color 0.2s, border-color 0.2s;
-}
-
-.compartir__boton::-webkit-details-marker {
-  display: none;
-}
-
-.compartir__boton:hover,
-.compartir[open] .compartir__boton {
-  color: var(--primario);
-  border-color: var(--primario);
-}
-
 .compartir__panel {
   position: absolute;
   top: calc(100% + 0.6rem);
@@ -1708,7 +1681,7 @@ select:focus-visible {
     padding: 0.7rem;
   }
 
-  .barra-voz__panel .voz {
+  .voz {
     padding: 1.1rem 1rem;
     border-radius: 18px;
     max-height: calc(100dvh - 1.4rem);
@@ -1893,128 +1866,10 @@ html[data-desliz] .aparecer {
 }
 
 /* Voz: una frase se convierte en una propuesta que se confirma a mano.
-   Sin JavaScript la sección queda como un campo de texto inofensivo. */
-.voz {
-  display: grid;
-  gap: 12px;
-  margin: 0 0 22px;
-  padding: 18px;
-  border: 1px solid var(--borde);
-  border-radius: var(--radio);
-  background: var(--panel);
-  box-shadow: var(--sombra-tarjeta);
-}
-
-.voz__titulo {
-  margin: 0;
-  font-size: 1rem;
-  letter-spacing: 0.02em;
-}
-
-.voz__ayuda {
-  margin: 4px 0 0;
-  font-size: 0.85rem;
-  color: var(--texto-suave);
-}
-
-.voz__form {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  align-items: end;
-}
-
-.voz__campo {
-  display: grid;
-  flex: 1 1 260px;
-  gap: 4px;
-}
-
-.voz__etiqueta {
-  font-size: 0.74rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--texto-suave);
-}
-
-.voz__campo input,
-.voz__controles input,
-.voz__controles select {
-  padding: 10px 12px;
-  border: 1px solid var(--borde);
-  border-radius: 12px;
-  background: var(--campo);
-  color: var(--texto);
-  font: inherit;
-}
-
-.voz__campo input {
-  width: 100%;
-}
-
-.voz__campo input:focus-visible,
-.voz__controles input:focus-visible,
-.voz__controles select:focus-visible {
-  outline: 2px solid var(--anillo);
-  outline-offset: 1px;
-}
-
-.voz__botones,
-.voz__acciones {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.voz__micro--activo {
-  background: var(--coral);
-  color: var(--texto-inverso);
-}
-
-.voz__estado {
-  margin: 0;
-  font-size: 0.86rem;
-  color: var(--texto-suave);
-}
-
-.voz__propuestas {
-  display: grid;
-  gap: 10px;
-}
-
-.voz__propuesta {
-  display: grid;
-  gap: 8px;
-  padding: 12px 14px;
-  border: 1px solid var(--borde-suave);
-  border-radius: 14px;
-  background: var(--fondo-alto);
-}
-
-.voz__resumen {
-  margin: 0;
-  font-weight: 600;
-}
-
-.voz__controles {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  align-items: end;
-}
-
-.voz__controles label {
-  display: grid;
-  gap: 3px;
-  font-size: 0.78rem;
-  color: var(--texto-suave);
-}
-
-.voz__avisos {
-  margin: 0;
-  padding-left: 18px;
-  font-size: 0.82rem;
-  color: var(--aviso-texto);
+   Todo vive en una ventana que se abre desde la barra, así que las medidas
+   de acá son las de la ventana: cómodas para el dedo. */
+html.dictando {
+  overflow: hidden;
 }
 
 /* Las acciones de la barra quedan juntas a la derecha: sin el grupo, el
@@ -2025,16 +1880,12 @@ html[data-desliz] .aparecer {
   gap: 0.5rem;
 }
 
-/* Dictar vive en la barra y abre una ventana centrada sobre el contenido,
-   con el fondo difuminado: los botones quedan grandes y a mano. */
 .barra-voz {
   position: relative;
 }
 
-html.dictando {
-  overflow: hidden;
-}
-
+/* Dictar y Compartir comparten el mismo botón de barra. */
+.compartir__boton,
 .barra-voz__boton {
   display: inline-flex;
   align-items: center;
@@ -2052,11 +1903,14 @@ html.dictando {
   transition: color 0.2s, border-color 0.2s;
 }
 
+.compartir__boton::-webkit-details-marker,
 .barra-voz__boton::-webkit-details-marker {
   display: none;
 }
 
+.compartir__boton:hover,
 .barra-voz__boton:hover,
+.compartir[open] .compartir__boton,
 .barra-voz[open] .barra-voz__boton {
   color: var(--primario);
   border-color: var(--primario);
@@ -2066,7 +1920,7 @@ html.dictando {
   background: var(--activo-fondo);
 }
 
-/* La ventana cubre toda la página con un vidrio suave: un desenfoque leve y un
+/* La ventana cubre la página con un vidrio suave: un desenfoque leve y un
    velo apenas tintado, para que el fondo se adivine y la tarjeta se lea. */
 .barra-voz__panel {
   position: fixed;
@@ -2086,10 +1940,11 @@ html.dictando {
   display: none;
 }
 
-.barra-voz__panel .voz {
+.voz {
   position: relative;
+  display: grid;
+  gap: 12px;
   width: min(560px, 100%);
-  margin: 0;
   padding: clamp(1.1rem, 3vw, 1.6rem);
   border: 1px solid rgba(255, 255, 255, 0.45);
   border-radius: 22px;
@@ -2099,7 +1954,7 @@ html.dictando {
   animation: ventana-voz 0.22s var(--curva);
 }
 
-:root[data-tema="oscuro"] .barra-voz__panel .voz {
+:root[data-tema="oscuro"] .voz {
   border-color: rgba(255, 255, 255, 0.12);
 }
 
@@ -2134,66 +1989,34 @@ html.dictando {
   border-color: var(--primario);
 }
 
+/* El texto de ayuda no pasa por debajo de la ✕. */
 .voz__encabezado {
-  display: flex;
-  gap: 12px;
-  align-items: start;
-  justify-content: space-between;
-}
-
-/* En la ventana el micrófono y la onda van arriba, y abajo quedan el campo y
-   el botón, así no se aprietan en tres filas. Todo más grande para el dedo. */
-.barra-voz__panel .voz__escucha {
-  flex: 1 1 100%;
-}
-
-.barra-voz__panel .voz__encabezado {
   padding-right: 2.5rem;
 }
 
-.barra-voz__panel .voz__onda {
-  max-width: none;
-  height: 54px;
+.voz__titulo {
+  margin: 0;
+  font-size: 1.05rem;
+  letter-spacing: 0.02em;
 }
 
-.barra-voz__panel .voz__micro {
-  padding: 10px 26px 10px 10px;
-  font-size: 1.02rem;
+.voz__ayuda {
+  margin: 4px 0 0;
+  font-size: 0.85rem;
+  color: var(--texto-suave);
 }
 
-.barra-voz__panel .voz__micro-icono {
-  width: 44px;
-  height: 44px;
-  font-size: 1.2rem;
+.voz__form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: end;
 }
 
-.barra-voz__panel .voz__campo input,
-.barra-voz__panel .voz__controles input,
-.barra-voz__panel .voz__controles select {
-  padding: 13px 16px;
-  font-size: 1.02rem;
-}
-
-.barra-voz__panel .boton {
-  padding: 0.85rem 1.5rem;
-  font-size: 1rem;
-}
-
-.barra-voz__panel .voz__atajos .chip {
-  padding: 0.7rem 1.05rem;
-  font-size: 0.9rem;
-}
-
-.barra-voz__panel .voz__propuesta {
-  padding: 14px 16px;
-}
-
-.barra-voz__panel .voz__controles label {
-  font-size: 0.82rem;
-}
-
+/* Primero el micrófono con la onda; abajo el campo y el botón. */
 .voz__escucha {
   display: flex;
+  flex: 1 1 100%;
   flex-wrap: wrap;
   gap: 10px;
   align-items: center;
@@ -2203,7 +2026,7 @@ html.dictando {
   display: inline-flex;
   gap: 10px;
   align-items: center;
-  padding: 8px 20px 8px 8px;
+  padding: 10px 26px 10px 10px;
   border: 0;
   border-radius: 999px;
   background: var(--primario);
@@ -2229,21 +2052,25 @@ html.dictando {
   outline-offset: 2px;
 }
 
+.voz__micro--activo {
+  background: var(--coral);
+}
+
 .voz__micro-icono {
   display: grid;
   place-items: center;
-  width: 38px;
-  height: 38px;
+  width: 44px;
+  height: 44px;
   border-radius: 50%;
   background: var(--brillo-boton);
-  font-size: 1.05rem;
+  font-size: 1.2rem;
 }
 
 .voz__micro--activo .voz__micro-icono {
-  animation: latido 1.1s ease-in-out infinite;
+  animation: latido-voz 1.1s ease-in-out infinite;
 }
 
-@keyframes latido {
+@keyframes latido-voz {
   50% {
     transform: scale(1.14);
   }
@@ -2251,10 +2078,9 @@ html.dictando {
 
 .voz__onda {
   display: block;
-  flex: 1 1 160px;
+  flex: 1 1 200px;
   width: 100%;
-  max-width: 260px;
-  height: 44px;
+  height: 54px;
   border: 1px solid var(--borde-suave);
   border-radius: 14px;
   background: var(--fondo-2);
@@ -2262,6 +2088,53 @@ html.dictando {
 
 .voz__onda[hidden] {
   display: none;
+}
+
+.voz__campo {
+  display: grid;
+  flex: 1 1 260px;
+  gap: 4px;
+}
+
+.voz__etiqueta {
+  font-size: 0.74rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--texto-suave);
+}
+
+.voz__campo input,
+.voz__controles input,
+.voz__controles select {
+  padding: 13px 16px;
+  border: 1px solid var(--borde);
+  border-radius: 12px;
+  background: var(--campo);
+  color: var(--texto);
+  font: inherit;
+  font-size: 1.02rem;
+}
+
+.voz__campo input {
+  width: 100%;
+}
+
+.voz__campo input:focus-visible,
+.voz__controles input:focus-visible,
+.voz__controles select:focus-visible {
+  outline: 2px solid var(--anillo);
+  outline-offset: 1px;
+}
+
+.voz__enviar {
+  padding: 0.85rem 1.5rem;
+  font-size: 1rem;
+}
+
+.voz__estado {
+  margin: 0;
+  font-size: 0.86rem;
+  color: var(--texto-suave);
 }
 
 .voz__atajos {
@@ -2278,12 +2151,63 @@ html.dictando {
 }
 
 .voz__atajos .chip {
+  padding: 0.7rem 1.05rem;
   border-style: dashed;
-  font-size: 0.8rem;
+  font-size: 0.9rem;
 }
 
 .voz__atajos .chip:hover {
   color: var(--primario);
   border-color: var(--anillo);
   background: var(--activo-fondo);
+}
+
+.voz__propuestas {
+  display: grid;
+  gap: 10px;
+}
+
+.voz__propuesta {
+  display: grid;
+  gap: 8px;
+  padding: 14px 16px;
+  border: 1px solid var(--borde-suave);
+  border-radius: 14px;
+  background: var(--fondo-alto);
+}
+
+.voz__resumen {
+  margin: 0;
+  font-weight: 600;
+}
+
+.voz__controles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: end;
+}
+
+.voz__controles label {
+  display: grid;
+  gap: 3px;
+  font-size: 0.82rem;
+  color: var(--texto-suave);
+}
+
+.voz__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.voz__acciones .boton {
+  padding: 0.7rem 1.1rem;
+}
+
+.voz__avisos {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 0.82rem;
+  color: var(--aviso-texto);
 }
