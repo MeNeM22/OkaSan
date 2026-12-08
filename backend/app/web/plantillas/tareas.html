@@ -10,6 +10,24 @@
   <a class="boton" href="/web/tareas/nueva">Agregar tarea <span aria-hidden="true">＋</span></a>
 </div>
 
+{% if total_tareas %}
+<div class="tablero-progreso aparecer" style="--retraso: 0.04s">
+  <p class="tablero-progreso__texto">
+    <strong data-progreso-texto>{{ hechas }} de {{ total_tareas }}</strong> tareas hechas
+  </p>
+  <div
+    class="tablero-progreso__barra"
+    role="progressbar"
+    aria-valuemin="0"
+    aria-valuemax="{{ total_tareas }}"
+    aria-valuenow="{{ hechas }}"
+    aria-valuetext="{{ hechas }} de {{ total_tareas }} tareas"
+  >
+    <span class="tablero-progreso__relleno" style="width: {{ porcentaje_hecho }}%"></span>
+  </div>
+</div>
+{% endif %}
+
 <div id="aviso-tablero" class="aviso" role="alert" hidden></div>
 
 {% if total_tareas %}
@@ -65,7 +83,7 @@
     <div class="tablero__lista">
       {% for tarea in columna.tareas %}
       <article
-        class="tarjeta aparecer"
+        class="tarjeta aparecer {{ tarea.fecha_clase }}"
         data-nombre="{{ tarea.nombre }}"
         data-responsable="{{ tarea.responsable or '' }}"
         data-buscar="{{ (tarea.nombre ~ ' ' ~ (tarea.responsable or '')) | lower }}"
@@ -97,7 +115,11 @@
         </div>
 
         <div class="tarjeta__meta">
-          <span>👤 {{ tarea.responsable or 'Sin responsable' }}</span>
+          <span class="tarjeta__persona">
+            {% if tarea.iniciales %}
+            <span class="tarjeta__avatar" aria-hidden="true">{{ tarea.iniciales }}</span>
+            {% endif %} {{ tarea.responsable or 'Sin responsable' }}
+          </span>
           {% if tarea.fecha_limite %}
           <span class="tarjeta__fecha {{ tarea.fecha_clase }}">
             <span aria-hidden="true">📅</span>

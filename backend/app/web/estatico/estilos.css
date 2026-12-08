@@ -993,6 +993,42 @@ select:focus-visible {
   border-color: var(--primario);
 }
 
+/* Progreso: "4 de 9" dice en un vistazo cuánto falta, sin abrir nada. */
+.tablero-progreso {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  margin-bottom: 1rem;
+}
+
+.tablero-progreso__texto {
+  margin: 0;
+  color: var(--texto-suave);
+  font-size: 0.82rem;
+  white-space: nowrap;
+}
+
+.tablero-progreso__texto strong {
+  color: var(--texto);
+}
+
+.tablero-progreso__barra {
+  flex: 1 1 auto;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--fondo-2);
+  box-shadow: inset 0 0 0 1px var(--borde);
+  overflow: hidden;
+}
+
+.tablero-progreso__relleno {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--verde), var(--acento-heladera-claro));
+  transition: width 0.4s var(--curva);
+}
+
 /* Buscar y acotar: con diez tareas el tablero se vuelve una lista larga y
    no hay forma de encontrar una sin recorrer las tres columnas. */
 .tablero-filtros {
@@ -1251,6 +1287,52 @@ select:focus-visible {
 
 .tarjeta__fecha--sin {
   color: var(--placeholder);
+}
+
+/* El avatar reemplaza al emoji y hace que el responsable se reconozca de
+   lejos, sin leer el nombre entero. */
+.tarjeta__persona {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.tarjeta__avatar {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--activo-fondo);
+  color: var(--primario);
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+
+/* Urgencia sin mover el texto: una línea de color pegada al borde. */
+.tarjeta.fecha--vencida {
+  box-shadow: inset 3px 0 0 var(--coral), var(--sombra-tarjeta);
+}
+
+.tarjeta.fecha--hoy {
+  box-shadow: inset 3px 0 0 var(--mostaza), var(--sombra-tarjeta);
+}
+
+.tarjeta.fecha--proxima {
+  box-shadow: inset 3px 0 0 var(--verde), var(--sombra-tarjeta);
+}
+
+/* Lo terminado se lee como terminado: se apaga y no compite con lo que falta. */
+.tablero__columna[data-estado="hecha"] .tarjeta {
+  background: var(--fondo-alto);
+}
+
+.tablero__columna[data-estado="hecha"] .tarjeta__nombre {
+  color: var(--texto-suave);
+  text-decoration: line-through;
+  text-decoration-thickness: 1px;
+  text-decoration-color: var(--borde);
 }
 
 .tarjeta__acciones {

@@ -360,6 +360,22 @@ def test_cada_tarjeta_permite_completarse_o_reabrirse_sin_arrastrar(tmp_path):
     assert 'value="pendiente"' in hecha
 
 
+def test_el_tablero_muestra_progreso_y_avatares(tmp_path):
+    cliente = cliente_web(repositorio_de(tmp_path))
+    cliente.post("/web/tareas/nueva", data={"nombre": "Lavar", "responsable": "Ana Paz"})
+    cliente.post("/web/tareas/nueva", data={"nombre": "Barrer"})
+    cliente.post("/web/tareas/estado", data={"nombre": "Barrer", "estado": "hecha"})
+
+    pagina = cliente.get("/web/tareas").text
+
+    assert 'class="tablero__avatar"' not in pagina
+    assert 'class="tarjeta__avatar" aria-hidden="true">AP<' in pagina
+    assert '<strong data-progreso-texto>1 de 2</strong>' in pagina
+    assert 'role="progressbar"' in pagina
+    assert 'style="width: 50%"' in pagina
+    assert "actualizarProgreso" in cliente.get("/web/estatico/efectos.js").text
+
+
 def test_el_tablero_se_puede_buscar_y_filtrar(tmp_path):
     cliente = cliente_web(repositorio_de(tmp_path))
     hoy = date.today()

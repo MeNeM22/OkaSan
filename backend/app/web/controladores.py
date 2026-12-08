@@ -487,6 +487,8 @@ def _pagina_tareas(
         }
         for columna in COLUMNAS_TABLERO
     ]
+    total = len(tareas)
+    hechas = len([tarea for tarea in tareas if tarea["estado"] == EstadoTarea.HECHA.value])
     return _render(
         request,
         "tareas.html",
@@ -494,7 +496,9 @@ def _pagina_tareas(
             "titulo": "Tareas",
             "seccion": "tareas",
             "columnas": columnas,
-            "total_tareas": len(tareas),
+            "total_tareas": total,
+            "hechas": hechas,
+            "porcentaje_hecho": round(hechas / total * 100) if total else 0,
             "error": error,
         },
         codigo,
@@ -558,7 +562,16 @@ def _vista_tarea(tarea: Tarea) -> dict[str, Any]:
         and 0 <= dias <= 7
         and tarea.get_estado() is not EstadoTarea.HECHA
     )
+    datos["iniciales"] = _iniciales(tarea.get_responsable())
     return datos
+
+
+def _iniciales(persona: Persona | None) -> str:
+    """Una o dos letras para el avatar: "Ana" → "A", "Ana Paz" → "AP"."""
+    if persona is None:
+        return ""
+    partes = persona.get_nombre().split()
+    return "".join(parte[0] for parte in partes[:2]).upper()
 
 
 def _clase_de_fecha(dias: int | None, estado: EstadoTarea) -> str:

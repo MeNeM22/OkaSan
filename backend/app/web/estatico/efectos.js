@@ -81,6 +81,24 @@ if (tablero && formularioMover) {
     aviso.hidden = !texto;
   };
 
+  const progreso = document.querySelector(".tablero-progreso");
+
+  // Completar una tarea sin recargar también mueve la barra de progreso.
+  const actualizarProgreso = () => {
+    if (!progreso) return;
+    const total = tablero.querySelectorAll(".tarjeta").length;
+    const hechas = tablero.querySelectorAll(
+      '.tablero__columna[data-estado="hecha"] .tarjeta',
+    ).length;
+    progreso.querySelector("[data-progreso-texto]").textContent = `${hechas} de ${total}`;
+    const barra = progreso.querySelector('[role="progressbar"]');
+    barra.setAttribute("aria-valuenow", String(hechas));
+    barra.setAttribute("aria-valuetext", `${hechas} de ${total} tareas`);
+    progreso.querySelector(".tablero-progreso__relleno").style.width = total
+      ? `${Math.round((hechas / total) * 100)}%`
+      : "0%";
+  };
+
   const actualizarColumna = (columna) => {
     const lista = columna.querySelector(".tablero__lista");
     const cantidad = lista.querySelectorAll(".tarjeta:not([hidden])").length;
@@ -211,6 +229,7 @@ if (tablero && formularioMover) {
       delete tarjeta.dataset.moviendo;
       tarjeta.removeAttribute("aria-busy");
       tarjeta.classList.remove("tarjeta--moviendo");
+      actualizarProgreso();
     }
   };
 
