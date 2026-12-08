@@ -1694,12 +1694,8 @@ select:focus-visible {
     width: auto;
   }
 
-  /* El dictado sigue el mismo criterio que Compartir: en el celular el panel
-     cuelga de la barra a todo el ancho. */
-  .barra-voz {
-    position: static;
-  }
-
+  /* En el celular la ventana usa casi todo el ancho y se desplaza por dentro
+     si el contenido no entra. */
   .barra-voz__boton {
     padding: 0.5rem 0.7rem;
   }
@@ -1709,10 +1705,13 @@ select:focus-visible {
   }
 
   .barra-voz__panel {
-    left: 1rem;
-    right: 1rem;
-    width: auto;
-    max-height: calc(100vh - 7rem);
+    padding: 0.7rem;
+  }
+
+  .barra-voz__panel .voz {
+    padding: 1.1rem 1rem;
+    border-radius: 18px;
+    max-height: calc(100dvh - 1.4rem);
     overflow-y: auto;
   }
 
@@ -2026,10 +2025,14 @@ html[data-desliz] .aparecer {
   gap: 0.5rem;
 }
 
-/* Dictar vive en la barra, junto a Compartir: se abre como un menú y sirve
-   desde cualquier página, sin bajar hasta una tarjeta en el contenido. */
+/* Dictar vive en la barra y abre una ventana centrada sobre el contenido,
+   con el fondo difuminado: los botones quedan grandes y a mano. */
 .barra-voz {
   position: relative;
+}
+
+html.sin-scroll {
+  overflow: hidden;
 }
 
 .barra-voz__boton {
@@ -2063,26 +2066,62 @@ html[data-desliz] .aparecer {
   background: var(--activo-fondo);
 }
 
+/* El panel es el fondo completo: atrapa los toques de afuera y difumina lo
+   que queda atrás. La tarjeta de voz flota centrada encima. */
 .barra-voz__panel {
-  position: absolute;
-  top: calc(100% + 0.6rem);
-  right: 0;
-  z-index: 30;
-  width: min(560px, calc(100vw - 2rem));
-  padding: 1rem;
-  border: 1px solid var(--borde);
-  border-radius: var(--radio);
-  background: var(--panel);
-  box-shadow: var(--sombra);
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  padding: clamp(1rem, 4vw, 2.5rem);
+  overflow-y: auto;
+  background: rgba(32, 25, 18, 0.42);
+  -webkit-backdrop-filter: blur(10px) saturate(1.05);
+  backdrop-filter: blur(10px) saturate(1.05);
 }
 
-/* La tarjeta ya es el panel: adentro no hace falta otro borde ni sombra. */
 .barra-voz__panel .voz {
+  position: relative;
+  width: min(560px, 100%);
   margin: 0;
-  padding: 0;
-  border: 0;
-  background: none;
-  box-shadow: none;
+  padding: clamp(1.1rem, 3vw, 1.6rem);
+  border: 1px solid var(--borde);
+  border-radius: 22px;
+  background: var(--panel);
+  box-shadow: 0 30px 70px rgba(20, 15, 10, 0.35);
+  animation: ventana-voz 0.22s var(--curva);
+}
+
+@keyframes ventana-voz {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.98);
+  }
+}
+
+/* Cerrar a mano: un botón grande, sin depender de tocar afuera. */
+.voz__cerrar {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--borde);
+  border-radius: 50%;
+  background: var(--panel);
+  color: var(--texto-suave);
+  font: inherit;
+  cursor: pointer;
+  transition: color 0.2s, border-color 0.2s;
+}
+
+.voz__cerrar:hover,
+.voz__cerrar:focus-visible {
+  color: var(--primario);
+  border-color: var(--primario);
 }
 
 .voz__encabezado {
@@ -2092,18 +2131,55 @@ html[data-desliz] .aparecer {
   justify-content: space-between;
 }
 
-/* En el panel del menú el micrófono y la onda van arriba, y abajo quedan el
-   campo y el botón, así no se aprietan en tres filas. */
+/* En la ventana el micrófono y la onda van arriba, y abajo quedan el campo y
+   el botón, así no se aprietan en tres filas. Todo más grande para el dedo. */
 .barra-voz__panel .voz__escucha {
   flex: 1 1 100%;
 }
 
-.barra-voz__panel .voz__onda {
-  max-width: none;
+.barra-voz__panel .voz__encabezado {
+  padding-right: 2.5rem;
 }
 
-.barra-voz__panel .voz__campo input {
+.barra-voz__panel .voz__onda {
+  max-width: none;
+  height: 54px;
+}
+
+.barra-voz__panel .voz__micro {
+  padding: 10px 26px 10px 10px;
+  font-size: 1.02rem;
+}
+
+.barra-voz__panel .voz__micro-icono {
+  width: 44px;
+  height: 44px;
+  font-size: 1.2rem;
+}
+
+.barra-voz__panel .voz__campo input,
+.barra-voz__panel .voz__controles input,
+.barra-voz__panel .voz__controles select {
+  padding: 13px 16px;
+  font-size: 1.02rem;
+}
+
+.barra-voz__panel .boton {
+  padding: 0.85rem 1.5rem;
   font-size: 1rem;
+}
+
+.barra-voz__panel .voz__atajos .chip {
+  padding: 0.7rem 1.05rem;
+  font-size: 0.9rem;
+}
+
+.barra-voz__panel .voz__propuesta {
+  padding: 14px 16px;
+}
+
+.barra-voz__panel .voz__controles label {
+  font-size: 0.82rem;
 }
 
 .voz__escucha {

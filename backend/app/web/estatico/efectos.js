@@ -418,6 +418,37 @@ if (panelesBarra.length) {
   });
 }
 
+// El dictado se abre como una ventana centrada: traba el scroll de atrás,
+// enfoca el campo en computadora y se cierra tocando el fondo difuminado, con
+// la ✕ o con Escape (eso último ya lo hace el bloque de arriba).
+const ventanaVoz = document.querySelector(".barra-voz");
+const fondoVoz = ventanaVoz ? ventanaVoz.querySelector(".barra-voz__panel") : null;
+
+if (ventanaVoz && fondoVoz) {
+  const resumenVoz = ventanaVoz.querySelector("summary");
+
+  ventanaVoz.addEventListener("toggle", () => {
+    document.documentElement.classList.toggle("sin-scroll", ventanaVoz.open);
+    if (!ventanaVoz.open) return;
+    const campoVoz = document.getElementById("voz-texto");
+    if (campoVoz && window.matchMedia("(pointer: fine)").matches) {
+      setTimeout(() => campoVoz.focus({ preventScroll: true }), 80);
+    }
+  });
+
+  fondoVoz.addEventListener("click", (evento) => {
+    if (evento.target === fondoVoz) ventanaVoz.open = false;
+  });
+
+  const cerrarVoz = document.getElementById("voz-cerrar");
+  if (cerrarVoz) {
+    cerrarVoz.addEventListener("click", () => {
+      ventanaVoz.open = false;
+      if (resumenVoz) resumenVoz.focus();
+    });
+  }
+}
+
 // Copiar el link del hogar. Si el navegador no da acceso al portapapeles,
 // se selecciona el texto para que se pueda copiar a mano.
 const botonCopiar = document.getElementById("copiar-link");

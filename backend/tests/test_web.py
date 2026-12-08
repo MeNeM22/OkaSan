@@ -615,6 +615,7 @@ def test_el_inicio_permite_dictar_desde_la_barra(tmp_path):
     assert 'class="barra-voz"' in texto
     assert 'id="voz"' in texto
     assert 'id="voz-onda"' in texto
+    assert 'id="voz-cerrar"' in texto
     assert 'data-voz-ejemplo="Guardá carne picada en el freezer"' in texto
     # El panel de la barra es el único bloque de voz: dos copias romperían los ids.
     assert texto.count('id="voz"') == 1

@@ -22,6 +22,9 @@
 } %}
 {% set lista_atajos = atajos[seccion] if seccion in atajos else atajos["tareas"] %}
 <section class="voz" id="voz">
+  <button type="button" class="voz__cerrar" id="voz-cerrar" aria-label="Cerrar dictado">
+    <span aria-hidden="true">✕</span>
+  </button>
   <div class="voz__encabezado">
     <div>
       <h2 class="voz__titulo">Decilo y listo</h2>
