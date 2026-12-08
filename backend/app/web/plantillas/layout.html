@@ -42,7 +42,6 @@
               <span aria-hidden="true">🎙</span>
               <span class="barra-voz__texto">Dictar</span>
             </summary>
-            <div class="barra-voz__panel">{% include "_voz.html" %}</div>
           </details>
           {% endif %} {% if link_hogar %}
           <details class="compartir">
@@ -85,6 +84,17 @@
         </div>
       </div>
     </header>
+
+    <div
+      class="barra-voz__panel"
+      id="voz-panel"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Dictar"
+      hidden
+    >
+      {% include "_voz.html" %}
+    </div>
 
     <main class="contenedor principal">
       {% if error %}

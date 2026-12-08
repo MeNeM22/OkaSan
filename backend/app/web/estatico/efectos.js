@@ -400,44 +400,46 @@ document.querySelectorAll("form[data-confirmar]").forEach((formulario) => {
   });
 });
 
-// 7. Paneles de la barra (compartir y dictado): se cierran al tocar afuera o
-// con Escape, como cualquier menú. El copiado vive justo abajo.
-const panelesBarra = [...document.querySelectorAll(".compartir, .barra-voz")];
+// 7. Panel para compartir el hogar: se cierra al tocar afuera o con Escape,
+// como cualquier menú. El copiado vive justo abajo. El dictado tiene su propio
+// cierre porque su ventana vive fuera del encabezado.
+const panelCompartir = document.querySelector(".compartir");
 
-if (panelesBarra.length) {
+if (panelCompartir) {
   document.addEventListener("click", (evento) => {
-    panelesBarra.forEach((panel) => {
-      if (panel.open && !panel.contains(evento.target)) panel.open = false;
-    });
+    if (panelCompartir.open && !panelCompartir.contains(evento.target)) {
+      panelCompartir.open = false;
+    }
   });
   document.addEventListener("keydown", (evento) => {
-    if (evento.key !== "Escape") return;
-    panelesBarra.forEach((panel) => {
-      if (panel.open) panel.open = false;
-    });
+    if (evento.key === "Escape" && panelCompartir.open) {
+      panelCompartir.open = false;
+    }
   });
 }
 
-// El dictado se abre como una ventana centrada: traba el scroll de atrás,
-// enfoca el campo en computadora y se cierra tocando el fondo difuminado, con
-// la ✕ o con Escape (eso último ya lo hace el bloque de arriba).
+// El dictado se abre como una ventana centrada: el encabezado queda desenfocado,
+// se traba el scroll de atrás y el campo se enfoca solo en computadora.
 const ventanaVoz = document.querySelector(".barra-voz");
-const fondoVoz = ventanaVoz ? ventanaVoz.querySelector(".barra-voz__panel") : null;
+const panelVoz = document.getElementById("voz-panel");
 
-if (ventanaVoz && fondoVoz) {
+if (ventanaVoz && panelVoz) {
   const resumenVoz = ventanaVoz.querySelector("summary");
 
-  ventanaVoz.addEventListener("toggle", () => {
-    document.documentElement.classList.toggle("sin-scroll", ventanaVoz.open);
-    if (!ventanaVoz.open) return;
+  const abrirVoz = (abierta) => {
+    panelVoz.hidden = !abierta;
+    document.documentElement.classList.toggle("dictando", abierta);
+    if (!abierta) return;
     const campoVoz = document.getElementById("voz-texto");
     if (campoVoz && window.matchMedia("(pointer: fine)").matches) {
       setTimeout(() => campoVoz.focus({ preventScroll: true }), 80);
     }
-  });
+  };
 
-  fondoVoz.addEventListener("click", (evento) => {
-    if (evento.target === fondoVoz) ventanaVoz.open = false;
+  ventanaVoz.addEventListener("toggle", () => abrirVoz(ventanaVoz.open));
+
+  panelVoz.addEventListener("click", (evento) => {
+    if (evento.target === panelVoz) ventanaVoz.open = false;
   });
 
   const cerrarVoz = document.getElementById("voz-cerrar");
@@ -447,6 +449,13 @@ if (ventanaVoz && fondoVoz) {
       if (resumenVoz) resumenVoz.focus();
     });
   }
+
+  document.addEventListener("keydown", (evento) => {
+    if (evento.key === "Escape" && ventanaVoz.open) {
+      ventanaVoz.open = false;
+      if (resumenVoz) resumenVoz.focus();
+    }
+  });
 }
 
 // Copiar el link del hogar. Si el navegador no da acceso al portapapeles,
