@@ -8,11 +8,9 @@ from __future__ import annotations
 
 from datetime import date
 
+from app.calendario import DIAS, MESES
 from app.domain.fechas import fecha_o_hoy
 from app.domain.vencimientos import dias_restantes
-
-MESES = ("ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic")
-DIAS = ("lun", "mar", "mié", "jue", "vie", "sáb", "dom")
 
 
 def fecha_limite_legible(fecha: date | None, hoy: date | None = None) -> str:
