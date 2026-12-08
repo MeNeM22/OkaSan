@@ -607,3 +607,13 @@ def test_la_pagina_de_comidas_permite_dictar(tmp_path):
     assert 'id="voz"' in texto
     assert 'id="voz-micro"' in texto
     assert "agregá dos yogures a la heladera" in texto
+
+
+def test_el_inicio_permite_dictar_sin_entrar_a_comidas(tmp_path):
+    texto = cliente_web(repositorio_de(tmp_path)).get("/web").text
+
+    assert 'id="voz"' in texto
+    assert "voz--destacada" in texto
+    assert 'id="voz-onda"' in texto
+    assert 'data-voz-ejemplo="Guardá carne picada en el freezer"' in texto
+    assert texto.index('id="voz"') < texto.index('class="metricas')

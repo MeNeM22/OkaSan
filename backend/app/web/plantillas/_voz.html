@@ -1,17 +1,58 @@
 {% set ejemplos = {
+  "inicio": "«dos yogures en la heladera», «carne picada al freezer», «que Ana limpie el baño el viernes»",
   "tareas": "«limpiar el baño el viernes», «que Ana cocine mañana», «terminé de lavar los platos»",
   "comidas": "«agregá dos yogures a la heladera», «guardá carne picada en el freezer», «pasá la leche al freezer»"
 } %}
-<section class="voz aparecer" id="voz" style="--retraso: 0.02s">
-  <div>
-    <h2 class="voz__titulo">Dictar</h2>
-    <p class="voz__ayuda">
-      Decí o escribí una frase y OkaSan la propone. Nada se guarda hasta que confirmes.
-      Por ejemplo: {{ ejemplos[seccion] if seccion in ejemplos else ejemplos["tareas"] }}.
-    </p>
+{% set atajos = {
+  "inicio": [
+    ("Agregá 2 yogures a la heladera", "2 yogures · heladera"),
+    ("Guardá carne picada en el freezer", "carne · freezer"),
+    ("Que Ana limpie el baño el viernes", "limpiar el baño")
+  ],
+  "tareas": [
+    ("Que Ana cocine mañana", "cocinar mañana"),
+    ("Limpiar el baño el viernes", "limpiar el viernes"),
+    ("Terminé de lavar los platos", "ya está hecho")
+  ],
+  "comidas": [
+    ("Agregá dos yogures a la heladera", "yogures · heladera"),
+    ("Guardá carne picada en el freezer", "carne · freezer"),
+    ("Pasá la leche al freezer", "mover la leche")
+  ]
+} %}
+{% set lista_atajos = atajos[seccion] if seccion in atajos else atajos["tareas"] %}
+<section
+  class="voz{% if seccion == 'inicio' %} voz--destacada{% endif %} aparecer"
+  id="voz"
+  style="--retraso: 0.02s"
+>
+  <div class="voz__encabezado">
+    <div>
+      <h2 class="voz__titulo">{% if seccion == 'inicio' %}Decilo y listo{% else %}Dictar{% endif %}</h2>
+      <p class="voz__ayuda">
+        Hablá o escribí una frase y OkaSan la propone. Nada se guarda hasta que confirmes. Por
+        ejemplo: {{ ejemplos[seccion] if seccion in ejemplos else ejemplos["tareas"] }}.
+      </p>
+    </div>
+    {% if seccion == 'inicio' %}<span class="voz__pastilla">Voz</span>{% endif %}
   </div>
 
   <form class="voz__form" id="voz-form" method="get" action="">
+    <div class="voz__escucha">
+      <button
+        type="button"
+        class="voz__micro"
+        id="voz-micro"
+        aria-pressed="false"
+        aria-label="Hablar para dictar"
+        hidden
+      >
+        <span class="voz__micro-icono" aria-hidden="true">🎙</span>
+        <span class="voz__micro-texto">Hablar</span>
+      </button>
+      <canvas class="voz__onda" id="voz-onda" height="44" aria-hidden="true" hidden></canvas>
+    </div>
+
     <label class="voz__campo">
       <span class="voz__etiqueta">Qué querés anotar</span>
       <input
@@ -20,22 +61,18 @@
         type="text"
         maxlength="300"
         autocomplete="off"
-        placeholder="Escribí o dictá una frase"
+        placeholder="Ej: guardá carne picada en el freezer"
       />
     </label>
-    <div class="voz__botones">
-      <button
-        type="button"
-        class="boton boton--suave"
-        id="voz-micro"
-        aria-pressed="false"
-        hidden
-      >
-        <span aria-hidden="true">🎙</span> Hablar
-      </button>
-      <button type="submit" class="boton">Interpretar</button>
-    </div>
+    <button type="submit" class="boton voz__interpretar">Interpretar</button>
   </form>
+
+  <div class="voz__atajos" role="group" aria-label="Frases de ejemplo">
+    <span class="voz__atajos-texto">Un toque:</span>
+    {% for texto, etiqueta in lista_atajos %}
+    <button type="button" class="chip" data-voz-ejemplo="{{ texto }}">{{ etiqueta }}</button>
+    {% endfor %}
+  </div>
 
   <p class="voz__estado" id="voz-estado" aria-live="polite" hidden></p>
   <div class="voz__propuestas" id="voz-propuestas"></div>

@@ -557,8 +557,11 @@ if (voz) {
   const estado = document.getElementById("voz-estado");
   const propuestas = document.getElementById("voz-propuestas");
   const formulario = document.getElementById("voz-form");
+  const onda = document.getElementById("voz-onda");
+  const textoMicro = micro.querySelector(".voz__micro-texto");
 
   const ETIQUETA_MEDIO = { refrigerada: "la heladera", congelada: "el freezer" };
+  const A_MEDIO = { refrigerada: "a la heladera", congelada: "al freezer" };
 
   // Cada acción termina en el endpoint de siempre: la voz no tiene su propio
   // camino de escritura, así valida exactamente igual que los formularios.
@@ -614,13 +617,13 @@ if (voz) {
 
   const resumen = (propuesta) => {
     if (propuesta.accion === "agregar_comida") {
-      const medio = ETIQUETA_MEDIO[propuesta.medio] || "la heladera";
+      const medio = A_MEDIO[propuesta.medio] || "a la heladera";
       const vence = propuesta.fecha_limite ? ` · vence ${fechaCorta(propuesta.fecha_limite)}` : "";
-      return `Agregar ${propuesta.cantidad || 1} × ${propuesta.nombre} a ${medio}${vence}`;
+      return `Agregar ${propuesta.cantidad || 1} × ${propuesta.nombre} ${medio}${vence}`;
     }
     if (propuesta.accion === "mover_comida") {
-      const destino = ETIQUETA_MEDIO[propuesta.hacia] || "el otro compartimiento";
-      return `Mover ${propuesta.nombre} a ${destino}`;
+      const destino = A_MEDIO[propuesta.hacia] || "al otro compartimiento";
+      return `Mover ${propuesta.nombre} ${destino}`;
     }
     if (propuesta.accion === "marcar_hecha") {
       return `Marcar «${propuesta.nombre}» como hecha`;
@@ -767,6 +770,85 @@ if (voz) {
     interpretar();
   });
 
+  // Onda de la voz: barras que siguen el volumen del micrófono. Es solo un
+  // indicador de que el navegador está escuchando; si el micrófono no se puede
+  // abrir (permisos, navegador sin Web Audio), la sección funciona igual.
+  let flujoAudio = null;
+  let contextoAudio = null;
+  let analizador = null;
+  let cuadro = 0;
+
+  const apagarOnda = () => {
+    if (cuadro) cancelAnimationFrame(cuadro);
+    cuadro = 0;
+    if (flujoAudio) flujoAudio.getTracks().forEach((pista) => pista.stop());
+    flujoAudio = null;
+    if (contextoAudio) {
+      if (contextoAudio.state !== "closed") contextoAudio.close().catch(() => {});
+      contextoAudio = null;
+    }
+    analizador = null;
+    if (!onda) return;
+    onda.hidden = true;
+    const pincel = onda.getContext("2d");
+    if (pincel) pincel.clearRect(0, 0, onda.width, onda.height);
+  };
+
+  const empezarOnda = async () => {
+    const Contexto = window.AudioContext || window.webkitAudioContext;
+    if (!onda || !Contexto || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      return;
+    }
+    try {
+      flujoAudio = await navigator.mediaDevices.getUserMedia({ audio: true });
+      contextoAudio = new Contexto();
+      analizador = contextoAudio.createAnalyser();
+      analizador.fftSize = 128;
+      analizador.smoothingTimeConstant = 0.8;
+      contextoAudio.createMediaStreamSource(flujoAudio).connect(analizador);
+    } catch (_) {
+      apagarOnda();
+      return;
+    }
+
+    onda.hidden = false;
+    const pincel = onda.getContext("2d");
+    const densidad = Math.min(window.devicePixelRatio || 1, 2);
+    const ancho = onda.clientWidth || 220;
+    const alto = onda.clientHeight || 44;
+    onda.width = Math.round(ancho * densidad);
+    onda.height = Math.round(alto * densidad);
+    pincel.setTransform(densidad, 0, 0, densidad, 0, 0);
+
+    const color =
+      getComputedStyle(document.documentElement).getPropertyValue("--primario").trim() || "#a85d43";
+    const datos = new Uint8Array(analizador.frequencyBinCount);
+    const barras = 30;
+    const paso = ancho / barras;
+    const grosor = Math.max(3, paso * 0.55);
+
+    const pintar = () => {
+      analizador.getByteFrequencyData(datos);
+      pincel.clearRect(0, 0, ancho, alto);
+      pincel.fillStyle = color;
+      for (let i = 0; i < barras; i += 1) {
+        const nivel = datos[Math.floor((i / barras) * datos.length)] / 255;
+        const altura = Math.max(3, nivel * alto * 0.9);
+        const x = i * paso + (paso - grosor) / 2;
+        const y = (alto - altura) / 2;
+        if (typeof pincel.roundRect === "function") {
+          pincel.beginPath();
+          pincel.roundRect(x, y, grosor, altura, grosor / 2);
+          pincel.fill();
+        } else {
+          pincel.fillRect(x, y, grosor, altura);
+        }
+      }
+      cuadro = requestAnimationFrame(pintar);
+    };
+    pintar();
+  };
+
   const Reconocimiento = window.SpeechRecognition || window.webkitSpeechRecognition;
   let reconocedor = null;
   let escuchando = false;
@@ -775,6 +857,8 @@ if (voz) {
     escuchando = false;
     micro.setAttribute("aria-pressed", "false");
     micro.classList.remove("voz__micro--activo");
+    if (textoMicro) textoMicro.textContent = "Hablar";
+    apagarOnda();
   };
 
   if (Reconocimiento) {
@@ -802,14 +886,27 @@ if (voz) {
         return;
       }
       try {
+        // Primero el reconocimiento: `start()` necesita el gesto del usuario y
+        // pedir el micrófono antes podría romperlo en algunos navegadores.
         reconocedor.start();
         escuchando = true;
         micro.setAttribute("aria-pressed", "true");
         micro.classList.add("voz__micro--activo");
-        mostrarEstado("Escuchando…");
+        if (textoMicro) textoMicro.textContent = "Escuchando…";
+        mostrarEstado("Te escucho. Hablá tranquilo y esperá la propuesta.");
       } catch (_) {
         terminarEscucha();
+        return;
       }
+      empezarOnda();
     });
   }
+
+  // Atajos: frases ya armadas para quien no quiere escribir ni pensar.
+  document.querySelectorAll("[data-voz-ejemplo]").forEach((atajo) => {
+    atajo.addEventListener("click", () => {
+      campo.value = atajo.dataset.vozEjemplo || "";
+      interpretar();
+    });
+  });
 }

@@ -1946,7 +1946,7 @@ html[data-desliz] .aparecer {
 }
 
 .voz__micro--activo {
-  background: var(--primario);
+  background: var(--coral);
   color: var(--texto-inverso);
 }
 
@@ -1994,4 +1994,143 @@ html[data-desliz] .aparecer {
   padding-left: 18px;
   font-size: 0.82rem;
   color: var(--aviso-texto);
+}
+
+/* En el inicio la voz es la protagonista: tarjeta más grande, botón redondo
+   grande y una onda que se mueve con lo que decís. */
+.voz--destacada {
+  gap: 14px;
+  padding: 22px;
+  border-color: var(--anillo);
+  background:
+    radial-gradient(120% 120% at 8% 0%, var(--activo-fondo), transparent 62%),
+    var(--panel);
+  box-shadow: var(--sombra);
+}
+
+.voz--destacada .voz__titulo {
+  font-size: clamp(1.2rem, 2.6vw, 1.5rem);
+}
+
+.voz--destacada .voz__escucha {
+  flex: 1 1 100%;
+}
+
+.voz--destacada .voz__onda {
+  max-width: none;
+}
+
+.voz__encabezado {
+  display: flex;
+  gap: 12px;
+  align-items: start;
+  justify-content: space-between;
+}
+
+.voz__pastilla {
+  flex: none;
+  padding: 4px 10px;
+  border: 1px solid var(--borde);
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--texto-suave);
+}
+
+.voz__escucha {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+
+.voz__micro {
+  display: inline-flex;
+  gap: 10px;
+  align-items: center;
+  padding: 8px 20px 8px 8px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--primario);
+  color: var(--texto-inverso);
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: var(--sombra-boton);
+  transition: transform 0.2s var(--curva), box-shadow 0.2s, background 0.2s;
+}
+
+.voz__micro:hover {
+  transform: translateY(-1px);
+  box-shadow: var(--sombra-boton-hover);
+}
+
+.voz__micro:active {
+  transform: translateY(0);
+}
+
+.voz__micro:focus-visible {
+  outline: 3px solid var(--anillo);
+  outline-offset: 2px;
+}
+
+.voz__micro-icono {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: var(--brillo-boton);
+  font-size: 1.05rem;
+}
+
+.voz__micro--activo .voz__micro-icono {
+  animation: latido 1.1s ease-in-out infinite;
+}
+
+@keyframes latido {
+  50% {
+    transform: scale(1.14);
+  }
+}
+
+.voz__onda {
+  display: block;
+  flex: 1 1 160px;
+  width: 100%;
+  max-width: 260px;
+  height: 44px;
+  border: 1px solid var(--borde-suave);
+  border-radius: 14px;
+  background: var(--fondo-2);
+}
+
+.voz__onda[hidden] {
+  display: none;
+}
+
+.voz__atajos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.voz__atajos-texto {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--texto-suave);
+}
+
+.voz__atajos .chip {
+  border-style: dashed;
+  font-size: 0.8rem;
+}
+
+.voz__atajos .chip:hover {
+  color: var(--primario);
+  border-color: var(--anillo);
+  background: var(--activo-fondo);
 }
