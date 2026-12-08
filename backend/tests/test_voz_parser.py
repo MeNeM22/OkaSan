@@ -134,6 +134,75 @@ def test_el_nombre_de_una_comida_es_suficiente_para_proponerla():
     assert propuesta.cantidad == 1
 
 
+def test_varias_comidas_en_una_frase_van_al_lugar_de_cada_una():
+    propuestas = interpretar(
+        "agregar 2 manzanas, 3 peras en heladera y un ojo de bife al freezer", hoy=HOY
+    )
+
+    assert [(p.nombre, p.cantidad, p.medio) for p in propuestas] == [
+        ("Manzanas", 2, MedioConservacion.REFRIGERADA),
+        ("Peras", 3, MedioConservacion.REFRIGERADA),
+        ("Ojo de bife", 1, MedioConservacion.CONGELADA),
+    ]
+
+
+def test_dictado_largo_con_comidas_y_tarea():
+    propuestas = interpretar(
+        "agregar 2 manzanas, 3 peras en heladera y un ojo de bife al freezer, "
+        "tambien agrega la tarea de limpiar el quincho y asignasela a Ale",
+        hoy=HOY,
+    )
+
+    assert [p.accion for p in propuestas] == [
+        Accion.AGREGAR_COMIDA,
+        Accion.AGREGAR_COMIDA,
+        Accion.AGREGAR_COMIDA,
+        Accion.AGREGAR_TAREA,
+    ]
+    tarea = propuestas[-1]
+    assert tarea.nombre == "Limpiar el quincho"
+    assert tarea.responsable == "Ale"
+
+
+def test_agrega_la_tarea_de_es_una_tarea_aunque_el_verbo_sea_de_comida():
+    propuesta = una("agrega la tarea de limpiar el quincho")
+
+    assert propuesta.accion is Accion.AGREGAR_TAREA
+    assert propuesta.nombre == "Limpiar el quincho"
+
+
+def test_asignasela_tambien_asigna_el_responsable():
+    propuesta = una("limpiar el quincho y asignasela a Ale")
+
+    assert propuesta.accion is Accion.AGREGAR_TAREA
+    assert propuesta.nombre == "Limpiar el quincho"
+    assert propuesta.responsable == "Ale"
+
+
+def test_comprar_para_alguien_asigna_el_responsable():
+    propuesta = una("comprar leche para Ale")
+
+    assert propuesta.nombre == "Comprar leche"
+    assert propuesta.responsable == "Ale"
+
+
+def test_para_un_articulo_no_convierte_la_comida_en_tarea():
+    propuesta = una("agregá leche para el desayuno")
+
+    assert propuesta.accion is Accion.AGREGAR_COMIDA
+    assert propuesta.nombre == "Leche para el desayuno"
+    assert propuesta.cantidad == 1
+
+
+def test_dos_tareas_en_una_frase_quedan_separadas():
+    propuestas = interpretar("que Ale limpie el quincho y que Ana lave los platos", hoy=HOY)
+
+    assert [(p.nombre, p.responsable) for p in propuestas] == [
+        ("Limpiar el quincho", "Ale"),
+        ("Lavar los platos", "Ana"),
+    ]
+
+
 def test_una_frase_sin_comando_no_propone_nada():
     assert interpretar("hola, ¿cómo andás?", hoy=HOY) == []
 
