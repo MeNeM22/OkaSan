@@ -133,38 +133,46 @@
         </div>
 
         <details class="tarjeta__detalles">
-          <summary>Detalles</summary>
+          <summary>Editar</summary>
 
-          <div class="tarjeta__acciones">
-            <form method="post" action="/web/tareas/responsable" class="tarjeta__responsable">
-              <input type="hidden" name="nombre" value="{{ tarea.nombre }}" />
-              <input
-                name="responsable"
-                type="text"
-                value="{{ tarea.responsable or '' }}"
-                placeholder="Responsable"
-                aria-label="Responsable de {{ tarea.nombre }}"
-              />
-              <button type="submit" class="boton boton--suave boton--chico">Asignar</button>
-            </form>
+          <form class="tarjeta__editar" method="post" action="/web/tareas/editar">
+            <input type="hidden" name="nombre" value="{{ tarea.nombre }}" />
 
-            {% if tarea.responsable %}
-            <form method="post" action="/web/tareas/responsable">
-              <input type="hidden" name="nombre" value="{{ tarea.nombre }}" />
-              <input type="hidden" name="responsable" value="" />
-              <button type="submit" class="boton boton--suave boton--chico">Sin responsable</button>
-            </form>
-            {% endif %}
+            <label>
+              <span>Nombre</span>
+              <input name="nuevo_nombre" value="{{ tarea.nombre }}" required />
+            </label>
 
-            <form
-              method="post"
-              action="/web/tareas/quitar"
-              data-confirmar="¿Quitar la tarea {{ tarea.nombre }}?"
-            >
-              <input type="hidden" name="nombre" value="{{ tarea.nombre }}" />
-              <button type="submit" class="boton boton--peligro boton--chico">Quitar tarea</button>
-            </form>
-          </div>
+            <div class="tarjeta__editar-fila">
+              <label>
+                <span>Responsable</span>
+                <input
+                  name="responsable"
+                  value="{{ tarea.responsable or '' }}"
+                  placeholder="Sin responsable"
+                  list="responsables"
+                />
+              </label>
+              <label>
+                <span>Fecha límite</span>
+                <input name="fecha_limite" type="date" value="{{ tarea.fecha_limite or '' }}" />
+              </label>
+            </div>
+
+            <button type="submit" class="boton boton--suave boton--chico">
+              Guardar cambios
+            </button>
+          </form>
+
+          <form
+            class="tarjeta__quitar"
+            method="post"
+            action="/web/tareas/quitar"
+            data-confirmar="¿Quitar la tarea {{ tarea.nombre }}?"
+          >
+            <input type="hidden" name="nombre" value="{{ tarea.nombre }}" />
+            <button type="submit" class="boton boton--peligro boton--chico">Quitar tarea</button>
+          </form>
         </details>
       </article>
       {% endfor %}
@@ -182,6 +190,14 @@
   {% if total_tareas %} {{ total_tareas }} tareas en el tablero. {% else %} Todavía no hay tareas. {% endif %}
   Arrastrá una tarjeta a otra columna para cambiar su estado; con el teclado, usá ← y →.
 </p>
+
+{% if responsables %}
+<datalist id="responsables">
+  {% for persona in responsables %}
+  <option value="{{ persona }}"></option>
+  {% endfor %}
+</datalist>
+{% endif %}
 
 <form id="formulario-mover" method="post" action="/web/tareas/estado" hidden>
   <input type="hidden" name="nombre" value="" />

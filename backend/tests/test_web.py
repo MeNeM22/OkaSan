@@ -330,7 +330,7 @@ def test_las_acciones_de_la_tarea_estan_dentro_de_detalles(tmp_path):
     cliente.post("/web/tareas/nueva", data={"nombre": "Lavar", "responsable": "Ana"})
 
     pagina = cliente.get("/web/tareas").text
-    assert pagina.count("<summary>Detalles</summary>") == 1
+    assert pagina.count("<summary>Editar</summary>") == 1
     detalles = re.search(
         r'<details class="tarjeta__detalles">(?P<contenido>.*?)</details>',
         pagina,
@@ -339,10 +339,53 @@ def test_las_acciones_de_la_tarea_estan_dentro_de_detalles(tmp_path):
 
     assert detalles is not None
     contenido = detalles.group("contenido")
+    assert 'name="nuevo_nombre"' in contenido
     assert 'name="responsable"' in contenido
-    assert "Asignar" in contenido
-    assert "Sin responsable" in contenido
+    assert 'name="fecha_limite"' in contenido
+    assert "Guardar cambios" in contenido
     assert "Quitar tarea" in contenido
+    assert 'id="responsables"' in pagina
+
+
+def test_editar_tarea_desde_el_tablero(tmp_path):
+    cliente = cliente_web(repositorio_de(tmp_path))
+    cliente.post("/web/tareas/nueva", data={"nombre": "Lavar"})
+    cliente.post("/web/tareas/nueva", data={"nombre": "Barrer"})
+
+    respuesta = cliente.post(
+        "/web/tareas/editar",
+        data={
+            "nombre": "Lavar",
+            "nuevo_nombre": "Lavar los platos",
+            "responsable": "Ana",
+            "fecha_limite": "2026-12-01",
+        },
+    )
+
+    assert respuesta.status_code == 303
+    tarea = next(
+        t for t in cliente.get("/tareas").json() if t["nombre"] == "Lavar los platos"
+    )
+    assert tarea["responsable"] == "Ana"
+    assert tarea["fecha_limite"] == "2026-12-01"
+
+    # Vaciar responsable y fecha también es una edición válida.
+    cliente.post(
+        "/web/tareas/editar",
+        data={"nombre": "Lavar los platos", "nuevo_nombre": "Lavar los platos"},
+    )
+    tarea = next(
+        t for t in cliente.get("/tareas").json() if t["nombre"] == "Lavar los platos"
+    )
+    assert tarea["responsable"] is None
+    assert tarea["fecha_limite"] is None
+
+    duplicada = cliente.post(
+        "/web/tareas/editar",
+        data={"nombre": "Lavar los platos", "nuevo_nombre": "Barrer"},
+    )
+    assert duplicada.status_code == 400
+    assert "Ya existe la tarea" in duplicada.text
 
 
 def test_cada_tarjeta_permite_completarse_o_reabrirse_sin_arrastrar(tmp_path):

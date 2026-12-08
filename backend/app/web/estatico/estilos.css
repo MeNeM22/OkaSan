@@ -1335,12 +1335,53 @@ select:focus-visible {
   text-decoration-color: var(--borde);
 }
 
-.tarjeta__acciones {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.35rem;
-  margin-top: 0.75rem;
+.tarjeta__editar {
+  display: grid;
+  gap: 0.5rem;
+  margin-top: 0.7rem;
   padding-top: 0.7rem;
+  border-top: 1px dashed var(--borde);
+}
+
+.tarjeta__editar label {
+  display: grid;
+  gap: 0.2rem;
+}
+
+.tarjeta__editar label span {
+  color: var(--texto-suave);
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.tarjeta__editar input {
+  width: 100%;
+  padding: 0.35rem 0.5rem;
+  border: 1px solid var(--borde);
+  border-radius: 8px;
+  background: var(--campo);
+  color: var(--texto);
+  font: inherit;
+  font-size: 0.82rem;
+}
+
+.tarjeta__editar input:focus {
+  outline: none;
+  border-color: var(--primario);
+  box-shadow: 0 0 0 3px var(--foco);
+}
+
+.tarjeta__editar-fila {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.45rem;
+}
+
+.tarjeta__quitar {
+  margin-top: 0.55rem;
+  padding-top: 0.55rem;
   border-top: 1px dashed var(--borde);
 }
 
@@ -1358,24 +1399,6 @@ select:focus-visible {
 .tarjeta__detalles summary:hover,
 .tarjeta__detalles[open] summary {
   color: var(--acento);
-}
-
-.tarjeta__responsable {
-  display: flex;
-  gap: 0.35rem;
-  min-width: 0;
-}
-
-.tarjeta__responsable input {
-  width: 100%;
-  min-width: 110px;
-  padding: 0.42rem 0.6rem;
-  border: 1px solid var(--borde);
-  border-radius: 9px;
-  background: var(--campo);
-  color: var(--texto);
-  font: inherit;
-  font-size: 0.8rem;
 }
 
 .tablero__vacio {
@@ -1745,7 +1768,8 @@ select:focus-visible {
     font-size: 0.76rem;
   }
 
-  .formulario__rejilla {
+  .formulario__rejilla,
+  .tarjeta__editar-fila {
     grid-template-columns: 1fr;
   }
 

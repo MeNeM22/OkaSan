@@ -290,6 +290,26 @@ def registrar_web(app: FastAPI) -> None:
             return _pagina_tareas(request, str(error), CODIGO_FORMULARIO_INCORRECTO)
         return _redirigir(RUTA_TAREAS)
 
+    @router.post("/tareas/editar", response_class=HTMLResponse, response_model=None)
+    def editar_tarea(
+        request: Request,
+        nombre: Annotated[str, Form()],
+        nuevo_nombre: Annotated[str, Form()],
+        responsable: Annotated[str, Form()] = "",
+        fecha_limite: Annotated[str, Form()] = "",
+    ) -> HTMLResponse | RedirectResponse:
+        try:
+            persona = Persona.crear(nombre=responsable) if responsable.strip() else None
+            _servicio(request).editar_tarea(
+                nombre,
+                nuevo_nombre=nuevo_nombre,
+                responsable=persona,
+                fecha_limite=_fecha_desde_texto(fecha_limite),
+            )
+        except ERRORES_FORMULARIO as error:
+            return _pagina_tareas(request, str(error), CODIGO_FORMULARIO_INCORRECTO)
+        return _redirigir(RUTA_TAREAS)
+
     @router.post("/tareas/quitar", response_class=HTMLResponse, response_model=None)
     def quitar_tarea(
         request: Request,
@@ -499,6 +519,10 @@ def _pagina_tareas(
             "total_tareas": total,
             "hechas": hechas,
             "porcentaje_hecho": round(hechas / total * 100) if total else 0,
+            "responsables": sorted(
+                {tarea["responsable"] for tarea in tareas if tarea["responsable"]},
+                key=str.lower,
+            ),
             "error": error,
         },
         codigo,
