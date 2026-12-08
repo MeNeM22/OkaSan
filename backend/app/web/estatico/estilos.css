@@ -1870,3 +1870,128 @@ html[data-desliz] .aparecer {
     animation: none !important;
   }
 }
+
+/* Voz: una frase se convierte en una propuesta que se confirma a mano.
+   Sin JavaScript la sección queda como un campo de texto inofensivo. */
+.voz {
+  display: grid;
+  gap: 12px;
+  margin: 0 0 22px;
+  padding: 18px;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio);
+  background: var(--panel);
+  box-shadow: var(--sombra-tarjeta);
+}
+
+.voz__titulo {
+  margin: 0;
+  font-size: 1rem;
+  letter-spacing: 0.02em;
+}
+
+.voz__ayuda {
+  margin: 4px 0 0;
+  font-size: 0.85rem;
+  color: var(--texto-suave);
+}
+
+.voz__form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: end;
+}
+
+.voz__campo {
+  display: grid;
+  flex: 1 1 260px;
+  gap: 4px;
+}
+
+.voz__etiqueta {
+  font-size: 0.74rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--texto-suave);
+}
+
+.voz__campo input,
+.voz__controles input,
+.voz__controles select {
+  padding: 10px 12px;
+  border: 1px solid var(--borde);
+  border-radius: 12px;
+  background: var(--campo);
+  color: var(--texto);
+  font: inherit;
+}
+
+.voz__campo input {
+  width: 100%;
+}
+
+.voz__campo input:focus-visible,
+.voz__controles input:focus-visible,
+.voz__controles select:focus-visible {
+  outline: 2px solid var(--anillo);
+  outline-offset: 1px;
+}
+
+.voz__botones,
+.voz__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.voz__micro--activo {
+  background: var(--primario);
+  color: var(--texto-inverso);
+}
+
+.voz__estado {
+  margin: 0;
+  font-size: 0.86rem;
+  color: var(--texto-suave);
+}
+
+.voz__propuestas {
+  display: grid;
+  gap: 10px;
+}
+
+.voz__propuesta {
+  display: grid;
+  gap: 8px;
+  padding: 12px 14px;
+  border: 1px solid var(--borde-suave);
+  border-radius: 14px;
+  background: var(--fondo-alto);
+}
+
+.voz__resumen {
+  margin: 0;
+  font-weight: 600;
+}
+
+.voz__controles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: end;
+}
+
+.voz__controles label {
+  display: grid;
+  gap: 3px;
+  font-size: 0.78rem;
+  color: var(--texto-suave);
+}
+
+.voz__avisos {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 0.82rem;
+  color: var(--aviso-texto);
+}

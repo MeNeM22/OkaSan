@@ -1,0 +1,42 @@
+{% set ejemplos = {
+  "tareas": "«limpiar el baño el viernes», «que Ana cocine mañana», «terminé de lavar los platos»",
+  "comidas": "«agregá dos yogures a la heladera», «guardá carne picada en el freezer», «pasá la leche al freezer»"
+} %}
+<section class="voz aparecer" id="voz" style="--retraso: 0.02s">
+  <div>
+    <h2 class="voz__titulo">Dictar</h2>
+    <p class="voz__ayuda">
+      Decí o escribí una frase y OkaSan la propone. Nada se guarda hasta que confirmes.
+      Por ejemplo: {{ ejemplos[seccion] if seccion in ejemplos else ejemplos["tareas"] }}.
+    </p>
+  </div>
+
+  <form class="voz__form" id="voz-form" method="get" action="">
+    <label class="voz__campo">
+      <span class="voz__etiqueta">Qué querés anotar</span>
+      <input
+        id="voz-texto"
+        name="texto"
+        type="text"
+        maxlength="300"
+        autocomplete="off"
+        placeholder="Escribí o dictá una frase"
+      />
+    </label>
+    <div class="voz__botones">
+      <button
+        type="button"
+        class="boton boton--suave"
+        id="voz-micro"
+        aria-pressed="false"
+        hidden
+      >
+        <span aria-hidden="true">🎙</span> Hablar
+      </button>
+      <button type="submit" class="boton">Interpretar</button>
+    </div>
+  </form>
+
+  <p class="voz__estado" id="voz-estado" aria-live="polite" hidden></p>
+  <div class="voz__propuestas" id="voz-propuestas"></div>
+</section>

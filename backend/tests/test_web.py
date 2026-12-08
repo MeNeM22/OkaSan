@@ -591,3 +591,19 @@ def test_la_web_muestra_vencimientos_y_ordena_las_tareas(tmp_path):
     hecha = re.search(r'data-nombre="HechaVieja".*?</article>', texto, flags=re.DOTALL)
     assert hecha is not None
     assert "Vencida" not in hecha.group(0)
+
+
+def test_la_pagina_de_tareas_permite_dictar(tmp_path):
+    texto = cliente_web(repositorio_de(tmp_path)).get("/web/tareas").text
+
+    assert 'id="voz"' in texto
+    assert 'id="voz-micro"' in texto
+    assert "que Ana cocine mañana" in texto
+
+
+def test_la_pagina_de_comidas_permite_dictar(tmp_path):
+    texto = cliente_web(repositorio_de(tmp_path)).get("/web/comidas").text
+
+    assert 'id="voz"' in texto
+    assert 'id="voz-micro"' in texto
+    assert "agregá dos yogures a la heladera" in texto

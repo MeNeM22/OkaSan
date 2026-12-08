@@ -545,3 +545,271 @@ if (ORDEN_AREAS.includes(areaActual)) {
     });
   });
 }
+
+// 8. Voz: dictar una frase, revisar la propuesta y confirmarla.
+// Nada se guarda hasta confirmar. Si el navegador no reconoce voz, el campo de
+// texto sigue funcionando igual; si no hay JavaScript, la página no cambia.
+const voz = document.getElementById("voz");
+
+if (voz) {
+  const campo = document.getElementById("voz-texto");
+  const micro = document.getElementById("voz-micro");
+  const estado = document.getElementById("voz-estado");
+  const propuestas = document.getElementById("voz-propuestas");
+  const formulario = document.getElementById("voz-form");
+
+  const ETIQUETA_MEDIO = { refrigerada: "la heladera", congelada: "el freezer" };
+
+  // Cada acción termina en el endpoint de siempre: la voz no tiene su propio
+  // camino de escritura, así valida exactamente igual que los formularios.
+  const DESTINOS = {
+    agregar_comida: {
+      url: "/web/comidas/nueva",
+      campos: (propuesta) => ({
+        nombre: propuesta.nombre,
+        cantidad: String(propuesta.cantidad || 1),
+        tipo: propuesta.tipo || "otro",
+        medio: propuesta.medio || "refrigerada",
+        fecha_vencimiento: propuesta.fecha_limite || "",
+      }),
+    },
+    agregar_tarea: {
+      url: "/web/tareas/nueva",
+      campos: (propuesta) => ({
+        nombre: propuesta.nombre,
+        responsable: propuesta.responsable || "",
+        fecha_limite: propuesta.fecha_limite || "",
+      }),
+    },
+    mover_comida: {
+      url: "/web/comidas/mover",
+      campos: (propuesta) => ({
+        nombre: propuesta.nombre,
+        desde: propuesta.desde,
+        hacia: propuesta.hacia,
+      }),
+    },
+    marcar_hecha: {
+      url: "/web/tareas/estado",
+      campos: (propuesta) => ({ nombre: propuesta.nombre, estado: "hecha" }),
+    },
+  };
+
+  // La fecha la pone el teléfono: el servidor corre en UTC y "mañana" a las 22
+  // de Argentina ya sería otro día para él.
+  const fechaLocal = () => {
+    const hoy = new Date();
+    const mes = String(hoy.getMonth() + 1).padStart(2, "0");
+    const dia = String(hoy.getDate()).padStart(2, "0");
+    return `${hoy.getFullYear()}-${mes}-${dia}`;
+  };
+
+  const fechaCorta = (fecha) => {
+    if (!fecha) return "";
+    return new Date(`${fecha}T00:00:00`).toLocaleDateString("es-AR", {
+      day: "numeric",
+      month: "short",
+    });
+  };
+
+  const resumen = (propuesta) => {
+    if (propuesta.accion === "agregar_comida") {
+      const medio = ETIQUETA_MEDIO[propuesta.medio] || "la heladera";
+      const vence = propuesta.fecha_limite ? ` · vence ${fechaCorta(propuesta.fecha_limite)}` : "";
+      return `Agregar ${propuesta.cantidad || 1} × ${propuesta.nombre} a ${medio}${vence}`;
+    }
+    if (propuesta.accion === "mover_comida") {
+      const destino = ETIQUETA_MEDIO[propuesta.hacia] || "el otro compartimiento";
+      return `Mover ${propuesta.nombre} a ${destino}`;
+    }
+    if (propuesta.accion === "marcar_hecha") {
+      return `Marcar «${propuesta.nombre}» como hecha`;
+    }
+    const para = propuesta.responsable ? ` para ${propuesta.responsable}` : "";
+    const cuando = propuesta.fecha_limite ? ` · ${fechaCorta(propuesta.fecha_limite)}` : "";
+    return `Crear tarea «${propuesta.nombre}»${para}${cuando}`;
+  };
+
+  const mostrarEstado = (texto) => {
+    estado.textContent = texto;
+    estado.hidden = !texto;
+  };
+
+  const confirmar = (propuesta) => {
+    const destino = DESTINOS[propuesta.accion];
+    if (!destino) return;
+    const form = document.createElement("form");
+    form.method = "post";
+    form.action = destino.url;
+    Object.entries(destino.campos(propuesta)).forEach(([nombre, valor]) => {
+      const oculto = document.createElement("input");
+      oculto.type = "hidden";
+      oculto.name = nombre;
+      oculto.value = valor;
+      form.appendChild(oculto);
+    });
+    document.body.appendChild(form);
+    form.submit();
+  };
+
+  const dibujar = (lista) => {
+    propuestas.innerHTML = "";
+    lista.forEach((propuesta) => {
+      const tarjeta = document.createElement("article");
+      tarjeta.className = "voz__propuesta";
+
+      const titulo = document.createElement("p");
+      titulo.className = "voz__resumen";
+      const actualizarTitulo = () => {
+        titulo.textContent = resumen(propuesta);
+      };
+      actualizarTitulo();
+
+      const controles = document.createElement("div");
+      controles.className = "voz__controles";
+
+      const etiquetaNombre = document.createElement("label");
+      etiquetaNombre.append("Nombre");
+      const entradaNombre = document.createElement("input");
+      entradaNombre.value = propuesta.nombre;
+      entradaNombre.addEventListener("input", () => {
+        propuesta.nombre = entradaNombre.value.trim();
+        actualizarTitulo();
+      });
+      etiquetaNombre.appendChild(entradaNombre);
+      controles.appendChild(etiquetaNombre);
+
+      if (propuesta.accion === "agregar_comida") {
+        const etiquetaMedio = document.createElement("label");
+        etiquetaMedio.append("Lugar");
+        const selector = document.createElement("select");
+        [["refrigerada", "Heladera"], ["congelada", "Freezer"]].forEach(([valor, texto]) => {
+          const opcion = document.createElement("option");
+          opcion.value = valor;
+          opcion.textContent = texto;
+          selector.appendChild(opcion);
+        });
+        selector.value = propuesta.medio || "refrigerada";
+        selector.addEventListener("change", () => {
+          propuesta.medio = selector.value;
+          actualizarTitulo();
+        });
+        etiquetaMedio.appendChild(selector);
+        controles.appendChild(etiquetaMedio);
+      }
+
+      tarjeta.append(titulo, controles);
+
+      if (propuesta.avisos && propuesta.avisos.length) {
+        const avisos = document.createElement("ul");
+        avisos.className = "voz__avisos";
+        propuesta.avisos.forEach((aviso) => {
+          const item = document.createElement("li");
+          item.textContent = aviso;
+          avisos.appendChild(item);
+        });
+        tarjeta.appendChild(avisos);
+      }
+
+      const acciones = document.createElement("div");
+      acciones.className = "voz__acciones";
+
+      const confirmarBoton = document.createElement("button");
+      confirmarBoton.type = "button";
+      confirmarBoton.className = "boton boton--chico";
+      confirmarBoton.textContent = "Confirmar";
+      confirmarBoton.addEventListener("click", () => {
+        if (!propuesta.nombre) {
+          entradaNombre.focus();
+          return;
+        }
+        confirmar(propuesta);
+      });
+
+      const descartar = document.createElement("button");
+      descartar.type = "button";
+      descartar.className = "boton boton--suave boton--chico";
+      descartar.textContent = "Descartar";
+      descartar.addEventListener("click", () => tarjeta.remove());
+
+      acciones.append(confirmarBoton, descartar);
+      tarjeta.appendChild(acciones);
+      propuestas.appendChild(tarjeta);
+    });
+  };
+
+  const interpretar = async () => {
+    const texto = campo.value.trim();
+    if (!texto) return;
+    mostrarEstado("Interpretando…");
+    try {
+      const respuesta = await fetch("/voz/interpretar", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ texto, hoy: fechaLocal() }),
+      });
+      if (!respuesta.ok) throw new Error("respuesta");
+      const datos = await respuesta.json();
+      if (!datos.propuestas.length) {
+        propuestas.innerHTML = "";
+        mostrarEstado(datos.detalle || "No pude interpretarlo.");
+        return;
+      }
+      mostrarEstado("");
+      dibujar(datos.propuestas);
+    } catch (_) {
+      mostrarEstado("No pude consultar al servidor. Revisá la conexión.");
+    }
+  };
+
+  formulario.addEventListener("submit", (evento) => {
+    evento.preventDefault();
+    interpretar();
+  });
+
+  const Reconocimiento = window.SpeechRecognition || window.webkitSpeechRecognition;
+  let reconocedor = null;
+  let escuchando = false;
+
+  const terminarEscucha = () => {
+    escuchando = false;
+    micro.setAttribute("aria-pressed", "false");
+    micro.classList.remove("voz__micro--activo");
+  };
+
+  if (Reconocimiento) {
+    micro.hidden = false;
+    reconocedor = new Reconocimiento();
+    reconocedor.lang = "es-AR";
+    reconocedor.interimResults = true;
+    reconocedor.continuous = false;
+
+    reconocedor.addEventListener("result", (evento) => {
+      let transcripcion = "";
+      for (const resultado of evento.results) transcripcion += resultado[0].transcript;
+      campo.value = transcripcion.trim();
+      const ultimo = evento.results[evento.results.length - 1];
+      if (ultimo && ultimo.isFinal) interpretar();
+    });
+    reconocedor.addEventListener("error", () => {
+      mostrarEstado("No pude escucharte. Probá otra vez o escribí la frase.");
+    });
+    reconocedor.addEventListener("end", terminarEscucha);
+
+    micro.addEventListener("click", () => {
+      if (escuchando) {
+        reconocedor.stop();
+        return;
+      }
+      try {
+        reconocedor.start();
+        escuchando = true;
+        micro.setAttribute("aria-pressed", "true");
+        micro.classList.add("voz__micro--activo");
+        mostrarEstado("Escuchando…");
+      } catch (_) {
+        terminarEscucha();
+      }
+    });
+  }
+}
