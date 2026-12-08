@@ -691,6 +691,26 @@ if (voz) {
     form.submit();
   };
 
+  // Un dictado puede traer varias cosas. Confirmarlas de a una recargaría la
+  // página y perdería el resto, así que se guardan todas y se recarga al final.
+  const confirmarTodo = async (lista) => {
+    mostrarEstado("Guardando…");
+    for (const propuesta of lista) {
+      const destino = DESTINOS[propuesta.accion];
+      if (propuesta.descartada || !propuesta.nombre || !destino) continue;
+      const respuesta = await fetch(destino.url, {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: new URLSearchParams(destino.campos(propuesta)),
+      }).catch(() => null);
+      if (!respuesta || !respuesta.ok) {
+        mostrarEstado("No pude guardar todo. Revisá los datos y probá de nuevo.");
+        return;
+      }
+    }
+    window.location.reload();
+  };
+
   const dibujar = (lista) => {
     propuestas.innerHTML = "";
     lista.forEach((propuesta) => {
@@ -769,12 +789,27 @@ if (voz) {
       descartar.type = "button";
       descartar.className = "boton boton--suave boton--chico";
       descartar.textContent = "Descartar";
-      descartar.addEventListener("click", () => tarjeta.remove());
+      descartar.addEventListener("click", () => {
+        propuesta.descartada = true;
+        tarjeta.remove();
+      });
 
       acciones.append(confirmarBoton, descartar);
       tarjeta.appendChild(acciones);
       propuestas.appendChild(tarjeta);
     });
+
+    if (lista.length > 1) {
+      const todos = document.createElement("div");
+      todos.className = "voz__acciones";
+      const boton = document.createElement("button");
+      boton.type = "button";
+      boton.className = "boton voz__enviar";
+      boton.textContent = `Confirmar todo (${lista.length})`;
+      boton.addEventListener("click", () => confirmarTodo(lista));
+      todos.appendChild(boton);
+      propuestas.prepend(todos);
+    }
   };
 
   const interpretar = async () => {
