@@ -400,20 +400,21 @@ document.querySelectorAll("form[data-confirmar]").forEach((formulario) => {
   });
 });
 
-// 7. Panel para compartir el hogar: se cierra al tocar afuera o con Escape,
-// como cualquier menú. El copiado vive justo abajo.
-const panelCompartir = document.querySelector(".compartir");
+// 7. Paneles de la barra (compartir y dictado): se cierran al tocar afuera o
+// con Escape, como cualquier menú. El copiado vive justo abajo.
+const panelesBarra = [...document.querySelectorAll(".compartir, .barra-voz")];
 
-if (panelCompartir) {
+if (panelesBarra.length) {
   document.addEventListener("click", (evento) => {
-    if (panelCompartir.open && !panelCompartir.contains(evento.target)) {
-      panelCompartir.open = false;
-    }
+    panelesBarra.forEach((panel) => {
+      if (panel.open && !panel.contains(evento.target)) panel.open = false;
+    });
   });
   document.addEventListener("keydown", (evento) => {
-    if (evento.key === "Escape" && panelCompartir.open) {
-      panelCompartir.open = false;
-    }
+    if (evento.key !== "Escape") return;
+    panelesBarra.forEach((panel) => {
+      if (panel.open) panel.open = false;
+    });
   });
 }
 

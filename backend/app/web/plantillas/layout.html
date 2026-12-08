@@ -30,44 +30,59 @@
           <a class="enlace {% if seccion == 'comidas' %}activo{% endif %}" href="/web/comidas">Comidas</a>
           <a class="enlace {% if seccion == 'tareas' %}activo{% endif %}" href="/web/tareas">Tareas</a>
         </nav>
-        {% endif %} {% if link_hogar %}
-        <details class="compartir">
-          <summary class="compartir__boton">
-            <span aria-hidden="true">🔗</span>
-            <span class="compartir__texto">Compartir</span>
-          </summary>
-          <div class="compartir__panel">
-            <p class="compartir__titulo">Link de este hogar</p>
-            <p class="compartir__ayuda">
-              Compartilo con quienes viven con vos: quien lo abre ve esta misma nevera y estas
-              tareas.
-            </p>
-            <input
-              id="link-hogar"
-              type="text"
-              readonly
-              value="{{ link_hogar }}"
-              aria-label="Link para compartir"
-            />
-            <div class="compartir__acciones">
-              <button id="copiar-link" class="boton boton--suave boton--chico" type="button">
-                Copiar link
-              </button>
-              <a class="boton boton--suave boton--chico" href="/web/nuevo">Crear otro hogar</a>
-            </div>
-          </div>
-        </details>
         {% endif %}
-        <button
-          id="boton-tema"
-          class="boton-tema"
-          type="button"
-          aria-label="Usar tema oscuro"
-          aria-pressed="false"
-          title="Usar tema oscuro"
-        >
-          <span class="boton-tema__icono" aria-hidden="true">☾</span>
-        </button>
+        <div class="barra__acciones">
+          {% if not sin_hogar %}
+          <details class="barra-voz">
+            <summary
+              class="barra-voz__boton"
+              title="Dictar una frase"
+              aria-label="Dictar una frase"
+            >
+              <span aria-hidden="true">🎙</span>
+              <span class="barra-voz__texto">Dictar</span>
+            </summary>
+            <div class="barra-voz__panel">{% include "_voz.html" %}</div>
+          </details>
+          {% endif %} {% if link_hogar %}
+          <details class="compartir">
+            <summary class="compartir__boton">
+              <span aria-hidden="true">🔗</span>
+              <span class="compartir__texto">Compartir</span>
+            </summary>
+            <div class="compartir__panel">
+              <p class="compartir__titulo">Link de este hogar</p>
+              <p class="compartir__ayuda">
+                Compartilo con quienes viven con vos: quien lo abre ve esta misma nevera y estas
+                tareas.
+              </p>
+              <input
+                id="link-hogar"
+                type="text"
+                readonly
+                value="{{ link_hogar }}"
+                aria-label="Link para compartir"
+              />
+              <div class="compartir__acciones">
+                <button id="copiar-link" class="boton boton--suave boton--chico" type="button">
+                  Copiar link
+                </button>
+                <a class="boton boton--suave boton--chico" href="/web/nuevo">Crear otro hogar</a>
+              </div>
+            </div>
+          </details>
+          {% endif %}
+          <button
+            id="boton-tema"
+            class="boton-tema"
+            type="button"
+            aria-label="Usar tema oscuro"
+            aria-pressed="false"
+            title="Usar tema oscuro"
+          >
+            <span class="boton-tema__icono" aria-hidden="true">☾</span>
+          </button>
+        </div>
       </div>
     </header>
 

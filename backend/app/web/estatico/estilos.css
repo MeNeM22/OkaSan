@@ -1694,6 +1694,28 @@ select:focus-visible {
     width: auto;
   }
 
+  /* El dictado sigue el mismo criterio que Compartir: en el celular el panel
+     cuelga de la barra a todo el ancho. */
+  .barra-voz {
+    position: static;
+  }
+
+  .barra-voz__boton {
+    padding: 0.5rem 0.7rem;
+  }
+
+  .barra-voz__texto {
+    display: none;
+  }
+
+  .barra-voz__panel {
+    left: 1rem;
+    right: 1rem;
+    width: auto;
+    max-height: calc(100vh - 7rem);
+    overflow-y: auto;
+  }
+
   /* En el celular la tabla no entra con cinco columnas, así que cada comida
      pasa a ser una ficha: nombre arriba y, debajo, cantidad, vencimiento y
      las acciones. Las etiquetas las pone el CSS para no duplicar el HTML. */
@@ -1996,28 +2018,71 @@ html[data-desliz] .aparecer {
   color: var(--aviso-texto);
 }
 
-/* En el inicio la voz es la protagonista: tarjeta más grande, botón redondo
-   grande y una onda que se mueve con lo que decís. */
-.voz--destacada {
-  gap: 14px;
-  padding: 22px;
-  border-color: var(--anillo);
-  background:
-    radial-gradient(120% 120% at 8% 0%, var(--activo-fondo), transparent 62%),
-    var(--panel);
+/* Las acciones de la barra quedan juntas a la derecha: sin el grupo, el
+   espacio entre medio repartía Dictar, Compartir y el tema por todo el ancho. */
+.barra__acciones {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+/* Dictar vive en la barra, junto a Compartir: se abre como un menú y sirve
+   desde cualquier página, sin bajar hasta una tarjeta en el contenido. */
+.barra-voz {
+  position: relative;
+}
+
+.barra-voz__boton {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.5rem 0.8rem;
+  border: 1px solid var(--borde);
+  border-radius: 999px;
+  color: var(--texto-suave);
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  list-style: none;
+  user-select: none;
+  transition: color 0.2s, border-color 0.2s;
+}
+
+.barra-voz__boton::-webkit-details-marker {
+  display: none;
+}
+
+.barra-voz__boton:hover,
+.barra-voz[open] .barra-voz__boton {
+  color: var(--primario);
+  border-color: var(--primario);
+}
+
+.barra-voz[open] .barra-voz__boton {
+  background: var(--activo-fondo);
+}
+
+.barra-voz__panel {
+  position: absolute;
+  top: calc(100% + 0.6rem);
+  right: 0;
+  z-index: 30;
+  width: min(560px, calc(100vw - 2rem));
+  padding: 1rem;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio);
+  background: var(--panel);
   box-shadow: var(--sombra);
 }
 
-.voz--destacada .voz__titulo {
-  font-size: clamp(1.2rem, 2.6vw, 1.5rem);
-}
-
-.voz--destacada .voz__escucha {
-  flex: 1 1 100%;
-}
-
-.voz--destacada .voz__onda {
-  max-width: none;
+/* La tarjeta ya es el panel: adentro no hace falta otro borde ni sombra. */
+.barra-voz__panel .voz {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
 }
 
 .voz__encabezado {
@@ -2027,16 +2092,18 @@ html[data-desliz] .aparecer {
   justify-content: space-between;
 }
 
-.voz__pastilla {
-  flex: none;
-  padding: 4px 10px;
-  border: 1px solid var(--borde);
-  border-radius: 999px;
-  font-size: 0.72rem;
-  font-weight: 800;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--texto-suave);
+/* En el panel del menú el micrófono y la onda van arriba, y abajo quedan el
+   campo y el botón, así no se aprietan en tres filas. */
+.barra-voz__panel .voz__escucha {
+  flex: 1 1 100%;
+}
+
+.barra-voz__panel .voz__onda {
+  max-width: none;
+}
+
+.barra-voz__panel .voz__campo input {
+  font-size: 1rem;
 }
 
 .voz__escucha {

@@ -21,20 +21,15 @@
   ]
 } %}
 {% set lista_atajos = atajos[seccion] if seccion in atajos else atajos["tareas"] %}
-<section
-  class="voz{% if seccion == 'inicio' %} voz--destacada{% endif %} aparecer"
-  id="voz"
-  style="--retraso: 0.02s"
->
+<section class="voz" id="voz">
   <div class="voz__encabezado">
     <div>
-      <h2 class="voz__titulo">{% if seccion == 'inicio' %}Decilo y listo{% else %}Dictar{% endif %}</h2>
+      <h2 class="voz__titulo">Decilo y listo</h2>
       <p class="voz__ayuda">
         Hablá o escribí una frase y OkaSan la propone. Nada se guarda hasta que confirmes. Por
         ejemplo: {{ ejemplos[seccion] if seccion in ejemplos else ejemplos["tareas"] }}.
       </p>
     </div>
-    {% if seccion == 'inicio' %}<span class="voz__pastilla">Voz</span>{% endif %}
   </div>
 
   <form class="voz__form" id="voz-form" method="get" action="">
@@ -64,7 +59,7 @@
         placeholder="Ej: guardá carne picada en el freezer"
       />
     </label>
-    <button type="submit" class="boton voz__interpretar">Interpretar</button>
+    <button type="submit" class="boton">Interpretar</button>
   </form>
 
   <div class="voz__atajos" role="group" aria-label="Frases de ejemplo">

@@ -609,11 +609,22 @@ def test_la_pagina_de_comidas_permite_dictar(tmp_path):
     assert "agregá dos yogures a la heladera" in texto
 
 
-def test_el_inicio_permite_dictar_sin_entrar_a_comidas(tmp_path):
+def test_el_inicio_permite_dictar_desde_la_barra(tmp_path):
     texto = cliente_web(repositorio_de(tmp_path)).get("/web").text
 
+    assert 'class="barra-voz"' in texto
     assert 'id="voz"' in texto
-    assert "voz--destacada" in texto
     assert 'id="voz-onda"' in texto
     assert 'data-voz-ejemplo="Guardá carne picada en el freezer"' in texto
-    assert texto.index('id="voz"') < texto.index('class="metricas')
+    # El panel de la barra es el único bloque de voz: dos copias romperían los ids.
+    assert texto.count('id="voz"') == 1
+    assert texto.index('class="barra-voz"') < texto.index("</header>")
+
+
+def test_el_dictado_no_se_duplica_en_las_otras_paginas(tmp_path):
+    cliente = cliente_web(repositorio_de(tmp_path))
+
+    for ruta in ("/web/comidas", "/web/tareas"):
+        texto = cliente.get(ruta).text
+        assert 'class="barra-voz"' in texto
+        assert texto.count('id="voz"') == 1
