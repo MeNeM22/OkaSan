@@ -2035,13 +2035,6 @@ html.dictando {
   overflow: hidden;
 }
 
-/* Solo el encabezado se difumina: el resto de la página queda nítido y apenas
-   oscurecido para que la tarjeta se lea. */
-html.dictando .barra {
-  -webkit-filter: blur(3px);
-  filter: blur(3px);
-}
-
 .barra-voz__boton {
   display: inline-flex;
   align-items: center;
@@ -2073,8 +2066,8 @@ html.dictando .barra {
   background: var(--activo-fondo);
 }
 
-/* La ventana es una capa transparente que atrapa los toques de afuera; el
-   desenfoque vive en el encabezado, no acá. La tarjeta flota centrada. */
+/* La ventana cubre toda la página con un vidrio suave: un desenfoque leve y un
+   velo apenas tintado, para que el fondo se adivine y la tarjeta se lea. */
 .barra-voz__panel {
   position: fixed;
   inset: 0;
@@ -2083,7 +2076,10 @@ html.dictando .barra {
   place-items: center;
   padding: clamp(1rem, 4vw, 2.5rem);
   overflow-y: auto;
-  background: rgba(32, 25, 18, 0.14);
+  background: rgba(246, 241, 232, 0.28);
+  background: color-mix(in srgb, var(--fondo) 34%, transparent);
+  -webkit-backdrop-filter: blur(2px) saturate(1.08);
+  backdrop-filter: blur(2px) saturate(1.08);
 }
 
 .barra-voz__panel[hidden] {
@@ -2095,11 +2091,16 @@ html.dictando .barra {
   width: min(560px, 100%);
   margin: 0;
   padding: clamp(1.1rem, 3vw, 1.6rem);
-  border: 1px solid var(--borde);
+  border: 1px solid rgba(255, 255, 255, 0.45);
   border-radius: 22px;
-  background: var(--panel);
-  box-shadow: 0 30px 70px rgba(20, 15, 10, 0.35);
+  background: rgba(255, 253, 249, 0.92);
+  background: color-mix(in srgb, var(--panel) 94%, transparent);
+  box-shadow: 0 30px 70px rgba(20, 15, 10, 0.32);
   animation: ventana-voz 0.22s var(--curva);
+}
+
+:root[data-tema="oscuro"] .barra-voz__panel .voz {
+  border-color: rgba(255, 255, 255, 0.12);
 }
 
 @keyframes ventana-voz {
