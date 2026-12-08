@@ -81,6 +81,18 @@ class Tarea:
         """Cambia el estado de esta misma tarea."""
         self._estado = validar_estado(estado)
 
+    def cambiar_nombre(self, nombre: str) -> None:
+        """Cambia el nombre conservando la tarea y su estado."""
+        self._nombre = validar_texto_no_vacio(
+            nombre, NombreInvalidoError, "El nombre de la tarea"
+        )
+
+    def cambiar_fecha_limite(self, fecha_limite: date | None) -> None:
+        """Pone o quita la fecha límite de la tarea."""
+        if fecha_limite is not None and not isinstance(fecha_limite, date):
+            raise FechaLimiteInvalidaError("La fecha límite debe ser una fecha")
+        self._fecha_limite = fecha_limite
+
     def dias_para_vencer(self, fecha_actual: date | None = None) -> int | None:
         """Días que faltan; negativo si ya pasó, None si no tiene fecha."""
         return dias_restantes(self._fecha_limite, fecha_actual)

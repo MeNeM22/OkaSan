@@ -89,6 +89,19 @@ class ListaDeTareas:
             and mismo_nombre(tarea.get_responsable().get_nombre(), nombre)
         ]
 
+    def renombrar_tarea(self, nombre: str, nuevo_nombre: str) -> Tarea:
+        """Cambia el nombre de una tarea sin permitir dos iguales.
+
+        Cambiar solo mayúsculas o espacios del mismo nombre no cuenta como
+        duplicado: la tarea encontrada es la que se está renombrando.
+        """
+        tarea = self._buscar_tarea_o_fallar(nombre)
+        existente = self.get_tarea_por_nombre(nuevo_nombre)
+        if existente is not None and existente is not tarea:
+            raise TareaYaExisteError(f"Ya existe la tarea '{nuevo_nombre}'")
+        tarea.cambiar_nombre(nuevo_nombre)
+        return tarea
+
     def marcar_como_hecha(self, nombre: str) -> Tarea:
         """Marca como hecha la tarea buscada y la devuelve."""
         tarea = self._buscar_tarea_o_fallar(nombre)

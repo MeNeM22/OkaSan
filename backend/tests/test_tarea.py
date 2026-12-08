@@ -99,6 +99,33 @@ def test_la_fecha_limite_debe_ser_una_fecha():
         Tarea.crear(nombre="Barrer", fecha_limite="2026-12-01")
 
 
+def test_cambiar_nombre_conserva_el_resto_de_la_tarea():
+    ana = Persona.crear(nombre="Ana")
+    tarea = Tarea.crear(nombre="Barrer", responsable=ana, fecha_limite=date(2026, 12, 1))
+
+    tarea.cambiar_nombre("  Barrer el patio  ")
+
+    assert tarea.get_nombre() == "Barrer el patio"
+    assert tarea.get_responsable() is ana
+    assert tarea.get_fecha_limite() == date(2026, 12, 1)
+
+    with pytest.raises(NombreInvalidoError):
+        tarea.cambiar_nombre("   ")
+
+
+def test_cambiar_fecha_limite_pone_y_quita_la_fecha():
+    tarea = Tarea.crear(nombre="Barrer")
+
+    tarea.cambiar_fecha_limite(date(2026, 12, 1))
+    assert tarea.get_fecha_limite() == date(2026, 12, 1)
+
+    tarea.cambiar_fecha_limite(None)
+    assert tarea.get_fecha_limite() is None
+
+    with pytest.raises(FechaLimiteInvalidaError):
+        tarea.cambiar_fecha_limite("2026-12-01")
+
+
 def test_esta_vencida_compara_con_la_fecha_que_se_le_pasa():
     hoy = date(2026, 11, 27)
     vencida = Tarea.crear(nombre="Vencida", fecha_limite=date(2026, 11, 26))

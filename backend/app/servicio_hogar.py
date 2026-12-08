@@ -128,6 +128,25 @@ class ServicioHogar:
         self._guardar()
         return tarea
 
+    def editar_tarea(
+        self,
+        nombre: str,
+        *,
+        nuevo_nombre: str,
+        responsable: Persona | None,
+        fecha_limite: date | None,
+    ) -> Tarea:
+        """Cambia nombre, responsable y fecha límite en un solo guardado."""
+        self._estado.tareas.renombrar_tarea(nombre, nuevo_nombre)
+        tarea = self._tarea_o_fallar(nuevo_nombre)
+        tarea.cambiar_fecha_limite(fecha_limite)
+        if responsable is None:
+            tarea.quitar_responsable()
+        else:
+            tarea.asignar_responsable(responsable)
+        self._guardar()
+        return tarea
+
     def _ordenar_tareas(self, tareas: list[Tarea]) -> list[Tarea]:
         return ordenar_por_vencimiento(tareas, lambda tarea: tarea.get_fecha_limite())
 

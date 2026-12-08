@@ -147,6 +147,35 @@ def test_cambios_de_responsable_guardan(tmp_path):
     assert guardada.get_responsable() is None
 
 
+def test_editar_tarea_guarda_nombre_responsable_y_fecha(tmp_path):
+    repositorio = repositorio_de(tmp_path)
+    servicio = ServicioHogar(repositorio, HOGAR_TEST)
+    servicio.agregar_tarea(Tarea.crear(nombre="Barrer"))
+
+    servicio.editar_tarea(
+        "Barrer",
+        nuevo_nombre="Barrer el patio",
+        responsable=Persona.crear(nombre="Ana"),
+        fecha_limite=date(2026, 12, 1),
+    )
+
+    guardada = repositorio.cargar(HOGAR_TEST).tareas.get_tarea_por_nombre("Barrer el patio")
+    assert guardada.get_responsable().get_nombre() == "Ana"
+    assert guardada.get_fecha_limite() == date(2026, 12, 1)
+    assert repositorio.cargar(HOGAR_TEST).tareas.get_tarea_por_nombre("Barrer") is None
+
+    servicio.editar_tarea(
+        "Barrer el patio",
+        nuevo_nombre="Barrer el patio",
+        responsable=None,
+        fecha_limite=None,
+    )
+
+    guardada = repositorio.cargar(HOGAR_TEST).tareas.get_tarea_por_nombre("Barrer el patio")
+    assert guardada.get_responsable() is None
+    assert guardada.get_fecha_limite() is None
+
+
 def test_una_operacion_que_falla_no_guarda(tmp_path):
     ruta = archivo_de(tmp_path)
     repositorio = repositorio_de(tmp_path)

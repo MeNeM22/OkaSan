@@ -75,6 +75,27 @@ def test_tareas_pendientes_no_incluye_las_que_estan_en_curso():
     assert lista.tareas_pendientes() == []
 
 
+def test_renombrar_tarea_no_permite_duplicados():
+    lista = ListaDeTareas()
+    barrer = Tarea.crear(nombre="Barrer")
+    lista.agregar_tarea(barrer)
+    lista.agregar_tarea(Tarea.crear(nombre="Lavar"))
+
+    assert lista.renombrar_tarea("barrer", "Barrer el patio") is barrer
+    assert barrer.get_nombre() == "Barrer el patio"
+    assert lista.get_tarea_por_nombre("Barrer") is None
+
+    # Cambiar solo mayúsculas o espacios del mismo nombre no es duplicado.
+    lista.renombrar_tarea("Lavar", "  lavar  ")
+    assert lista.get_tarea_por_nombre("lavar") is not None
+
+    with pytest.raises(TareaYaExisteError):
+        lista.renombrar_tarea("Lavar", "Barrer el patio")
+
+    with pytest.raises(TareaNoEncontradaError):
+        lista.renombrar_tarea("Cocinar", "Cocinar rico")
+
+
 def test_marcar_tarea_inexistente():
     with pytest.raises(TareaNoEncontradaError):
         ListaDeTareas().marcar_como_hecha("Barrer")
