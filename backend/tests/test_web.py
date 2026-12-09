@@ -622,6 +622,16 @@ def test_el_inicio_permite_dictar_desde_la_barra(tmp_path):
     assert texto.index('class="barra-voz"') < texto.index("</header>")
 
 
+def test_al_parar_el_dictado_la_frase_se_interpreta_una_sola_vez(tmp_path):
+    javascript = cliente_web(repositorio_de(tmp_path)).get("/web/estatico/efectos.js").text
+
+    # Parar solo detiene. La interpretación queda en el evento «end», que es el
+    # único camino y revisa si quedó texto sin interpretar.
+    parar = javascript.split("const detenerEscucha = () => {", 1)[1].split("};", 1)[0]
+    assert "interpretar(" not in parar
+    assert "terminarEscucha();\n      if (texto && !huboFinal) interpretar();" in javascript
+
+
 def test_el_dictado_no_se_duplica_en_las_otras_paginas(tmp_path):
     cliente = cliente_web(repositorio_de(tmp_path))
 

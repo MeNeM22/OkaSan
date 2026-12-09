@@ -841,46 +841,37 @@ if (voz) {
     interpretar();
   });
 
-  // Onda de la voz: barras que siguen el volumen del micrófono. Es solo un
-  // indicador de que el navegador está escuchando; si el micrófono no se puede
-  // abrir (permisos, navegador sin Web Audio), la sección funciona igual.
-  let flujoAudio = null;
-  let contextoAudio = null;
+  // Onda de la voz: barras que laten mientras el navegador escucha. Antes se
+  // abría un segundo micrófono con getUserMedia solo para mover las barras; en
+  // Edge eso abortaba el dictado. Ahora es solo un dibujo y el micrófono lo usa
+  // únicamente el reconocimiento.
+  const MENSAJES_DE_ERROR = {
+    "not-allowed": "El navegador no tiene permiso para el micrófono. Habilitalo y probá otra vez.",
+    "service-not-allowed": "El navegador no permite dictar. Escribí la frase.",
+    "audio-capture": "No encuentro el micrófono. Revisá que esté conectado.",
+    network: "El dictado necesita internet. Revisá la conexión o escribí la frase.",
+    "no-speech": "No te escuché. Probá otra vez o escribí la frase.",
+  };
+
   let cuadro = 0;
+  let escuchando = false;
+  let huboFinal = false;
+  let reinicios = 0;
+  let errorGrave = false;
 
   const apagarOnda = () => {
     cancelAnimationFrame(cuadro);
-    if (flujoAudio) flujoAudio.getTracks().forEach((pista) => pista.stop());
-    if (contextoAudio) contextoAudio.close().catch(() => {});
-    flujoAudio = null;
-    contextoAudio = null;
+    cuadro = 0;
     onda.hidden = true;
     onda.getContext("2d").clearRect(0, 0, onda.width, onda.height);
   };
 
-  const empezarOnda = async () => {
-    const Contexto = window.AudioContext || window.webkitAudioContext;
-    const microfono = navigator.mediaDevices && navigator.mediaDevices.getUserMedia;
-    if (!Contexto || !microfono) return;
-
-    let analizador;
-    try {
-      flujoAudio = await navigator.mediaDevices.getUserMedia({ audio: true });
-      contextoAudio = new Contexto();
-      analizador = contextoAudio.createAnalyser();
-      analizador.fftSize = 128;
-      analizador.smoothingTimeConstant = 0.8;
-      contextoAudio.createMediaStreamSource(flujoAudio).connect(analizador);
-    } catch (_) {
-      apagarOnda();
-      return;
-    }
-
+  const empezarOnda = () => {
     onda.hidden = false;
     const pincel = onda.getContext("2d");
     const densidad = Math.min(window.devicePixelRatio || 1, 2);
     const ancho = onda.clientWidth || 220;
-    const alto = onda.clientHeight || 54;
+    const alto = onda.clientHeight || 44;
     onda.width = Math.round(ancho * densidad);
     onda.height = Math.round(alto * densidad);
     pincel.setTransform(densidad, 0, 0, densidad, 0, 0);
@@ -888,18 +879,21 @@ if (voz) {
     const color =
       getComputedStyle(document.documentElement).getPropertyValue("--primario").trim() || "#a85d43";
     const redondo = typeof pincel.roundRect === "function";
-    const datos = new Uint8Array(analizador.frequencyBinCount);
-    const barras = 30;
+    const barras = 24;
     const paso = ancho / barras;
     const grosor = Math.max(3, paso * 0.55);
+    const inicio = performance.now();
 
-    const pintar = () => {
-      analizador.getByteFrequencyData(datos);
+    const pintar = (ahora) => {
+      const tiempo = (ahora - inicio) / 1000;
       pincel.clearRect(0, 0, ancho, alto);
       pincel.fillStyle = color;
+      pincel.globalAlpha = 0.9;
       for (let i = 0; i < barras; i += 1) {
-        const nivel = datos[Math.floor((i / barras) * datos.length)] / 255;
-        const altura = Math.max(3, nivel * alto * 0.9);
+        const vaiven = reduceMotion
+          ? 0.5
+          : Math.sin(tiempo * 5 + i * 0.8) * 0.25 + Math.sin(tiempo * 2.3 + i) * 0.2 + 0.5;
+        const altura = Math.max(3, Math.min(vaiven, 1) * alto * 0.85);
         const x = i * paso + (paso - grosor) / 2;
         const y = (alto - altura) / 2;
         pincel.beginPath();
@@ -907,14 +901,11 @@ if (voz) {
         else pincel.rect(x, y, grosor, altura);
         pincel.fill();
       }
-      cuadro = requestAnimationFrame(pintar);
+      if (!reduceMotion) cuadro = requestAnimationFrame(pintar);
     };
-    pintar();
-  };
 
-  const Reconocimiento = window.SpeechRecognition || window.webkitSpeechRecognition;
-  let reconocedor = null;
-  let escuchando = false;
+    cuadro = requestAnimationFrame(pintar);
+  };
 
   const terminarEscucha = () => {
     escuchando = false;
@@ -924,43 +915,109 @@ if (voz) {
     apagarOnda();
   };
 
+  const Reconocimiento = window.SpeechRecognition || window.webkitSpeechRecognition;
+
   if (Reconocimiento) {
     micro.hidden = false;
-    reconocedor = new Reconocimiento();
+    const reconocedor = new Reconocimiento();
     reconocedor.lang = "es-AR";
     reconocedor.interimResults = true;
     reconocedor.continuous = false;
+    reconocedor.maxAlternatives = 1;
+
+    const arrancar = () => {
+      try {
+        reconocedor.start();
+      } catch (_) {
+        // «start()» falla si el reconocimiento ya estaba andando o si el
+        // navegador no lo permite: se corta y se avisa.
+        terminarEscucha();
+        mostrarEstado("No pude abrir el micrófono. Probá otra vez o escribí la frase.");
+        return false;
+      }
+      return true;
+    };
+
+    reconocedor.addEventListener("start", () => {
+      if (escuchando) mostrarEstado("Te escucho. Hablá tranquilo y esperá la propuesta.");
+    });
 
     reconocedor.addEventListener("result", (evento) => {
       let transcripcion = "";
       for (const resultado of evento.results) transcripcion += resultado[0].transcript;
       campo.value = transcripcion.trim();
       const ultimo = evento.results[evento.results.length - 1];
-      if (ultimo && ultimo.isFinal) interpretar();
+      if (ultimo && ultimo.isFinal) {
+        huboFinal = true;
+        interpretar();
+      }
     });
-    reconocedor.addEventListener("error", () => {
-      mostrarEstado("No pude escucharte. Probá otra vez o escribí la frase.");
+
+    reconocedor.addEventListener("error", (evento) => {
+      const codigo = evento.error || "";
+      if (codigo === "aborted") return;
+      // El reconocedor de Edge no siempre entiende «es-AR»: se reintenta con
+      // «es-ES», que se entiende igual para dictar.
+      if (
+        (codigo === "language-not-supported" || codigo === "language-unavailable") &&
+        reconocedor.lang !== "es-ES"
+      ) {
+        reconocedor.lang = "es-ES";
+        errorGrave = false;
+        setTimeout(() => {
+          if (escuchando) arrancar();
+        }, 200);
+        return;
+      }
+      errorGrave = codigo !== "no-speech";
+      if (!campo.value.trim()) {
+        mostrarEstado(
+          MENSAJES_DE_ERROR[codigo] || "No pude escucharte. Probá otra vez o escribí la frase.",
+        );
+      }
     });
-    reconocedor.addEventListener("end", terminarEscucha);
+
+    reconocedor.addEventListener("end", () => {
+      const texto = campo.value.trim();
+      if (escuchando && !errorGrave && !texto && reinicios < 2) {
+        // Edge a veces cierra el dictado apenas empieza: se reintenta solo.
+        reinicios += 1;
+        setTimeout(() => {
+          if (escuchando) arrancar();
+        }, 250);
+        return;
+      }
+      terminarEscucha();
+      if (texto && !huboFinal) interpretar();
+    });
+
+    // Parar solo detiene. La interpretación sale de un único lugar: el evento
+    // «end», que revisa si quedó texto sin interpretar. Antes también se
+    // interpretaba acá y la frase se proponía dos veces.
+    const detenerEscucha = () => {
+      escuchando = false;
+      try {
+        reconocedor.stop();
+      } catch (_) {
+        // Ya estaba detenido.
+      }
+      terminarEscucha();
+    };
 
     micro.addEventListener("click", () => {
       if (escuchando) {
-        reconocedor.stop();
+        detenerEscucha();
         return;
       }
-      try {
-        // Primero el reconocimiento: `start()` necesita el gesto del usuario y
-        // pedir el micrófono antes podría romperlo en algunos navegadores.
-        reconocedor.start();
-        escuchando = true;
-        micro.setAttribute("aria-pressed", "true");
-        micro.classList.add("voz__micro--activo");
-        textoMicro.textContent = "Escuchando…";
-        mostrarEstado("Te escucho. Hablá tranquilo y esperá la propuesta.");
-      } catch (_) {
-        terminarEscucha();
-        return;
-      }
+      reinicios = 0;
+      huboFinal = false;
+      errorGrave = false;
+      escuchando = true;
+      micro.setAttribute("aria-pressed", "true");
+      micro.classList.add("voz__micro--activo");
+      textoMicro.textContent = "Escuchando…";
+      mostrarEstado("Te escucho. Hablá tranquilo y esperá la propuesta.");
+      if (!arrancar()) return;
       empezarOnda();
     });
   }
