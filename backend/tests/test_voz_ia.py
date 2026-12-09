@@ -213,3 +213,25 @@ def test_sin_propuestas_validas_vuelve_a_las_reglas(monkeypatch):
     servir(monkeypatch, {"accion": "agregar_comida"})
 
     assert ia.interpretar_con_ia("agregá leche", hoy=HOY) is None
+
+
+def test_el_limite_de_cupo_se_informa_como_tal(monkeypatch):
+    """Groq responde 429 cuando se agota el plan gratis."""
+
+    def pedir(*_args):
+        raise ia.urllib.error.HTTPError(
+            "https://api.groq.com", 429, "demasiados pedidos", None, None
+        )
+
+    monkeypatch.setattr(ia, "_pedir", pedir)
+
+    assert ia.interpretar("agregá leche", hoy=HOY) == (None, ia.MOTIVO_CUOTA)
+
+
+def test_otra_falla_no_se_confunde_con_el_cupo(monkeypatch):
+    def pedir(*_args):
+        raise OSError("sin red")
+
+    monkeypatch.setattr(ia, "_pedir", pedir)
+
+    assert ia.interpretar("agregá leche", hoy=HOY) == (None, ia.MOTIVO_ERROR)

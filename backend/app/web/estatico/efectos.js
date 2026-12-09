@@ -826,10 +826,15 @@ if (voz) {
       const datos = await respuesta.json();
       if (!datos.propuestas.length) {
         propuestas.innerHTML = "";
-        mostrarEstado(datos.detalle || "No pude interpretarlo.");
+        mostrarEstado(
+          [datos.aviso, datos.detalle || "No pude interpretarlo."]
+            .filter(Boolean)
+            .join(" "),
+        );
         return;
       }
-      mostrarEstado("");
+      // El aviso de cupo agotado queda a la vista: las reglas entienden menos.
+      mostrarEstado(datos.aviso || "");
       dibujar(datos.propuestas);
     } catch (_) {
       mostrarEstado("No pude consultar al servidor. Revisá la conexión.");

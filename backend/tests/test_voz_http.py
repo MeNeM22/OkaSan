@@ -97,7 +97,7 @@ def test_el_endpoint_usa_el_modelo_cuando_responde(tmp_path, monkeypatch):
         tipo=TipoComida.LACTEO,
     )
     monkeypatch.setattr(
-        adaptador_http, "interpretar_con_ia", lambda texto, *, hoy: [propuesta]
+        adaptador_http, "interpretar_dictado", lambda texto, *, hoy: ([propuesta], None)
     )
 
     respuesta = cliente_api(repositorio_de(tmp_path)).post(
@@ -110,7 +110,9 @@ def test_el_endpoint_usa_el_modelo_cuando_responde(tmp_path, monkeypatch):
 
 
 def test_el_endpoint_vuelve_a_las_reglas_si_el_modelo_falla(tmp_path, monkeypatch):
-    monkeypatch.setattr(adaptador_http, "interpretar_con_ia", lambda texto, *, hoy: None)
+    monkeypatch.setattr(
+        adaptador_http, "interpretar_dictado", lambda texto, *, hoy: (None, "error")
+    )
 
     respuesta = cliente_api(repositorio_de(tmp_path)).post(
         "/voz/interpretar",
@@ -119,6 +121,23 @@ def test_el_endpoint_vuelve_a_las_reglas_si_el_modelo_falla(tmp_path, monkeypatc
 
     cuerpo = respuesta.json()
     assert cuerpo["motor"] == "reglas"
+    assert cuerpo["aviso"] is None
+    assert cuerpo["propuestas"][0]["nombre"] == "Yogures"
+
+
+def test_el_endpoint_avisa_cuando_el_modelo_se_quedó_sin_cupo(tmp_path, monkeypatch):
+    monkeypatch.setattr(
+        adaptador_http, "interpretar_dictado", lambda texto, *, hoy: (None, "cuota")
+    )
+
+    respuesta = cliente_api(repositorio_de(tmp_path)).post(
+        "/voz/interpretar",
+        json={"texto": "agregá dos yogures a la heladera", "hoy": "2026-12-08"},
+    )
+
+    cuerpo = respuesta.json()
+    assert cuerpo["motor"] == "reglas"
+    assert "límite de uso" in cuerpo["aviso"]
     assert cuerpo["propuestas"][0]["nombre"] == "Yogures"
 
 

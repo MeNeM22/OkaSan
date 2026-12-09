@@ -15,6 +15,7 @@ import json
 import os
 import re
 import unicodedata
+import urllib.error
 import urllib.request
 from datetime import date
 from typing import Any
@@ -34,6 +35,15 @@ MODELO_POR_DEFECTO = "openai/gpt-oss-20b"
 ESPERA_EN_SEGUNDOS = 8
 MAXIMO_DE_PROPUESTAS = 20
 AGENTE = "OkaSan/1.0"
+
+# Cuando el plan gratis se queda sin cupo, el dictado sigue con las reglas, que
+# entienden menos frases raras. La persona tiene que saber que pasó.
+MOTIVO_CUOTA = "cuota"
+MOTIVO_ERROR = "error"
+AVISO_CUOTA = (
+    "El modelo gratuito llegó a su límite de uso por ahora. "
+    "Entendí la frase con las reglas: revisá las propuestas antes de confirmar."
+)
 
 DIAS = ("lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo")
 
@@ -88,21 +98,33 @@ MEDIOS = {
 }
 
 
-def interpretar_con_ia(texto: str, *, hoy: date) -> list[Propuesta] | None:
-    """Pide las propuestas al modelo. Devuelve `None` si no puede o no entiende.
+def interpretar(
+    texto: str, *, hoy: date
+) -> tuple[list[Propuesta] | None, str | None]:
+    """Pide las propuestas al modelo y cuenta por qué falló, si falló.
 
-    Nunca levanta la excepción: el adaptador HTTP prefiere las reglas antes que
-    romper el dictado por un problema de red, cuota o formato.
+    El motivo solo se usa cuando la falla es de cupo: ahí el dictado sigue con
+    las reglas y conviene avisarle a la persona que el modelo gratis se quedó
+    sin cupo. Nunca levanta la excepción: el adaptador HTTP prefiere las reglas
+    antes que romper el dictado por un problema de red, cuota o formato.
     """
     clave = os.getenv(VARIABLE_CLAVE)
     if not clave or not texto.strip():
-        return None
+        return None, None
 
     try:
         contenido = _pedir(clave, _mensajes(texto, hoy))
-        return _propuestas(contenido, hoy, texto)
+        return _propuestas(contenido, hoy, texto), None
+    except urllib.error.HTTPError as error:
+        # Groq responde 429 cuando se acaba el cupo gratis del minuto o del día.
+        return None, MOTIVO_CUOTA if error.code == 429 else MOTIVO_ERROR
     except Exception:  # noqa: BLE001 - cualquier falla vuelve a las reglas
-        return None
+        return None, MOTIVO_ERROR
+
+
+def interpretar_con_ia(texto: str, *, hoy: date) -> list[Propuesta] | None:
+    """Las propuestas del modelo, o `None` para que sigan las reglas."""
+    return interpretar(texto, hoy=hoy)[0]
 
 
 def _mensajes(texto: str, hoy: date) -> list[dict[str, str]]:

@@ -30,7 +30,8 @@ from app.infraestructura.mapper import comida_a_datos, estado_a_datos, tarea_a_d
 from app.puertos import RepositorioEstado
 from app.resolucion_hogar import CookieDelHogar, resolver_hogar
 from app.servicio_hogar import ServicioHogar
-from app.voz.ia import interpretar_con_ia
+from app.voz.ia import AVISO_CUOTA, MOTIVO_CUOTA
+from app.voz.ia import interpretar as interpretar_dictado
 from app.voz.modelos import Propuesta
 from app.voz.parser import interpretar as interpretar_comando
 from app.web.controladores import registrar_web
@@ -215,16 +216,21 @@ def _crear_app(
     def interpretar_voz(entrada: VozEntrada) -> dict[str, Any]:
         """Interpreta una frase y devuelve qué haría; no guarda nada."""
         hoy = entrada.hoy if entrada.hoy is not None else date.today()
-        propuestas = interpretar_con_ia(entrada.texto, hoy=hoy)
+        propuestas, motivo = interpretar_dictado(entrada.texto, hoy=hoy)
         motor = "ia"
+        aviso = None
         if propuestas is None:
             # Sin clave, sin internet o con una respuesta rara: siguen las reglas.
             propuestas = interpretar_comando(entrada.texto, hoy=hoy)
             motor = "reglas"
+            # Con el cupo gratis agotado, las reglas entienden menos: se avisa.
+            if motivo == MOTIVO_CUOTA:
+                aviso = AVISO_CUOTA
         return {
             "texto": entrada.texto,
             "hoy": hoy.isoformat(),
             "motor": motor,
+            "aviso": aviso,
             "propuestas": [_datos_propuesta(propuesta) for propuesta in propuestas],
             "detalle": None if propuestas else AYUDA_DE_VOZ,
         }
