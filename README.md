@@ -345,6 +345,12 @@ Los formularios siguen el patrón POST → redirección (`303`) → GET, así al
 
 Hay dos scripts chicos: `formularios.js`, que hace que **Enter pase al siguiente campo vacío** en vez de enviar el formulario (cuando ya no queda ninguno, envía como siempre); y `efectos.js`, que muestra u oculta `origen` y `temporada`, anima los contadores, dibuja la fecha de hoy, genera la onda de los botones y permite arrastrar las tarjetas del tablero. Ninguno es necesario para *leer* la página: si el JS falla, los datos siguen funcionando y el alta de tareas y comidas sigue disponible. Solamente el tablero usa `fetch` para mover tarjetas; no guarda estado de dominio en el navegador: el HTML se renderiza en el servidor y cada cambio se confirma con el mismo endpoint de siempre.
 
+## Dictado por voz
+
+El panel **Decilo y listo** convierte una frase en propuestas y no guarda nada hasta confirmar. Primero intenta un modelo de lenguaje; si no hay clave, no hay internet o la respuesta no sirve, usa el intérprete de reglas (`app/voz/parser.py`), que funciona sin conexión.
+
+El modelo es opcional y usa el plan gratis de Groq, que no pide tarjeta. Se activa con `VOZ_IA_CLAVE`; `VOZ_IA_URL` y `VOZ_IA_MODELO` permiten apuntar a otro proveedor compatible con OpenAI. La clave queda solo en el servidor (en Render, *Environment*; en local, `backend/.env`). La frase se manda a ese servicio para interpretarla; no se manda nada del hogar.
+
 ## Cómo correrlo
 
 Desde `backend/`:

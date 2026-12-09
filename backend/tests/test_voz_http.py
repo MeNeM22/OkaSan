@@ -1,5 +1,9 @@
 """Tests del endpoint de voz: interpreta y devuelve propuestas sin guardar."""
 
+from app.adaptadores import http as adaptador_http
+from app.domain.comidas.conservacion import MedioConservacion
+from app.domain.comidas.tipo_comida import TipoComida
+from app.voz.modelos import Accion, Propuesta
 from tests.ayudas import cliente_api, repositorio_de
 
 
@@ -82,3 +86,53 @@ def test_la_propuesta_de_mover_incluye_origen_y_destino(tmp_path):
     assert propuesta["accion"] == "mover_comida"
     assert propuesta["desde"] == "refrigerada"
     assert propuesta["hacia"] == "congelada"
+
+
+def test_el_endpoint_usa_el_modelo_cuando_responde(tmp_path, monkeypatch):
+    propuesta = Propuesta(
+        accion=Accion.AGREGAR_COMIDA,
+        nombre="Leche",
+        cantidad=1,
+        medio=MedioConservacion.REFRIGERADA,
+        tipo=TipoComida.LACTEO,
+    )
+    monkeypatch.setattr(
+        adaptador_http, "interpretar_con_ia", lambda texto, *, hoy: [propuesta]
+    )
+
+    respuesta = cliente_api(repositorio_de(tmp_path)).post(
+        "/voz/interpretar",
+        json={"texto": "guardá lo que sobró del pollo", "hoy": "2026-12-08"},
+    )
+
+    assert respuesta.json()["motor"] == "ia"
+    assert respuesta.json()["propuestas"][0]["nombre"] == "Leche"
+
+
+def test_el_endpoint_vuelve_a_las_reglas_si_el_modelo_falla(tmp_path, monkeypatch):
+    monkeypatch.setattr(adaptador_http, "interpretar_con_ia", lambda texto, *, hoy: None)
+
+    respuesta = cliente_api(repositorio_de(tmp_path)).post(
+        "/voz/interpretar",
+        json={"texto": "agregá dos yogures a la heladera", "hoy": "2026-12-08"},
+    )
+
+    cuerpo = respuesta.json()
+    assert cuerpo["motor"] == "reglas"
+    assert cuerpo["propuestas"][0]["nombre"] == "Yogures"
+
+
+def test_sin_clave_el_endpoint_no_llama_al_modelo(tmp_path, monkeypatch):
+    monkeypatch.delenv("VOZ_IA_CLAVE", raising=False)
+
+    def no_llamar(*_args):
+        raise AssertionError("no se debía llamar al modelo")
+
+    monkeypatch.setattr("app.voz.ia._pedir", no_llamar)
+
+    respuesta = cliente_api(repositorio_de(tmp_path)).post(
+        "/voz/interpretar",
+        json={"texto": "agregá dos yogures a la heladera", "hoy": "2026-12-08"},
+    )
+
+    assert respuesta.json()["motor"] == "reglas"
