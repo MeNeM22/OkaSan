@@ -625,11 +625,13 @@ def test_el_inicio_permite_dictar_desde_la_barra(tmp_path):
 def test_al_parar_el_dictado_la_frase_se_interpreta_una_sola_vez(tmp_path):
     javascript = cliente_web(repositorio_de(tmp_path)).get("/web/estatico/efectos.js").text
 
-    # Parar solo detiene. La interpretación queda en el evento «end», que es el
-    # único camino y revisa si quedó texto sin interpretar.
+    # Parar solo detiene. El cierre normal del micrófono tampoco interpreta:
+    # lo vuelve a abrir y espera una pausa, para dejar seguir hablando. La
+    # interpretación sale de un único temporizador.
     parar = javascript.split("const detenerEscucha = () => {", 1)[1].split("};", 1)[0]
     assert "interpretar(" not in parar
-    assert "terminarEscucha();\n      if (texto && !huboFinal) interpretar();" in javascript
+    assert "setTimeout(interpretarYParar, PAUSA_MS)" in javascript
+    assert "huboFinal" not in javascript
 
 
 def test_el_dictado_no_se_duplica_en_las_otras_paginas(tmp_path):

@@ -858,11 +858,24 @@ if (voz) {
     "no-speech": "No te escuché. Probá otra vez o escribí la frase.",
   };
 
+  // El navegador cierra el dictado en la primera pausa. Antes se proponía en
+  // el acto y no dejaba terminar la idea. Ahora se vuelve a abrir el micrófono
+  // y se espera esta pausa: si no entra nada nuevo, ahí se proponen las cosas.
+  const PAUSA_MS = 2500;
+
   let cuadro = 0;
   let escuchando = false;
-  let huboFinal = false;
   let reinicios = 0;
   let errorGrave = false;
+  let dicho = "";
+  let hablo = false;
+  let espera = 0;
+  let reinicio = 0;
+
+  const cancelarEspera = () => {
+    clearTimeout(espera);
+    espera = 0;
+  };
 
   const apagarOnda = () => {
     cancelAnimationFrame(cuadro);
@@ -927,8 +940,31 @@ if (voz) {
     const reconocedor = new Reconocimiento();
     reconocedor.lang = "es-AR";
     reconocedor.interimResults = true;
+    // Se cierra con cada pausa; el evento «end» lo vuelve a abrir sin cortar
+    // la frase, así la espera la decide PAUSA_MS y no el navegador.
     reconocedor.continuous = false;
     reconocedor.maxAlternatives = 1;
+
+    // Se para el micrófono y recién ahí se proponen las cosas: el cierre del
+    // reconocedor nunca interpreta por su cuenta.
+    const interpretarYParar = () => {
+      cancelarEspera();
+      if (escuchando) {
+        escuchando = false;
+        try {
+          reconocedor.stop();
+        } catch (_) {
+          // Ya estaba detenido.
+        }
+        terminarEscucha();
+      }
+      if (campo.value.trim()) interpretar();
+    };
+
+    const seguirEsperando = () => {
+      cancelarEspera();
+      espera = setTimeout(interpretarYParar, PAUSA_MS);
+    };
 
     const arrancar = () => {
       try {
@@ -944,17 +980,23 @@ if (voz) {
     };
 
     reconocedor.addEventListener("start", () => {
-      if (escuchando) mostrarEstado("Te escucho. Hablá tranquilo y esperá la propuesta.");
+      if (escuchando)
+        mostrarEstado("Te escucho. Hablá tranquilo: espero una pausa antes de proponer.");
     });
 
     reconocedor.addEventListener("result", (evento) => {
-      let transcripcion = "";
-      for (const resultado of evento.results) transcripcion += resultado[0].transcript;
-      campo.value = transcripcion.trim();
-      const ultimo = evento.results[evento.results.length - 1];
-      if (ultimo && ultimo.isFinal) {
-        huboFinal = true;
-        interpretar();
+      let finales = "";
+      let parcial = "";
+      for (const resultado of evento.results) {
+        if (resultado.isFinal) finales += resultado[0].transcript;
+        else parcial += resultado[0].transcript;
+      }
+      // Lo ya dicho en sesiones anteriores se suma a lo de esta sesión.
+      campo.value = `${dicho} ${finales} ${parcial}`.replace(/\s+/g, " ").trim();
+      if (finales || parcial) {
+        hablo = true;
+        // Mientras habla, la espera se estira: todavía no terminó la idea.
+        seguirEsperando();
       }
     });
 
@@ -983,23 +1025,33 @@ if (voz) {
     });
 
     reconocedor.addEventListener("end", () => {
-      const texto = campo.value.trim();
-      if (escuchando && !errorGrave && !texto && reinicios < 2) {
-        // Edge a veces cierra el dictado apenas empieza: se reintenta solo.
-        reinicios += 1;
-        setTimeout(() => {
-          if (escuchando) arrancar();
-        }, 250);
+      if (!escuchando) return;
+      if (hablo) dicho = campo.value.trim();
+
+      if (errorGrave || (!dicho && reinicios >= 3)) {
+        // Un error real o demasiados cierres seguidos: no se reintenta más.
+        terminarEscucha();
+        cancelarEspera();
+        if (dicho) interpretar();
         return;
       }
-      terminarEscucha();
-      if (texto && !huboFinal) interpretar();
+
+      // El cierre es normal: se sigue escuchando y se espera la pausa. Edge a
+      // veces cierra apenas empieza, así que el reintento cubre los dos casos.
+      reinicios += 1;
+      seguirEsperando();
+      clearTimeout(reinicio);
+      reinicio = setTimeout(() => {
+        reinicio = 0;
+        if (escuchando) arrancar();
+      }, 150);
     });
 
-    // Parar solo detiene. La interpretación sale de un único lugar: el evento
-    // «end», que revisa si quedó texto sin interpretar. Antes también se
-    // interpretaba acá y la frase se proponía dos veces.
+    // Parar solo detiene. La interpretación sale de un único lugar: el
+    // temporizador de la pausa. Antes también se interpretaba acá y la frase se
+    // proponía dos veces.
     const detenerEscucha = () => {
+      cancelarEspera();
       escuchando = false;
       try {
         reconocedor.stop();
@@ -1015,13 +1067,14 @@ if (voz) {
         return;
       }
       reinicios = 0;
-      huboFinal = false;
       errorGrave = false;
+      dicho = "";
+      hablo = false;
       escuchando = true;
       micro.setAttribute("aria-pressed", "true");
       micro.classList.add("voz__micro--activo");
       textoMicro.textContent = "Escuchando…";
-      mostrarEstado("Te escucho. Hablá tranquilo y esperá la propuesta.");
+      mostrarEstado("Te escucho. Hablá tranquilo: espero una pausa antes de proponer.");
       if (!arrancar()) return;
       empezarOnda();
     });
