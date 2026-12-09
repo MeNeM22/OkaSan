@@ -14,7 +14,7 @@ HOY = date(2026, 12, 8)
 
 
 @pytest.fixture(autouse=True)
-def clave(monkeypatch):
+def clave(monkeypatch, sin_clave_de_ia):
     monkeypatch.setenv(ia.VARIABLE_CLAVE, "clave-de-prueba")
 
 
@@ -132,6 +132,56 @@ def test_una_accion_desconocida_se_descarta_y_queda_lo_demas(monkeypatch):
     propuestas = ia.interpretar_con_ia("leche y pan", hoy=HOY)
 
     assert [p.nombre for p in propuestas] == ["Pan"]
+
+
+def test_no_copia_los_nombres_del_ejemplo_del_prompt(monkeypatch):
+    servir(
+        monkeypatch,
+        {
+            "accion": "agregar_comida",
+            "nombre": "Manzanas",
+            "cantidad": 4,
+            "medio": "refrigerada",
+        },
+        {
+            "accion": "agregar_comida",
+            "nombre": "Ojo de bife",
+            "cantidad": 1,
+            "medio": "refrigerada",
+        },
+    )
+
+    propuestas = ia.interpretar_con_ia(
+        "quería agregar cuatro manzanas en heladera", hoy=HOY
+    )
+
+    assert [p.nombre for p in propuestas] == ["Manzanas"]
+
+
+def test_si_todos_los_nombres_son_inventados_vuelve_a_las_reglas(monkeypatch):
+    servir(monkeypatch, {"accion": "agregar_comida", "nombre": "Ojo de bife"})
+
+    assert (
+        ia.interpretar_con_ia("quería agregar cuatro manzanas en heladera", hoy=HOY)
+        is None
+    )
+
+
+def test_los_avisos_se_calculan_y_no_se_copian_del_modelo(monkeypatch):
+    servir(
+        monkeypatch,
+        {
+            "accion": "agregar_comida",
+            "nombre": "Manzanas",
+            "cantidad": 4,
+            "medio": "refrigerada",
+            "avisos": ["Asumí la heladera: no dijiste dónde guardarla."],
+        },
+    )
+
+    propuesta = ia.interpretar_con_ia("cuatro manzanas en heladera", hoy=HOY)[0]
+
+    assert propuesta.avisos == ()
 
 
 def test_el_pedido_lleva_un_agente_propio(monkeypatch):

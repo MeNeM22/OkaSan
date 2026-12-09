@@ -13,6 +13,8 @@ from __future__ import annotations
 
 import json
 import os
+import re
+import unicodedata
 import urllib.request
 from datetime import date
 from typing import Any
@@ -46,32 +48,32 @@ Formato: {"propuestas": [ ... ]}
 
 Cada propuesta tiene "accion" y "nombre", y solo los campos de su acción:
 - agregar_comida: "cantidad" (entero mayor a 0), "medio" ("refrigerada" o "congelada"),
-  "tipo" ("carne", "pescado", "pasta", "lacteo", "fruta", "verdura" u "otro"),
-  "fecha_limite" (fecha ISO o null) y "avisos" (lista de textos).
+  "tipo" ("carne", "pescado", "pasta", "lacteo", "fruta", "verdura" u "otro")
+  y "fecha_limite" (fecha ISO o null).
 - agregar_tarea: "fecha_limite" (fecha ISO o null) y "responsable" (nombre o null).
 - mover_comida: "desde" y "hacia" ("refrigerada" o "congelada").
 - marcar_hecha: solo "nombre".
 
 Reglas:
 - Separá cada cosa en su propia propuesta. Una frase puede traer varias comidas y tareas.
-- Si una comida no dice dónde se guarda, usá "refrigerada" y agregá el aviso
-  "Asumí la heladera: no dijiste dónde guardarla."
-- Si pide media o una fracción, poné cantidad 1 y agregá el aviso
-  "No puedo guardar medio kilo; anoté 1 unidad."
+- Si una comida no dice dónde se guarda, usá "refrigerada".
+- Si pide media o una fracción, poné cantidad 1.
 - "para" seguido de una persona es el responsable de la tarea. En una comida,
   "para el desayuno" es parte del nombre.
 - Resolvé "mañana", "el viernes", "en tres días" a una fecha ISO desde hoy.
+- Los nombres salen solo de la frase. El ejemplo muestra el formato: no copies sus
+  nombres ni sus datos.
 - No inventes datos ni propuestas que no estén en la frase. No repitas propuestas.
 - Escribí el nombre con mayúscula inicial y con los acentos que dijo la persona.
 - Si la frase no pide nada claro, devolvé {"propuestas": []}.
 
-Ejemplo de frase: "agregar 2 manzanas, 3 peras en heladera y un ojo de bife al freezer,
+Ejemplo de frase: "agregar 2 arroces y 3 lentejas en heladera, un pollo al freezer,
 también agrega la tarea de limpiar el quincho y asignasela a Ale"
 Ejemplo de respuesta:
 {"propuestas": [
-  {"accion": "agregar_comida", "nombre": "Manzanas", "cantidad": 2, "medio": "refrigerada", "tipo": "fruta", "fecha_limite": null, "avisos": []},
-  {"accion": "agregar_comida", "nombre": "Peras", "cantidad": 3, "medio": "refrigerada", "tipo": "fruta", "fecha_limite": null, "avisos": []},
-  {"accion": "agregar_comida", "nombre": "Ojo de bife", "cantidad": 1, "medio": "congelada", "tipo": "carne", "fecha_limite": null, "avisos": []},
+  {"accion": "agregar_comida", "nombre": "Arroz", "cantidad": 2, "medio": "refrigerada", "tipo": "otro", "fecha_limite": null},
+  {"accion": "agregar_comida", "nombre": "Lentejas", "cantidad": 3, "medio": "refrigerada", "tipo": "otro", "fecha_limite": null},
+  {"accion": "agregar_comida", "nombre": "Pollo", "cantidad": 1, "medio": "congelada", "tipo": "carne", "fecha_limite": null},
   {"accion": "agregar_tarea", "nombre": "Limpiar el quincho", "fecha_limite": null, "responsable": "Ale"}
 ]}
 """
@@ -98,7 +100,7 @@ def interpretar_con_ia(texto: str, *, hoy: date) -> list[Propuesta] | None:
 
     try:
         contenido = _pedir(clave, _mensajes(texto, hoy))
-        return _propuestas(contenido, hoy)
+        return _propuestas(contenido, hoy, texto)
     except Exception:  # noqa: BLE001 - cualquier falla vuelve a las reglas
         return None
 
@@ -120,7 +122,7 @@ def _pedir(clave: str, mensajes: list[dict[str, str]]) -> str:
             "model": os.getenv(VARIABLE_MODELO, MODELO_POR_DEFECTO),
             "messages": mensajes,
             "temperature": 0,
-            "max_tokens": 1200,
+            "max_tokens": 800,
             "response_format": {"type": "json_object"},
         }
     ).encode("utf-8")
@@ -144,7 +146,7 @@ def _pedir(clave: str, mensajes: list[dict[str, str]]) -> str:
     return contenido
 
 
-def _propuestas(contenido: str, hoy: date) -> list[Propuesta] | None:
+def _propuestas(contenido: str, hoy: date, texto: str) -> list[Propuesta] | None:
     """Convierte el JSON del modelo en propuestas válidas, sin confiar en él."""
     datos = _json(contenido)
     if isinstance(datos, dict):
@@ -155,7 +157,9 @@ def _propuestas(contenido: str, hoy: date) -> list[Propuesta] | None:
     propuestas = []
     for item in datos[:MAXIMO_DE_PROPUESTAS]:
         propuesta = _propuesta(item, hoy)
-        if propuesta is not None:
+        # Un nombre que no está en la frase es un invento del modelo, como el
+        # «Ojo de bife» que copiaba de un ejemplo viejo del prompt.
+        if propuesta is not None and _respaldado(propuesta.nombre, texto):
             propuestas.append(propuesta)
     return propuestas or None
 
@@ -202,8 +206,10 @@ def _propuesta(datos: Any, hoy: date) -> Propuesta | None:
 
 
 def _comida(datos: dict[str, Any], nombre: str, hoy: date) -> Propuesta | None:
+    # Los avisos se calculan acá y no se copian del modelo: así son verdaderos.
+    # El modelo solía decir «asumí la heladera» aunque la frase ya la nombrara.
     medio = _medio(datos.get("medio"))
-    avisos = _avisos(datos.get("avisos"))
+    avisos = []
     if medio is None:
         medio = MedioConservacion.REFRIGERADA
         avisos.append(AVISO_HELADERA)
@@ -220,7 +226,7 @@ def _comida(datos: dict[str, Any], nombre: str, hoy: date) -> Propuesta | None:
         medio=medio,
         tipo=_tipo(datos.get("tipo")),
         fecha_limite=_fecha(datos.get("fecha_limite"), hoy),
-        avisos=tuple(_sin_repetir(avisos)),
+        avisos=tuple(avisos),
     )
 
 
@@ -291,15 +297,42 @@ def _fecha(valor: Any, hoy: date) -> date | None:
         return None
 
 
-def _avisos(valor: Any) -> list[str]:
-    if not isinstance(valor, list):
-        return []
-    return [texto for aviso in valor if (texto := _texto(aviso))]
+PALABRAS_VACIAS = {
+    "para",
+    "con",
+    "del",
+    "los",
+    "las",
+    "una",
+    "uno",
+    "que",
+    "por",
+    "mas",
+}
 
 
-def _sin_repetir(textos: list[str]) -> list[str]:
-    unicos: list[str] = []
-    for texto in textos:
-        if texto not in unicos:
-            unicos.append(texto)
-    return unicos
+def _respaldado(nombre: str, texto: str) -> bool:
+    """Dice si el nombre nace de la frase y no es un invento del modelo."""
+    palabras = _significativas(nombre)
+    if not palabras:
+        return True
+    dichas = _significativas(texto)
+    return any(_parecida(palabra, dicha) for palabra in palabras for dicha in dichas)
+
+
+def _significativas(texto: str) -> list[str]:
+    """Palabras con acentos quitados, sin las cortas ni las vacías."""
+    sin_acentos = unicodedata.normalize("NFD", texto.lower())
+    sin_acentos = "".join(c for c in sin_acentos if unicodedata.category(c) != "Mn")
+    return [
+        palabra
+        for palabra in re.findall(r"[a-z0-9]+", sin_acentos)
+        if len(palabra) >= 4 and palabra not in PALABRAS_VACIAS
+    ]
+
+
+def _parecida(palabra: str, dicha: str) -> bool:
+    """Acepta plurales y palabras contenidas: «huevo» con «huevos»."""
+    if palabra in dicha or dicha in palabra:
+        return True
+    return len(palabra) >= 4 and len(dicha) >= 4 and palabra[:4] == dicha[:4]
