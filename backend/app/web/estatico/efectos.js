@@ -244,15 +244,34 @@ if (tablero && formularioMover) {
     return elemento?.closest?.(".tablero__columna") || null;
   };
 
+  // En pantallas chicas el tablero se desplaza de costado y las columnas no
+  // entran juntas. Si el dedo se acerca al borde, la lista se corre sola: sin
+  // eso la tarjeta nunca llega a la columna de la derecha.
+  const ORILLA_DE_ARRASTRE = 64;
+  const PASO_DE_ARRASTRE = 14;
+  const RITMO_DE_ARRASTRE = 16;
+
+  const correrTablero = (x) => {
+    const caja = tablero.getBoundingClientRect();
+    if (x < caja.left + ORILLA_DE_ARRASTRE) tablero.scrollLeft -= PASO_DE_ARRASTRE;
+    else if (x > caja.right - ORILLA_DE_ARRASTRE) tablero.scrollLeft += PASO_DE_ARRASTRE;
+  };
+
   tablero.querySelectorAll(".tarjeta").forEach((tarjeta) => {
     let inicio = null;
     let fantasma = null;
     let arrastrando = false;
+    let orilla = null;
+    let corredera = 0;
 
     const limpiar = () => {
+      clearInterval(corredera);
+      corredera = 0;
+      orilla = null;
       fantasma?.remove();
       fantasma = null;
       tarjeta.classList.remove("tarjeta--origen");
+      tablero.classList.remove("tablero--arrastrando");
       resaltar(null);
     };
 
@@ -282,11 +301,25 @@ if (tablero && formularioMover) {
         fantasma.style.width = `${rect.width}px`;
         document.body.appendChild(fantasma);
         tarjeta.classList.add("tarjeta--origen");
+        // El imán del scroll devuelve la columna al centro y frena el
+        // corrimiento automático: se apaga mientras dura el arrastre.
+        tablero.classList.add("tablero--arrastrando");
       }
 
       fantasma.style.left = `${evento.clientX - fantasma.offsetWidth / 2}px`;
       fantasma.style.top = `${evento.clientY - 30}px`;
       resaltar(columnaBajo(evento.clientX, evento.clientY));
+      // El dedo puede quedarse quieto contra el borde: el intervalo sigue
+      // corriendo la lista y marca la columna que va quedando debajo, aunque
+      // no lleguen más movimientos.
+      orilla = { x: evento.clientX, y: evento.clientY };
+      if (!corredera) {
+        corredera = setInterval(() => {
+          if (!orilla) return;
+          correrTablero(orilla.x);
+          resaltar(columnaBajo(orilla.x, orilla.y));
+        }, RITMO_DE_ARRASTRE);
+      }
       evento.preventDefault();
     });
 

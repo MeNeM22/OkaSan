@@ -1098,6 +1098,12 @@ select:focus-visible {
   scrollbar-width: thin;
 }
 
+/* Mientras se arrastra una tarjeta, el imán del scroll devuelve la columna al
+   centro y pelea con el corrimiento automático hacia el borde. */
+.tablero.tablero--arrastrando {
+  scroll-snap-type: none;
+}
+
 .tablero__columna {
   --acento: var(--primario);
   display: flex;
@@ -1767,9 +1773,58 @@ select:focus-visible {
     grid-template-columns: 1fr;
   }
 
+  /* El botón de la tarjeta tiene que entrar en el pulgar. */
+  .tarjeta__hecho {
+    width: 36px;
+    height: 36px;
+  }
+
+  /* Con menos de 16px el navegador del celular hace zoom al tocar el campo. */
+  .tablero-filtros__busqueda input {
+    font-size: 16px;
+  }
+
+  /* La acción principal ocupa el ancho: se toca sin apuntar. */
+  .cabecera .boton {
+    width: 100%;
+  }
+
   .panel__cabecera,
   .panel__cuerpo {
     padding-inline: 1rem;
+  }
+}
+
+/* Las tres columnas del tablero necesitan unos 810px. Con menos ancho queda
+   una columna por pantalla y el imán del scroll la deja centrada, en vez de
+   tres columnas angostas que obligan a mover la tarjeta de costado media
+   pantalla. */
+@media (max-width: 840px) {
+  .tablero {
+    display: flex;
+    gap: 0.7rem;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: 0.2rem;
+    overscroll-behavior-x: contain;
+  }
+
+  .tablero__columna {
+    flex: 0 0 86%;
+    min-height: 200px;
+    scroll-snap-align: center;
+  }
+
+  .tablero__cabecera {
+    padding: 0.85rem 0.9rem;
+  }
+
+  .tablero__lista {
+    gap: 0.6rem;
+    padding: 0.7rem;
+  }
+
+  .tarjeta {
+    padding: 0.8rem;
   }
 }
 
@@ -1873,20 +1928,23 @@ html.dictando {
 }
 
 /* Las acciones de la barra quedan juntas a la derecha: sin el grupo, el
-   espacio entre medio repartía Dictar, Compartir y el tema por todo el ancho. */
+   espacio entre medio repartía Compartir y el tema por todo el ancho. */
 .barra__acciones {
   display: flex;
   align-items: center;
   gap: 0.5rem;
 }
 
+/* El dictado vive al pie de la ventana: se ve siempre y queda a mano del
+   pulgar, en vez de esconderse entre los botones de la barra. */
 .barra-voz {
-  position: relative;
+  position: fixed;
+  right: max(1rem, env(safe-area-inset-right));
+  bottom: max(1rem, env(safe-area-inset-bottom));
+  z-index: 30;
 }
 
-/* Dictar y Compartir comparten el mismo botón de barra. */
-.compartir__boton,
-.barra-voz__boton {
+.compartir__boton {
   display: inline-flex;
   align-items: center;
   gap: 0.45rem;
