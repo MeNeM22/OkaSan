@@ -399,53 +399,62 @@ if (tablero && formularioMover) {
   });
 }
 
-// 5b. Buscar y filtrar el tablero sin recargar: las tarjetas ya traen sus
-// datos en atributos y las columnas se recalculan solas.
-const filtrosTareas = document.getElementById("filtros-tareas");
+// 5. Buscar y filtrar sin recargar. Las dos páginas comparten esta función:
+// cada fila o tarjeta trae sus datos en atributos, cada panel muestra cuántas
+// quedan a la vista y el conteo general dice "N de M".
 
-if (tablero && filtrosTareas) {
-  const buscador = document.getElementById("buscar-tarea");
-  const chips = Array.from(filtrosTareas.querySelectorAll(".chip"));
-  const conteo = document.getElementById("conteo-filtrado");
-  const total = tablero.querySelectorAll(".tarjeta").length;
+// Sin acentos ni mayúsculas: "aná" encuentra a "Ana".
+const normalizar = (texto) =>
+  texto
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "");
+
+const crearFiltro = ({
+  contenedor,
+  buscador,
+  conteo,
+  elementos,
+  grupos,
+  selectorElemento,
+  selectorContador,
+  selectorVacio,
+  reglas,
+  sustantivo,
+}) => {
+  const chips = Array.from(contenedor.querySelectorAll(".chip"));
+  const total = elementos().length;
   let filtro = "todas";
 
-  // Sin acentos ni mayúsculas: "aná" encuentra a "Ana".
-  const normalizar = (texto) =>
-    texto
-      .toLowerCase()
-      .normalize("NFD")
-      .replace(/[\u0300-\u036f]/g, "");
-
-  const coincide = (tarjeta) => {
+  const coincide = (elemento) => {
     const busqueda = normalizar(buscador.value.trim());
-    if (busqueda && !normalizar(tarjeta.dataset.buscar || "").includes(busqueda)) {
+    if (busqueda && !normalizar(elemento.dataset.buscar || "").includes(busqueda)) {
       return false;
     }
-    if (filtro === "vencidas") return tarjeta.dataset.vencida === "1";
-    if (filtro === "semana") return tarjeta.dataset.proxima === "1";
-    if (filtro === "sin-responsable") return !tarjeta.dataset.responsable;
-    return true;
+    const regla = reglas[filtro];
+    return regla ? regla(elemento) : true;
   };
 
   const aplicarFiltro = () => {
     let visibles = 0;
-    tablero.querySelectorAll(".tarjeta").forEach((tarjeta) => {
-      tarjeta.hidden = !coincide(tarjeta);
-      if (!tarjeta.hidden) visibles += 1;
+    elementos().forEach((elemento) => {
+      elemento.hidden = !coincide(elemento);
+      if (!elemento.hidden) visibles += 1;
     });
 
-    tablero.querySelectorAll(".tablero__columna").forEach((columna) => {
-      const cantidad = columna.querySelectorAll(".tarjeta:not([hidden])").length;
-      const contador = columna.querySelector(".tablero__conteo");
-      contador.textContent = String(cantidad);
-      contador.setAttribute("aria-label", `${cantidad} tareas`);
-      const vacio = columna.querySelector(".tablero__vacio");
+    grupos().forEach((grupo) => {
+      const cantidad = grupo.querySelectorAll(`${selectorElemento}:not([hidden])`).length;
+      const contador = grupo.querySelector(selectorContador);
+      if (contador) {
+        contador.textContent = String(cantidad);
+        contador.setAttribute("aria-label", `${cantidad} ${sustantivo}`);
+      }
+      const vacio = grupo.querySelector(selectorVacio);
       if (vacio) vacio.hidden = cantidad > 0;
     });
 
     conteo.textContent =
-      visibles === total ? `${total} tareas` : `${visibles} de ${total} tareas`;
+      visibles === total ? `${total} ${sustantivo}` : `${visibles} de ${total} ${sustantivo}`;
   };
 
   buscador.addEventListener("input", aplicarFiltro);
@@ -462,73 +471,47 @@ if (tablero && filtrosTareas) {
       aplicarFiltro();
     });
   });
+};
+
+const filtrosTareas = document.getElementById("filtros-tareas");
+
+if (tablero && filtrosTareas) {
+  crearFiltro({
+    contenedor: filtrosTareas,
+    buscador: document.getElementById("buscar-tarea"),
+    conteo: document.getElementById("conteo-filtrado"),
+    elementos: () => tablero.querySelectorAll(".tarjeta"),
+    grupos: () => tablero.querySelectorAll(".tablero__columna"),
+    selectorElemento: ".tarjeta",
+    selectorContador: ".tablero__conteo",
+    selectorVacio: ".tablero__vacio",
+    reglas: {
+      vencidas: (tarjeta) => tarjeta.dataset.vencida === "1",
+      semana: (tarjeta) => tarjeta.dataset.proxima === "1",
+      "sin-responsable": (tarjeta) => !tarjeta.dataset.responsable,
+    },
+    sustantivo: "tareas",
+  });
 }
 
-// 5c. Buscar y filtrar las comidas: cada fila trae sus datos y cada panel
-// muestra cuántas quedan a la vista.
 const filtrosComidas = document.getElementById("filtros-comidas");
 
 if (filtrosComidas) {
-  const buscador = document.getElementById("buscar-comida");
-  const chips = Array.from(filtrosComidas.querySelectorAll(".chip"));
-  const conteo = document.getElementById("conteo-comidas");
-  const filas = Array.from(document.querySelectorAll("tr[data-buscar]"));
-  const total = filas.length;
-  let filtro = "todas";
-
-  // Sin acentos ni mayúsculas: "platano" encuentra a "plátano".
-  const normalizar = (texto) =>
-    texto
-      .toLowerCase()
-      .normalize("NFD")
-      .replace(/[\u0300-\u036f]/g, "");
-
-  const coincide = (fila) => {
-    const busqueda = normalizar(buscador.value.trim());
-    if (busqueda && !normalizar(fila.dataset.buscar || "").includes(busqueda)) {
-      return false;
-    }
-    if (filtro === "vencidas") return fila.dataset.vencida === "1";
-    if (filtro === "semana") return fila.dataset.proxima === "1";
-    if (filtro === "estimada") return fila.dataset.estimada === "1";
-    return true;
-  };
-
-  const aplicarFiltro = () => {
-    let visibles = 0;
-    filas.forEach((fila) => {
-      fila.hidden = !coincide(fila);
-      if (!fila.hidden) visibles += 1;
-    });
-
-    document.querySelectorAll(".paneles-comidas .panel").forEach((panel) => {
-      const cantidad = panel.querySelectorAll("tr[data-buscar]:not([hidden])").length;
-      const contador = panel.querySelector(".panel__conteo");
-      if (contador) {
-        contador.textContent = String(cantidad);
-        contador.setAttribute("aria-label", `${cantidad} comidas`);
-      }
-      const vacio = panel.querySelector(".panel__vacio");
-      if (vacio) vacio.hidden = cantidad > 0;
-    });
-
-    conteo.textContent =
-      visibles === total ? `${total} comidas` : `${visibles} de ${total} comidas`;
-  };
-
-  buscador.addEventListener("input", aplicarFiltro);
-  buscador.addEventListener("search", aplicarFiltro);
-
-  chips.forEach((chip) => {
-    chip.addEventListener("click", () => {
-      filtro = chip.dataset.filtro;
-      chips.forEach((otro) => {
-        const activo = otro === chip;
-        otro.classList.toggle("activo", activo);
-        otro.setAttribute("aria-pressed", String(activo));
-      });
-      aplicarFiltro();
-    });
+  crearFiltro({
+    contenedor: filtrosComidas,
+    buscador: document.getElementById("buscar-comida"),
+    conteo: document.getElementById("conteo-comidas"),
+    elementos: () => document.querySelectorAll("tr[data-buscar]"),
+    grupos: () => document.querySelectorAll(".paneles-comidas .panel"),
+    selectorElemento: "tr[data-buscar]",
+    selectorContador: ".panel__conteo",
+    selectorVacio: ".panel__vacio",
+    reglas: {
+      vencidas: (fila) => fila.dataset.vencida === "1",
+      semana: (fila) => fila.dataset.proxima === "1",
+      estimada: (fila) => fila.dataset.estimada === "1",
+    },
+    sustantivo: "comidas",
   });
 }
 
