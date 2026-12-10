@@ -474,6 +474,7 @@ def _pagina_comidas(
             "seccion": "comidas",
             "medios": MEDIOS,
             "vistas": vistas,
+            "total_comidas": sum(len(vista["comidas"]) for vista in vistas),
             "medio_activo": medio_activo.value if medio_activo is not None else None,
             "error": error,
         },
@@ -581,7 +582,12 @@ def _vista_comida(comida: Comida, medio: MedioConservacion) -> dict[str, Any]:
     datos["tipo_texto"] = ETIQUETAS_TIPO[TipoComida(datos["tipo"])]
     datos["destino"] = ETIQUETAS_MEDIO[destino]
     datos["medio_opuesto"] = destino.value
-    datos.update(_etiqueta_vencimiento(comida.dias_para_vencer()))
+    dias = comida.dias_para_vencer()
+    datos.update(_etiqueta_vencimiento(dias))
+    # Buscar y filtrar en el navegador: la fila lleva todo lo que se consulta.
+    datos["vencida"] = dias is not None and dias < 0
+    datos["proxima"] = dias is not None and 0 <= dias <= DIAS_PARA_PROXIMAS
+    datos["buscar"] = f"{datos['nombre']} {datos['tipo_texto']}".lower()
     return datos
 
 

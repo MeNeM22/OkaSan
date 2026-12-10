@@ -44,6 +44,9 @@
         {% if vista.medio.value == 'refrigerada' %}Frescas y listas para usar{% else %}Guardadas para después{% endif %}
       </p>
     </div>
+    <span class="panel__conteo" aria-label="{{ vista.comidas|length }} comidas">
+      {{ vista.comidas|length }}
+    </span>
   </div>
 
   <div class="panel__cuerpo">
@@ -61,7 +64,14 @@
         </thead>
         <tbody>
           {% for comida in vista.comidas %}
-          <tr class="aparecer" style="--retraso: {{ 0.08 + loop.index0 * 0.03 }}s">
+          <tr
+            class="aparecer"
+            data-buscar="{{ comida.buscar }}"
+            data-vencida="{{ '1' if comida.vencida else '0' }}"
+            data-proxima="{{ '1' if comida.proxima else '0' }}"
+            data-estimada="{{ '1' if comida.fecha_es_estimada else '0' }}"
+            style="--retraso: {{ 0.08 + loop.index0 * 0.03 }}s"
+          >
             <td>{{ comida.nombre }}</td>
             <td>{{ comida.tipo_texto }}</td>
             <td>{{ comida.cantidad }}</td>
@@ -102,6 +112,7 @@
         </tbody>
       </table>
     </div>
+    <p class="panel__vacio" hidden>Ninguna comida coincide con la búsqueda.</p>
     {% else %}
     <div class="vacio">
       <span class="vacio__icono" aria-hidden="true">

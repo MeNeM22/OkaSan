@@ -9,9 +9,53 @@
   </div>
   <a class="boton" href="/web/comidas/nueva">Agregar comida <span aria-hidden="true">＋</span></a>
 </div>
-{% endif %}
 
+{% if total_comidas %}
+<div
+  class="filtros-busqueda aparecer"
+  id="filtros-comidas"
+  role="search"
+  style="--retraso: 0.04s"
+>
+  <label class="filtros-busqueda__busqueda">
+    <span aria-hidden="true">⌕</span>
+    <input
+      id="buscar-comida"
+      type="search"
+      placeholder="Buscar por comida o tipo…"
+      aria-label="Buscar comida"
+      autocomplete="off"
+    />
+  </label>
+  <div class="filtros-busqueda__chips" role="group" aria-label="Filtrar comidas">
+    <button type="button" class="chip activo" data-filtro="todas" aria-pressed="true">
+      Todas
+    </button>
+    <button type="button" class="chip" data-filtro="vencidas" aria-pressed="false">
+      Vencidas
+    </button>
+    <button type="button" class="chip" data-filtro="semana" aria-pressed="false">
+      Vence pronto
+    </button>
+    <button type="button" class="chip" data-filtro="estimada" aria-pressed="false">
+      Fecha estimada
+    </button>
+  </div>
+  <p id="conteo-comidas" class="filtros-busqueda__conteo" aria-live="polite">
+    {{ total_comidas }} comidas
+  </p>
+</div>
+{% endif %} {% endif %}
+
+{% if medio_activo %}
 {% for vista in vistas %}
 {% include "_lista_comidas.html" %}
 {% endfor %}
+{% else %}
+<div class="paneles-comidas">
+  {% for vista in vistas %}
+  {% include "_lista_comidas.html" %}
+  {% endfor %}
+</div>
+{% endif %}
 {% endblock %}

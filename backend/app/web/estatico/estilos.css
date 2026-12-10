@@ -662,6 +662,32 @@ select:focus-visible {
   background: var(--fondo-2);
 }
 
+/* Cuántas comidas quedan en el panel, ya con la búsqueda aplicada. */
+.panel__conteo {
+  display: grid;
+  place-items: center;
+  min-width: 28px;
+  height: 28px;
+  margin-left: auto;
+  padding-inline: 0.35rem;
+  border: 1px solid var(--borde);
+  border-radius: 999px;
+  background: var(--fondo-2);
+  color: var(--acento);
+  font-size: 0.85rem;
+  font-weight: 800;
+}
+
+.panel__vacio {
+  margin: 0;
+  padding: 1.4rem 1rem;
+  border: 1px dashed var(--borde);
+  border-radius: 12px;
+  color: var(--texto-suave);
+  font-size: 0.9rem;
+  text-align: center;
+}
+
 .acciones {
   display: flex;
   align-items: center;
@@ -1031,8 +1057,9 @@ select:focus-visible {
 }
 
 /* Buscar y acotar: con diez tareas el tablero se vuelve una lista larga y
-   no hay forma de encontrar una sin recorrer las tres columnas. */
-.tablero-filtros {
+   no hay forma de encontrar una sin recorrer las tres columnas. Las comidas
+   usan el mismo buscador. */
+.filtros-busqueda {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -1040,7 +1067,7 @@ select:focus-visible {
   margin-bottom: 0.9rem;
 }
 
-.tablero-filtros__busqueda {
+.filtros-busqueda__busqueda {
   display: flex;
   align-items: center;
   gap: 0.45rem;
@@ -1053,12 +1080,12 @@ select:focus-visible {
   transition: border-color 0.2s, box-shadow 0.2s;
 }
 
-.tablero-filtros__busqueda:focus-within {
+.filtros-busqueda__busqueda:focus-within {
   border-color: var(--primario);
   box-shadow: 0 0 0 3px var(--foco);
 }
 
-.tablero-filtros__busqueda input {
+.filtros-busqueda__busqueda input {
   width: 100%;
   padding: 0;
   border: 0;
@@ -1068,17 +1095,17 @@ select:focus-visible {
   font-size: 0.9rem;
 }
 
-.tablero-filtros__busqueda input:focus {
+.filtros-busqueda__busqueda input:focus {
   outline: none;
 }
 
-.tablero-filtros__chips {
+.filtros-busqueda__chips {
   display: flex;
   flex-wrap: wrap;
   gap: 0.35rem;
 }
 
-.tablero-filtros__conteo {
+.filtros-busqueda__conteo {
   margin: 0 0 0 auto;
   color: var(--texto-suave);
   font-size: 0.78rem;
@@ -1783,7 +1810,7 @@ select:focus-visible {
   }
 
   /* Con menos de 16px el navegador del celular hace zoom al tocar el campo. */
-  .tablero-filtros__busqueda input {
+  .filtros-busqueda__busqueda input {
     font-size: 16px;
   }
 
@@ -1795,6 +1822,32 @@ select:focus-visible {
   .panel__cabecera,
   .panel__cuerpo {
     padding-inline: 1rem;
+  }
+
+  /* Heladera y freezer, una al lado de la otra: se pasa de una a otra
+     deslizando, sin bajar por toda la lista para llegar a la segunda. */
+  .paneles-comidas {
+    display: flex;
+    gap: 0.8rem;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: 0.2rem;
+    overscroll-behavior-x: contain;
+  }
+
+  .paneles-comidas .panel {
+    flex: 0 0 88%;
+    scroll-snap-align: center;
+  }
+
+  .paneles-comidas .panel + .panel {
+    margin-top: 0;
+  }
+
+  /* Con la vista de fichas, `display: block` gana sobre el atributo hidden:
+     una fila filtrada tiene que desaparecer igual. */
+  .tabla tr[hidden] {
+    display: none;
   }
 }
 
