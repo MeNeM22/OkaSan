@@ -20,6 +20,9 @@ from app.domain.errores import (
 )
 from app.domain.nombres import validar_texto_no_vacio
 
+# Lo mismo que acepta el campo de la web y la API: una frase, no un texto.
+LONGITUD_MAXIMA_DE_FRASE = 300
+
 
 class Accion(StrEnum):
     """Qué haría OkaSan si se confirma la propuesta."""
@@ -78,6 +81,8 @@ class Propuesta:
     def _validar_campos(self) -> None:
         """Cada acción acepta solo los datos que puede usar."""
         if self.accion is Accion.AGREGAR_COMIDA:
+            if self.cantidad is None:
+                raise ObjetoInvalidoError("Una comida necesita una cantidad")
             if self.medio is None:
                 raise ObjetoInvalidoError("Una comida necesita heladera o freezer")
             if self.desde is not None or self.hacia is not None:

@@ -58,6 +58,11 @@ def test_comida_sin_medio_falla():
         propuesta_de_comida(medio=None)
 
 
+def test_comida_sin_cantidad_falla():
+    with pytest.raises(ObjetoInvalidoError):
+        propuesta_de_comida(cantidad=None)
+
+
 def test_comida_que_ademas_mueve_falla():
     with pytest.raises(ObjetoInvalidoError):
         propuesta_de_comida(hacia=MedioConservacion.CONGELADA)
