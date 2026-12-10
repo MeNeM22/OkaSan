@@ -11,8 +11,8 @@
       href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700&family=Nunito+Sans:wght@400;600;700;800&display=swap"
       rel="stylesheet"
     />
-    <script src="/web/estatico/tema.js"></script>
-    <link rel="stylesheet" href="/web/estatico/estilos.css" />
+    <script src="/web/estatico/tema.js?v={{ version_estaticos }}"></script>
+    <link rel="stylesheet" href="/web/estatico/estilos.css?v={{ version_estaticos }}" />
   </head>
   <body data-area="{{ seccion }}">
     <div class="fondo-luz" aria-hidden="true"><span></span><span></span><span></span></div>
@@ -108,8 +108,8 @@
     </details>
     {% endif %}
 
-    <script src="/web/estatico/formularios.js"></script>
-    <script src="/web/estatico/efectos.js"></script>
+    <script src="/web/estatico/formularios.js?v={{ version_estaticos }}"></script>
+    <script src="/web/estatico/efectos.js?v={{ version_estaticos }}"></script>
     {% block scripts %}{% endblock %}
   </body>
 </html>

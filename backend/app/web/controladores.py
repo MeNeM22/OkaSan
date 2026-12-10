@@ -47,6 +47,20 @@ PLANTILLAS = Jinja2Templates(directory=RUTA_PLANTILLAS)
 # Las plantillas usan el mismo tope que la API para el campo del dictado.
 PLANTILLAS.env.globals["longitud_maxima_de_frase"] = LONGITUD_MAXIMA_DE_FRASE
 
+
+def _version_estaticos() -> str:
+    """Fecha del último cambio de los estáticos.
+
+    Va en la URL del CSS y del JS para que el navegador no siga usando los
+    archivos viejos después de un despliegue: si el archivo cambia, cambia la
+    URL y el navegador lo pide de nuevo.
+    """
+    cambios = (archivo.stat().st_mtime for archivo in RUTA_ESTATICA.iterdir())
+    return str(int(max(cambios, default=0)))
+
+
+PLANTILLAS.env.globals["version_estaticos"] = _version_estaticos()
+
 RUTA_COMIDAS = "/web/comidas"
 RUTA_TAREAS = "/web/tareas"
 CODIGO_FORMULARIO_INCORRECTO = 400
