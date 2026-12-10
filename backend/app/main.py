@@ -13,12 +13,12 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 
-from app.adaptadores.http import (
+from app.adaptadores.http import crear_app_con_hogares
+from app.infraestructura.repositorio_json import (
     RUTA_DATOS_POR_DEFECTO,
     VARIABLE_RUTA_DATOS,
-    crear_app_con_hogares,
+    RepositorioJson,
 )
-from app.infraestructura.repositorio_json import RepositorioJson
 from app.infraestructura.repositorio_supabase import RepositorioSupabase
 from app.puertos import RepositorioEstado
 

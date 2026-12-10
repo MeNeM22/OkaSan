@@ -12,11 +12,10 @@ from typing import Any
 
 import psycopg
 
-from app.domain.errores import ObjetoInvalidoError
 from app.estado import Estado
-from app.hogares import es_id_valido
 from app.infraestructura.errores import ErrorDeDatosGuardados
-from app.infraestructura.mapper import datos_a_estado, estado_a_datos
+from app.infraestructura.guardado import documento_de, validar_estado, validar_hogar
+from app.infraestructura.mapper import datos_a_estado
 
 
 class RepositorioSupabase:
@@ -27,12 +26,15 @@ class RepositorioSupabase:
             raise ErrorDeDatosGuardados("Falta la cadena de conexión a Supabase")
         self._dsn = dsn
 
+    def _conectar(self) -> psycopg.Connection:
+        """Una conexión nueva por operación: el estado no queda abierto."""
+        return psycopg.connect(self._dsn, prepare_threshold=None)
+
     def cargar(self, hogar_id: str) -> Estado | None:
         """Devuelve el estado de ese hogar, o None si no tiene fila."""
-        if not es_id_valido(hogar_id):
-            raise ObjetoInvalidoError("El id de hogar no es válido")
+        validar_hogar(hogar_id)
         try:
-            with psycopg.connect(self._dsn, prepare_threshold=None) as conn:
+            with self._conectar() as conn:
                 fila = conn.execute(
                     "SELECT datos FROM estado WHERE hogar = %s", (hogar_id,)
                 ).fetchone()
@@ -49,13 +51,11 @@ class RepositorioSupabase:
 
     def guardar(self, estado: Estado, hogar_id: str) -> None:
         """Guarda el estado completo del hogar, reemplazando el anterior."""
-        if not isinstance(estado, Estado):
-            raise ObjetoInvalidoError("Solo se puede guardar un Estado")
-        if not es_id_valido(hogar_id):
-            raise ObjetoInvalidoError("El id de hogar no es válido")
-        contenido = json.dumps(estado_a_datos(estado), ensure_ascii=False)
+        validar_estado(estado)
+        validar_hogar(hogar_id)
+        contenido = documento_de(estado)
         try:
-            with psycopg.connect(self._dsn, prepare_threshold=None) as conn:
+            with self._conectar() as conn:
                 conn.execute(
                     """INSERT INTO estado (hogar, datos) VALUES (%s, %s)
                        ON CONFLICT (hogar) DO UPDATE

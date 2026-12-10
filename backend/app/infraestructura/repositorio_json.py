@@ -11,12 +11,13 @@ import json
 from pathlib import Path
 from typing import Any
 
-from app.domain.errores import ObjetoInvalidoError
 from app.estado import Estado
-from app.hogares import es_id_valido
 from app.infraestructura.errores import ErrorDeDatosGuardados
-from app.infraestructura.mapper import datos_a_estado, estado_a_datos
+from app.infraestructura.guardado import documento_de, validar_estado, validar_hogar
+from app.infraestructura.mapper import datos_a_estado
 
+VARIABLE_RUTA_DATOS = "OKASAN_DATOS"
+RUTA_DATOS_POR_DEFECTO = "datos"
 SUFIJO_TEMPORAL = ".tmp"
 
 
@@ -27,8 +28,7 @@ class RepositorioJson:
         self._directorio = Path(directorio)
 
     def _ruta(self, hogar_id: str) -> Path:
-        if not es_id_valido(hogar_id):
-            raise ObjetoInvalidoError("El id de hogar no es válido")
+        validar_hogar(hogar_id)
         return self._directorio / f"{hogar_id}.json"
 
     def cargar(self, hogar_id: str) -> Estado | None:
@@ -44,10 +44,9 @@ class RepositorioJson:
 
     def guardar(self, estado: Estado, hogar_id: str) -> None:
         """Guarda el estado del hogar, reemplazando el archivo anterior."""
-        if not isinstance(estado, Estado):
-            raise ObjetoInvalidoError("Solo se puede guardar un Estado")
+        validar_estado(estado)
         ruta = self._ruta(hogar_id)
-        contenido = json.dumps(estado_a_datos(estado), ensure_ascii=False, indent=2) + "\n"
+        contenido = documento_de(estado, legible=True)
         ruta.parent.mkdir(parents=True, exist_ok=True)
         temporal = ruta.with_name(ruta.name + SUFIJO_TEMPORAL)
         try:
