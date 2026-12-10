@@ -251,11 +251,27 @@ if (tablero && formularioMover) {
   const PASO_DE_ARRASTRE = 14;
   const RITMO_DE_ARRASTRE = 16;
 
+  // Con el dedo, deslizar tiene que mover el tablero. El arrastre empieza solo
+  // si el dedo se queda quieto un momento sobre la tarjeta; si se mueve antes,
+  // el gesto es un desliz normal y la página lo hace.
+  const ESPERA_DE_ARRASTRE = 240;
+  const MOVIMIENTO_PARA_SOLTAR = 10;
+
   const correrTablero = (x) => {
     const caja = tablero.getBoundingClientRect();
     if (x < caja.left + ORILLA_DE_ARRASTRE) tablero.scrollLeft -= PASO_DE_ARRASTRE;
     else if (x > caja.right - ORILLA_DE_ARRASTRE) tablero.scrollLeft += PASO_DE_ARRASTRE;
   };
+
+  // Mientras dura el arrastre la página no se mueve: el tablero se corre solo
+  // cuando el dedo llega al borde.
+  document.addEventListener(
+    "touchmove",
+    (evento) => {
+      if (tablero.classList.contains("tablero--arrastrando")) evento.preventDefault();
+    },
+    { passive: false },
+  );
 
   tablero.querySelectorAll(".tarjeta").forEach((tarjeta) => {
     let inicio = null;
@@ -263,10 +279,15 @@ if (tablero && formularioMover) {
     let arrastrando = false;
     let orilla = null;
     let corredera = 0;
+    let espera = 0;
+    let listo = false;
 
     const limpiar = () => {
       clearInterval(corredera);
       corredera = 0;
+      clearTimeout(espera);
+      espera = 0;
+      listo = false;
       orilla = null;
       fantasma?.remove();
       fantasma = null;
@@ -281,12 +302,31 @@ if (tablero && formularioMover) {
       if (evento.target.closest("input, button, form, summary, details")) return;
       inicio = { x: evento.clientX, y: evento.clientY };
       arrastrando = false;
+      // El mouse arrastra enseguida; el dedo tiene que esperar un momento para
+      // que un desliz rápido siga siendo un desliz.
+      listo = evento.pointerType === "mouse";
+      clearTimeout(espera);
+      espera = 0;
+      if (!listo) {
+        espera = setTimeout(() => {
+          listo = true;
+        }, ESPERA_DE_ARRASTRE);
+      }
       tarjeta.setPointerCapture?.(evento.pointerId);
     });
 
     tarjeta.addEventListener("pointermove", (evento) => {
       if (!inicio) return;
       const distancia = Math.hypot(evento.clientX - inicio.x, evento.clientY - inicio.y);
+      if (!listo) {
+        // Se movió antes de la pausa: es un desliz para mover la página.
+        if (distancia > MOVIMIENTO_PARA_SOLTAR) {
+          clearTimeout(espera);
+          espera = 0;
+          inicio = null;
+        }
+        return;
+      }
       if (!arrastrando && distancia < 6) return;
 
       if (!arrastrando) {

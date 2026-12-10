@@ -1178,7 +1178,8 @@ select:focus-visible {
   background: var(--panel);
   box-shadow: var(--sombra-tarjeta);
   cursor: grab;
-  touch-action: pan-y;
+  /* Nada de touch-action acá: el tablero se desliza de costado con el dedo y
+     el arrastre empieza con una pausa corta (ver efectos.js). */
   user-select: none;
   transition: transform 0.25s var(--curva), border-color 0.25s, opacity 0.2s;
 }
