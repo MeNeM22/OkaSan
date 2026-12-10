@@ -27,7 +27,7 @@ from app.domain.comidas.conservacion import MedioConservacion
 from app.domain.errores import DominioError
 from app.domain.fechas import parsear_fecha_iso
 from app.domain.medios import MEDIO_OPUESTO
-from app.domain.tareas import EstadoTarea, Persona, Tarea
+from app.domain.tareas import DIAS_PARA_PROXIMAS, EstadoTarea, Persona, Tarea
 from app.hogares import (
     PARAMETRO_LINK,
     RUTA_INICIO,
@@ -36,13 +36,16 @@ from app.hogares import (
     token_desde_entrada,
 )
 from app.infraestructura.mapper import comida_a_datos, tarea_a_datos
-from app.resolucion_hogar import FaltaHogarError, link_del_hogar
+from app.resolucion_hogar import FaltaHogarError, link_del_hogar, servicio_del_hogar
 from app.servicio_hogar import ServicioHogar
+from app.voz.modelos import LONGITUD_MAXIMA_DE_FRASE
 from app.web.fechas_texto import fecha_limite_legible
 
 RUTA_PLANTILLAS = Path(__file__).parent / "plantillas"
 RUTA_ESTATICA = Path(__file__).parent / "estatico"
 PLANTILLAS = Jinja2Templates(directory=RUTA_PLANTILLAS)
+# Las plantillas usan el mismo tope que la API para el campo del dictado.
+PLANTILLAS.env.globals["longitud_maxima_de_frase"] = LONGITUD_MAXIMA_DE_FRASE
 
 RUTA_COMIDAS = "/web/comidas"
 RUTA_TAREAS = "/web/tareas"
@@ -179,7 +182,7 @@ def registrar_web(app: FastAPI) -> None:
         }
         try:
             comida, medio_elegido = _comida_del_formulario(valores)
-            _servicio(request).agregar_comida(comida, medio=medio_elegido)
+            servicio_del_hogar(request).agregar_comida(comida, medio=medio_elegido)
         except ERRORES_FORMULARIO as error:
             return _pagina_comida_nueva(
                 request, valores, str(error), CODIGO_FORMULARIO_INCORRECTO
@@ -195,7 +198,7 @@ def registrar_web(app: FastAPI) -> None:
     ) -> HTMLResponse | RedirectResponse:
         try:
             medio_desde = _medio_desde_texto(desde)
-            _servicio(request).mover_comida(
+            servicio_del_hogar(request).mover_comida(
                 nombre,
                 desde=medio_desde,
                 hacia=_medio_desde_texto(hacia),
@@ -214,7 +217,7 @@ def registrar_web(app: FastAPI) -> None:
     ) -> HTMLResponse | RedirectResponse:
         try:
             medio_objetivo = _medio_desde_texto(medio)
-            _servicio(request).quitar_comida(nombre, medio=medio_objetivo)
+            servicio_del_hogar(request).quitar_comida(nombre, medio=medio_objetivo)
         except ERRORES_FORMULARIO as error:
             return _pagina_comidas(
                 request, error=str(error), codigo=CODIGO_FORMULARIO_INCORRECTO
@@ -242,13 +245,12 @@ def registrar_web(app: FastAPI) -> None:
             "fecha_limite": fecha_limite,
         }
         try:
-            persona = Persona.crear(nombre=responsable) if responsable.strip() else None
             tarea = Tarea.crear(
                 nombre=nombre,
-                responsable=persona,
+                responsable=_persona_desde_texto(responsable),
                 fecha_limite=_fecha_desde_texto(fecha_limite),
             )
-            _servicio(request).agregar_tarea(tarea)
+            servicio_del_hogar(request).agregar_tarea(tarea)
         except ERRORES_FORMULARIO as error:
             return _pagina_tarea_nueva(
                 request, valores, str(error), CODIGO_FORMULARIO_INCORRECTO
@@ -263,7 +265,7 @@ def registrar_web(app: FastAPI) -> None:
     ) -> HTMLResponse | RedirectResponse | JSONResponse:
         try:
             estado_tarea = _estado_desde_texto(estado)
-            _servicio(request).cambiar_estado_tarea(nombre, estado_tarea)
+            servicio_del_hogar(request).cambiar_estado_tarea(nombre, estado_tarea)
         except ERRORES_FORMULARIO as error:
             if _es_tablero_ajax(request):
                 return JSONResponse(
@@ -281,7 +283,7 @@ def registrar_web(app: FastAPI) -> None:
         responsable: Annotated[str, Form()] = "",
     ) -> HTMLResponse | RedirectResponse:
         try:
-            servicio = _servicio(request)
+            servicio = servicio_del_hogar(request)
             if responsable.strip():
                 servicio.asignar_responsable(nombre, Persona.crear(nombre=responsable))
             else:
@@ -299,11 +301,10 @@ def registrar_web(app: FastAPI) -> None:
         fecha_limite: Annotated[str, Form()] = "",
     ) -> HTMLResponse | RedirectResponse:
         try:
-            persona = Persona.crear(nombre=responsable) if responsable.strip() else None
-            _servicio(request).editar_tarea(
+            servicio_del_hogar(request).editar_tarea(
                 nombre,
                 nuevo_nombre=nuevo_nombre,
-                responsable=persona,
+                responsable=_persona_desde_texto(responsable),
                 fecha_limite=_fecha_desde_texto(fecha_limite),
             )
         except ERRORES_FORMULARIO as error:
@@ -316,7 +317,7 @@ def registrar_web(app: FastAPI) -> None:
         nombre: Annotated[str, Form()],
     ) -> HTMLResponse | RedirectResponse:
         try:
-            _servicio(request).quitar_tarea(nombre)
+            servicio_del_hogar(request).quitar_tarea(nombre)
         except ERRORES_FORMULARIO as error:
             return _pagina_tareas(request, str(error), CODIGO_FORMULARIO_INCORRECTO)
         return _redirigir(RUTA_TAREAS)
@@ -347,10 +348,6 @@ def registrar_web(app: FastAPI) -> None:
 
     app.include_router(router)
     app.mount("/web/estatico", StaticFiles(directory=RUTA_ESTATICA), name="web-estatico")
-
-
-def _servicio(request: Request) -> ServicioHogar:
-    return request.state.servicio
 
 
 def _redirigir(ruta: str) -> RedirectResponse:
@@ -386,7 +383,7 @@ def _pagina_inicio(request: Request) -> HTMLResponse | RedirectResponse:
     if not getattr(request.state, "hogar_identificado", True):
         return _pagina_bienvenida(request)
 
-    servicio = _servicio(request)
+    servicio = servicio_del_hogar(request)
     conteo = {
         "heladera": len(servicio.get_comidas(MedioConservacion.REFRIGERADA)),
         "freezer": len(servicio.get_comidas(MedioConservacion.CONGELADA)),
@@ -439,7 +436,7 @@ def _pagina_comidas(
         for opcion, etiqueta in MEDIOS
         if medio_activo is None or opcion is medio_activo
     ]
-    servicio = _servicio(request)
+    servicio = servicio_del_hogar(request)
     vistas = [
         {
             "medio": opcion,
@@ -498,7 +495,7 @@ def _pagina_tareas(
 ) -> HTMLResponse:
     tareas = [
         _vista_tarea(tarea)
-        for tarea in _servicio(request).get_tareas_ordenadas_por_vencimiento()
+        for tarea in servicio_del_hogar(request).get_tareas_ordenadas_por_vencimiento()
     ]
     columnas = [
         {
@@ -583,7 +580,7 @@ def _vista_tarea(tarea: Tarea) -> dict[str, Any]:
     datos["vencida"] = tarea.esta_vencida()
     datos["proxima"] = (
         dias is not None
-        and 0 <= dias <= 7
+        and 0 <= dias <= DIAS_PARA_PROXIMAS
         and tarea.get_estado() is not EstadoTarea.HECHA
     )
     datos["iniciales"] = _iniciales(tarea.get_responsable())
@@ -606,7 +603,7 @@ def _clase_de_fecha(dias: int | None, estado: EstadoTarea) -> str:
         return "fecha--vencida"
     if dias == 0:
         return "fecha--hoy"
-    if dias <= 7:
+    if dias <= DIAS_PARA_PROXIMAS:
         return "fecha--proxima"
     return ""
 
@@ -664,6 +661,11 @@ def _medio_desde_texto(texto: str) -> MedioConservacion:
 
 def _estado_desde_texto(texto: str) -> EstadoTarea:
     return _valor_desde_texto(EstadoTarea, texto, "Estado de tarea")
+
+
+def _persona_desde_texto(texto: str) -> Persona | None:
+    """El responsable escrito en el formulario, o None si está vacío."""
+    return Persona.crear(nombre=texto) if texto.strip() else None
 
 
 def _fecha_desde_texto(texto: str) -> date | None:

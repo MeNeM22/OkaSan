@@ -28,16 +28,17 @@ from app.domain.tareas import EstadoTarea, Persona, Tarea
 from app.infraestructura.errores import ErrorDeDatosGuardados
 from app.infraestructura.mapper import comida_a_datos, estado_a_datos, tarea_a_datos
 from app.puertos import RepositorioEstado
-from app.resolucion_hogar import CookieDelHogar, resolver_hogar
+from app.resolucion_hogar import (
+    CookieDelHogar,
+    resolver_hogar,
+    servicio_del_hogar,
+)
 from app.servicio_hogar import ServicioHogar
 from app.voz.ia import AVISO_CUOTA, MOTIVO_CUOTA
 from app.voz.ia import interpretar as interpretar_dictado
-from app.voz.modelos import Propuesta
+from app.voz.modelos import LONGITUD_MAXIMA_DE_FRASE, Propuesta
 from app.voz.parser import interpretar as interpretar_comando
 from app.web.controladores import registrar_web
-
-VARIABLE_RUTA_DATOS = "OKASAN_DATOS"
-RUTA_DATOS_POR_DEFECTO = "datos"
 
 AYUDA_DE_VOZ = (
     "No pude interpretarlo. Probá «agregá dos yogures a la heladera» "
@@ -91,7 +92,7 @@ class ResponsableEntrada(BaseModel):
 class VozEntrada(BaseModel):
     """Frase dictada o escrita que se quiere interpretar."""
 
-    texto: str = Field(min_length=1, max_length=300)
+    texto: str = Field(min_length=1, max_length=LONGITUD_MAXIMA_DE_FRASE)
     hoy: date | None = None
 
 
@@ -158,10 +159,6 @@ def _datos_propuesta(propuesta: Propuesta) -> dict[str, Any]:
     }
 
 
-def _servicio(request: Request) -> ServicioHogar:
-    return request.state.servicio
-
-
 def _codigo_de_error(error: DominioError) -> int:
     if isinstance(error, NO_ENCONTRADOS):
         return 404
@@ -210,7 +207,7 @@ def _crear_app(
 
     @app.get("/estado")
     def get_estado(request: Request) -> dict[str, Any]:
-        return estado_a_datos(_servicio(request).get_estado())
+        return estado_a_datos(servicio_del_hogar(request).get_estado())
 
     @app.post("/voz/interpretar")
     def interpretar_voz(entrada: VozEntrada) -> dict[str, Any]:
@@ -237,18 +234,18 @@ def _crear_app(
 
     @app.get("/comidas")
     def listar_comidas(request: Request, medio: MedioConservacion) -> list[dict[str, Any]]:
-        comidas = _servicio(request).get_comidas_ordenadas_por_vencimiento(medio)
+        comidas = servicio_del_hogar(request).get_comidas_ordenadas_por_vencimiento(medio)
         return [_datos_comida_api(comida) for comida in comidas]
 
     @app.post("/comidas", status_code=201)
     def agregar_comida(request: Request, entrada: ComidaEntrada) -> dict[str, Any]:
         comida = _crear_comida(entrada)
-        _servicio(request).agregar_comida(comida, medio=entrada.medio)
+        servicio_del_hogar(request).agregar_comida(comida, medio=entrada.medio)
         return _datos_comida_api(comida)
 
     @app.post("/comidas/mover")
     def mover_comida(request: Request, entrada: MovimientoEntrada) -> dict[str, Any]:
-        movida = _servicio(request).mover_comida(
+        movida = servicio_del_hogar(request).mover_comida(
             entrada.nombre,
             desde=entrada.desde,
             hacia=entrada.hacia,
@@ -261,34 +258,34 @@ def _crear_app(
         nombre: str,
         medio: MedioConservacion,
     ) -> dict[str, Any]:
-        return _datos_comida_api(_servicio(request).quitar_comida(nombre, medio=medio))
+        return _datos_comida_api(servicio_del_hogar(request).quitar_comida(nombre, medio=medio))
 
     @app.get("/tareas")
     def listar_tareas(request: Request) -> list[dict[str, Any]]:
-        return _tareas_api(_servicio(request).get_tareas_ordenadas_por_vencimiento())
+        return _tareas_api(servicio_del_hogar(request).get_tareas_ordenadas_por_vencimiento())
 
     @app.get("/tareas/pendientes")
     def tareas_pendientes(request: Request) -> list[dict[str, Any]]:
-        return _tareas_api(_servicio(request).get_tareas_pendientes())
+        return _tareas_api(servicio_del_hogar(request).get_tareas_pendientes())
 
     @app.get("/tareas/vencidas")
     def tareas_vencidas(
         request: Request,
         fecha_actual: date | None = None,
     ) -> list[dict[str, Any]]:
-        return _tareas_api(_servicio(request).get_tareas_vencidas(fecha_actual))
+        return _tareas_api(servicio_del_hogar(request).get_tareas_vencidas(fecha_actual))
 
     @app.get("/tareas/proximas")
     def tareas_proximas(
         request: Request,
         fecha_actual: date | None = None,
     ) -> list[dict[str, Any]]:
-        return _tareas_api(_servicio(request).get_tareas_proximas(fecha_actual))
+        return _tareas_api(servicio_del_hogar(request).get_tareas_proximas(fecha_actual))
 
     @app.post("/tareas", status_code=201)
     def agregar_tarea(request: Request, entrada: TareaEntrada) -> dict[str, Any]:
         tarea = _crear_tarea(entrada)
-        _servicio(request).agregar_tarea(tarea)
+        servicio_del_hogar(request).agregar_tarea(tarea)
         return _datos_tarea_api(tarea)
 
     @app.patch("/tareas/{nombre}/estado")
@@ -297,7 +294,7 @@ def _crear_app(
         nombre: str,
         entrada: EstadoEntrada,
     ) -> dict[str, Any]:
-        tarea = _servicio(request).cambiar_estado_tarea(nombre, entrada.estado)
+        tarea = servicio_del_hogar(request).cambiar_estado_tarea(nombre, entrada.estado)
         return _datos_tarea_api(tarea)
 
     @app.put("/tareas/{nombre}/responsable")
@@ -307,15 +304,15 @@ def _crear_app(
         entrada: ResponsableEntrada,
     ) -> dict[str, Any]:
         persona = Persona.crear(nombre=entrada.nombre)
-        return _datos_tarea_api(_servicio(request).asignar_responsable(nombre, persona))
+        return _datos_tarea_api(servicio_del_hogar(request).asignar_responsable(nombre, persona))
 
     @app.delete("/tareas/{nombre}/responsable")
     def quitar_responsable(request: Request, nombre: str) -> dict[str, Any]:
-        return _datos_tarea_api(_servicio(request).quitar_responsable(nombre))
+        return _datos_tarea_api(servicio_del_hogar(request).quitar_responsable(nombre))
 
     @app.delete("/tareas/{nombre}")
     def quitar_tarea(request: Request, nombre: str) -> dict[str, Any]:
-        return _datos_tarea_api(_servicio(request).quitar_tarea(nombre))
+        return _datos_tarea_api(servicio_del_hogar(request).quitar_tarea(nombre))
 
     registrar_web(app)
     return app

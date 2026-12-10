@@ -11,7 +11,7 @@ import unicodedata
 DIAS = ("lun", "mar", "mié", "jue", "vie", "sáb", "dom")
 MESES = ("ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic")
 
-DIAS_SEMANA = ("lunes", "martes", "miercoles", "jueves", "viernes", "sabado", "domingo")
+DIAS_SEMANA = ("lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo")
 MESES_COMPLETOS = (
     "enero",
     "febrero",

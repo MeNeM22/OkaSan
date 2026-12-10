@@ -85,6 +85,11 @@ def resolver_hogar(request: Request) -> None:
     )
 
 
+def servicio_del_hogar(request: Request) -> ServicioHogar:
+    """El servicio que dejó `resolver_hogar` para este pedido."""
+    return request.state.servicio
+
+
 def link_del_hogar(request: Request) -> str:
     """La URL que se comparte para entrar a este hogar desde otro dispositivo."""
     if not getattr(request.state, "hogar_identificado", False):

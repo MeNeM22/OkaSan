@@ -20,6 +20,7 @@ import urllib.request
 from datetime import date
 from typing import Any
 
+from app.calendario import DIAS_SEMANA
 from app.domain.comidas.conservacion import MedioConservacion
 from app.domain.comidas.tipo_comida import TipoComida
 from app.domain.medios import MEDIO_OPUESTO
@@ -35,6 +36,9 @@ MODELO_POR_DEFECTO = "openai/gpt-oss-20b"
 ESPERA_EN_SEGUNDOS = 8
 MAXIMO_DE_PROPUESTAS = 20
 AGENTE = "OkaSan/1.0"
+# El pedido siempre es el mismo: sin azar y con lugar para una respuesta corta.
+TEMPERATURA = 0
+MAXIMO_DE_TOKENS = 800
 
 # Cuando el plan gratis se queda sin cupo, el dictado sigue con las reglas, que
 # entienden menos frases raras. La persona tiene que saber que pasó.
@@ -44,8 +48,6 @@ AVISO_CUOTA = (
     "El modelo gratuito llegó a su límite de uso por ahora. "
     "Entendí la frase con las reglas: revisá las propuestas antes de confirmar."
 )
-
-DIAS = ("lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo")
 
 INSTRUCCIONES = """\
 Sos el intérprete de OkaSan, una app de casa para guardar comida y tareas.
@@ -129,7 +131,7 @@ def interpretar_con_ia(texto: str, *, hoy: date) -> list[Propuesta] | None:
 
 def _mensajes(texto: str, hoy: date) -> list[dict[str, str]]:
     sistema = INSTRUCCIONES.replace("{hoy}", hoy.isoformat()).replace(
-        "{dia}", DIAS[hoy.weekday()]
+        "{dia}", DIAS_SEMANA[hoy.weekday()]
     )
     return [
         {"role": "system", "content": sistema},
@@ -143,8 +145,8 @@ def _pedir(clave: str, mensajes: list[dict[str, str]]) -> str:
         {
             "model": os.getenv(VARIABLE_MODELO, MODELO_POR_DEFECTO),
             "messages": mensajes,
-            "temperature": 0,
-            "max_tokens": 800,
+            "temperature": TEMPERATURA,
+            "max_tokens": MAXIMO_DE_TOKENS,
             "response_format": {"type": "json_object"},
         }
     ).encode("utf-8")
