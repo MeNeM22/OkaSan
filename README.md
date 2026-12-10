@@ -349,6 +349,8 @@ Hay dos scripts chicos: `formularios.js`, que hace que **Enter pase al siguiente
 
 El panel **Decilo y listo** convierte una frase en propuestas y no guarda nada hasta confirmar. Primero intenta un modelo de lenguaje; si no hay clave, no hay internet o la respuesta no sirve, usa el intérprete de reglas (`app/voz/parser.py`), que funciona sin conexión.
 
+El dictado usa el micrófono del navegador, y el navegador solo lo da en una dirección segura: `https://` o `localhost`. Abierta por `http://` desde otra computadora, la página no puede pedir el permiso. Cuando el permiso está negado, la web dice qué tocar (el candado al lado de la dirección) en lugar de dejar un aviso sin salida.
+
 El modelo es opcional y usa el plan gratis de Groq, que no pide tarjeta. Se activa con `VOZ_IA_CLAVE`; `VOZ_IA_URL` y `VOZ_IA_MODELO` permiten apuntar a otro proveedor compatible con OpenAI. La clave queda solo en el servidor (en Render, *Environment*; en local, `backend/.env`). La frase se manda a ese servicio para interpretarla; no se manda nada del hogar.
 
 ## Cómo correrlo

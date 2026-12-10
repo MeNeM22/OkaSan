@@ -850,10 +850,21 @@ if (voz) {
   // abría un segundo micrófono con getUserMedia solo para mover las barras; en
   // Edge eso abortaba el dictado. Ahora es solo un dibujo y el micrófono lo usa
   // únicamente el reconocimiento.
+  //
+  // El navegador solo da el micrófono en una dirección segura (https o
+  // localhost) y solo muestra su aviso de permiso cuando la página lo pide.
+  // Sin eso, la persona ve un error y no sabe qué activar.
+  const AVISO_SIN_HTTPS =
+    "Esta dirección no deja usar el micrófono. Abrí OkaSan con https:// o desde localhost, en la misma computadora. Mientras tanto, escribí la frase.";
+  const AVISO_DE_PERMISO =
+    "El micrófono está bloqueado. Tocá el candado (o el ícono de ajustes) al lado de la dirección de arriba, poné «Micrófono» en «Permitir», recargá la página y volvé a tocar Hablar.";
+  const AVISO_SIN_MICROFONO =
+    "No encuentro el micrófono. Revisá que esté conectado y que no lo use otro programa.";
+
   const MENSAJES_DE_ERROR = {
-    "not-allowed": "El navegador no tiene permiso para el micrófono. Habilitalo y probá otra vez.",
-    "service-not-allowed": "El navegador no permite dictar. Escribí la frase.",
-    "audio-capture": "No encuentro el micrófono. Revisá que esté conectado.",
+    "not-allowed": AVISO_DE_PERMISO,
+    "service-not-allowed": AVISO_DE_PERMISO,
+    "audio-capture": AVISO_SIN_MICROFONO,
     network: "El dictado necesita internet. Revisá la conexión o escribí la frase.",
     "no-speech": "No te escuché. Probá otra vez o escribí la frase.",
   };
@@ -933,10 +944,42 @@ if (voz) {
     apagarOnda();
   };
 
+  // Estado del permiso: «granted», «denied», «prompt» o null si el navegador
+  // no sabe informarlo.
+  const estadoDelMicrofono = async () => {
+    if (!navigator.permissions || !navigator.permissions.query) return null;
+    try {
+      return (await navigator.permissions.query({ name: "microphone" })).state;
+    } catch (_) {
+      return null;
+    }
+  };
+
+  // Pide el permiso antes de dictar y devuelve el aviso a mostrar, o null si se
+  // puede hablar. El micrófono se cierra en el acto: mientras se habla lo usa
+  // solo el reconocimiento.
+  const pedirPermiso = async () => {
+    if (!window.isSecureContext || !navigator.mediaDevices) return AVISO_SIN_HTTPS;
+    const estado = await estadoDelMicrofono();
+    if (estado === "denied") return AVISO_DE_PERMISO;
+    if (estado === "granted") return null;
+    try {
+      const medios = await navigator.mediaDevices.getUserMedia({ audio: true });
+      medios.getTracks().forEach((pista) => pista.stop());
+      return null;
+    } catch (error) {
+      return error && error.name === "NotAllowedError" ? AVISO_DE_PERMISO : AVISO_SIN_MICROFONO;
+    }
+  };
+
   const Reconocimiento = window.SpeechRecognition || window.webkitSpeechRecognition;
 
   if (Reconocimiento) {
     micro.hidden = false;
+    // Con el permiso ya negado se dice qué activar sin esperar un toque.
+    estadoDelMicrofono().then((estado) => {
+      if (estado === "denied") mostrarEstado(AVISO_DE_PERMISO);
+    });
     const reconocedor = new Reconocimiento();
     reconocedor.lang = "es-AR";
     reconocedor.interimResults = true;
@@ -1061,7 +1104,7 @@ if (voz) {
       terminarEscucha();
     };
 
-    micro.addEventListener("click", () => {
+    micro.addEventListener("click", async () => {
       if (escuchando) {
         detenerEscucha();
         return;
@@ -1070,6 +1113,12 @@ if (voz) {
       errorGrave = false;
       dicho = "";
       hablo = false;
+      // Antes de dictar se pide el permiso. Si no se puede, se explica qué tocar.
+      const aviso = await pedirPermiso();
+      if (aviso) {
+        mostrarEstado(aviso);
+        return;
+      }
       escuchando = true;
       micro.setAttribute("aria-pressed", "true");
       micro.classList.add("voz__micro--activo");
