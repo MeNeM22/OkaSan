@@ -619,7 +619,10 @@ def test_el_inicio_permite_dictar_desde_la_barra(tmp_path):
     assert 'data-voz-ejemplo="Guardá carne picada en el freezer"' in texto
     # El panel de la barra es el único bloque de voz: dos copias romperían los ids.
     assert texto.count('id="voz"') == 1
-    assert texto.index('class="barra-voz"') < texto.index("</header>")
+    # La burbuja va al pie de la ventana: fuera del encabezado y después del
+    # contenido, así queda a la vista sin moverse con la barra.
+    assert texto.index("</header>") < texto.index('class="barra-voz"')
+    assert texto.index("</main>") < texto.index('class="barra-voz"')
 
 
 def test_al_parar_el_dictado_la_frase_se_interpreta_una_sola_vez(tmp_path):

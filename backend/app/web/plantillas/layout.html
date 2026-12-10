@@ -32,18 +32,7 @@
         </nav>
         {% endif %}
         <div class="barra__acciones">
-          {% if not sin_hogar %}
-          <details class="barra-voz">
-            <summary
-              class="barra-voz__boton"
-              title="Dictar una frase"
-              aria-label="Dictar una frase"
-            >
-              <span aria-hidden="true">🎙</span>
-              <span class="barra-voz__texto">Dictar</span>
-            </summary>
-          </details>
-          {% endif %} {% if link_hogar %}
+          {% if link_hogar %}
           <details class="compartir">
             <summary class="compartir__boton">
               <span aria-hidden="true">🔗</span>
@@ -105,6 +94,19 @@
     </main>
 
     <footer class="pie contenedor">OkaSan · todo lo de casa, en un solo lugar</footer>
+
+    {% if not sin_hogar %}
+    <details class="barra-voz">
+      <summary
+        class="barra-voz__boton"
+        title="Dictar una frase"
+        aria-label="Dictar una frase"
+      >
+        <span class="barra-voz__icono" aria-hidden="true">🎙</span>
+        <span class="barra-voz__texto">Dictar</span>
+      </summary>
+    </details>
+    {% endif %}
 
     <script src="/web/estatico/formularios.js"></script>
     <script src="/web/estatico/efectos.js"></script>

@@ -370,7 +370,8 @@ body {
 }
 
 .principal {
-  padding: 2.2rem 0 4rem;
+  /* El pie deja lugar para la burbuja del dictado. */
+  padding: 2.2rem 0 6rem;
 }
 
 .aparecer {
@@ -1673,14 +1674,15 @@ select:focus-visible {
     width: auto;
   }
 
-  /* En el celular la ventana usa casi todo el ancho y se desplaza por dentro
-     si el contenido no entra. */
-  .barra-voz__boton {
-    padding: 0.5rem 0.7rem;
+  /* La burbuja queda bien al alcance del pulgar y la ventana usa casi todo el
+     ancho, desplazándose por dentro si el contenido no entra. */
+  .barra-voz {
+    right: 0.9rem;
+    bottom: max(0.9rem, env(safe-area-inset-bottom));
   }
 
-  .barra-voz__texto {
-    display: none;
+  .barra-voz__boton {
+    padding: 0.5rem 1rem 0.5rem 0.5rem;
   }
 
   .barra-voz__panel {
@@ -1967,15 +1969,62 @@ html.dictando {
 }
 
 .compartir__boton:hover,
-.barra-voz__boton:hover,
-.compartir[open] .compartir__boton,
-.barra-voz[open] .barra-voz__boton {
+.compartir[open] .compartir__boton {
   color: var(--primario);
   border-color: var(--primario);
 }
 
+/* La burbuja: redonda, con el color de la marca y un halo que la hace notoria
+   sin tapar la página. */
+.barra-voz__boton {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.55rem 1.1rem 0.55rem 0.55rem;
+  border: 0;
+  border-radius: 999px;
+  background: var(--primario);
+  color: var(--texto-inverso);
+  font: inherit;
+  font-size: 0.95rem;
+  font-weight: 800;
+  cursor: pointer;
+  list-style: none;
+  user-select: none;
+  box-shadow: var(--sombra-boton-hover);
+  transition: transform 0.2s var(--curva), background 0.2s;
+}
+
+.barra-voz__boton:hover,
 .barra-voz[open] .barra-voz__boton {
-  background: var(--activo-fondo);
+  background: var(--primario-oscuro);
+  transform: translateY(-2px);
+}
+
+.barra-voz__boton::after {
+  content: "";
+  position: absolute;
+  inset: -5px;
+  border: 2px solid var(--primario);
+  border-radius: inherit;
+  opacity: 0.35;
+  animation: halo-burbuja 3.2s ease-in-out infinite;
+  pointer-events: none;
+}
+
+@keyframes halo-burbuja {
+  50% { transform: scale(1.09); opacity: 0; }
+}
+
+.barra-voz__icono {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.18);
+  font-size: 1.1rem;
 }
 
 /* La ventana cubre la página con un vidrio suave: un desenfoque leve y un
