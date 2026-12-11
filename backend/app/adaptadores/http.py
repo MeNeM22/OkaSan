@@ -26,7 +26,11 @@ from app.domain.errores import (
 )
 from app.domain.tareas import EstadoTarea, Persona, Tarea
 from app.infraestructura.errores import ErrorDeDatosGuardados
-from app.infraestructura.mapper import comida_a_datos, estado_a_datos, tarea_a_datos
+from app.infraestructura.mapper import (
+    comida_a_datos,
+    estado_a_datos_por_medio,
+    tarea_a_datos,
+)
 from app.puertos import RepositorioEstado
 from app.resolucion_hogar import (
     CookieDelHogar,
@@ -209,7 +213,7 @@ def _crear_app(
 
     @app.get("/estado")
     def get_estado(request: Request) -> dict[str, Any]:
-        return estado_a_datos(servicio_del_hogar(request).get_estado())
+        return estado_a_datos_por_medio(servicio_del_hogar(request).get_estado())
 
     @app.post("/voz/interpretar")
     def interpretar_voz(entrada: VozEntrada) -> dict[str, Any]:

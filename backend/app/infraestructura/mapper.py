@@ -3,6 +3,10 @@
 El dominio no conoce este archivo: aquí solo se usan sus getters para escribir
 y sus operaciones de creación/restauración para leer. El puntero `_contenedor`
 de cada comida no se guarda: se reconstruye al cargar.
+
+Los datos de la versión 1 tenían una sola heladera y un solo freezer, sin
+nombre. Al cargarlos se convierten en un único aparato «Heladera» con los dos
+compartimientos, así ningún hogar existente pierde comidas ni fechas.
 """
 
 from __future__ import annotations
@@ -10,16 +14,25 @@ from __future__ import annotations
 from datetime import date
 from typing import Any
 
+from app.domain.aparato import Aparato
 from app.domain.comidas import Comida, TipoComida, Unidad
 from app.domain.comidas.catalogo import CAMPO_EXTRA_POR_TIPO, CLASES_POR_TIPO
+from app.domain.comidas.conservacion import MedioConservacion
 from app.domain.contenedor_comida import ContenedorComida
 from app.domain.errores import DominioError
 from app.domain.fechas import parsear_fecha_iso
-from app.domain.tareas import EstadoTarea, Persona, Tarea
+from app.domain.medios import NOMBRE_CONTENEDOR_POR_MEDIO
+from app.domain.tareas import EstadoTarea, ListaDeTareas, Persona, Tarea
 from app.estado import Estado
 from app.infraestructura.errores import ErrorDeDatosGuardados
 
-VERSION_FORMATO = 1
+VERSION_FORMATO = 2
+VERSION_UN_SOLO_ESPACIO = 1
+
+# Los datos viejos no tenían id de aparato. Este es válido y estable: si el
+# hogar se vuelve a guardar, el aparato migrado conserva su identidad.
+ID_APARATO_HEREDADO = "00000000"
+NOMBRE_APARATO_HEREDADO = "Heladera"
 
 
 def _fecha_a_texto(fecha: date | None) -> str | None:
@@ -144,17 +157,41 @@ def datos_a_tarea(datos: dict[str, Any]) -> Tarea:
     )
 
 
+def aparato_a_datos(aparato: Aparato) -> dict[str, Any]:
+    """Convierte un aparato y sus compartimientos en datos simples."""
+    datos: dict[str, Any] = {
+        "id": aparato.get_id(),
+        "nombre": aparato.get_nombre(),
+    }
+    for medio, contenedor in aparato.contenedores().items():
+        datos[medio.value] = [comida_a_datos(comida) for comida in contenedor.get_comidas()]
+    return datos
+
+
 def estado_a_datos(estado: Estado) -> dict[str, Any]:
     """Convierte el estado completo en un diccionario listo para JSON."""
+    return {
+        "version": VERSION_FORMATO,
+        "aparatos": [aparato_a_datos(aparato) for aparato in estado.get_aparatos()],
+        "tareas": [tarea_a_datos(tarea) for tarea in estado.tareas.get_tareas()],
+    }
+
+
+def estado_a_datos_por_medio(estado: Estado) -> dict[str, Any]:
+    """Forma plana de la API anterior: todas las comidas de cada medio.
+
+    La API todavía no elige aparato. Esta vista junta los compartimientos de
+    todos los aparatos para que ninguna comida quede fuera de la respuesta.
+    """
     datos: dict[str, Any] = {"version": VERSION_FORMATO}
-    for nombre, contenedor in estado.contenedores().items():
-        datos[nombre] = [comida_a_datos(comida) for comida in contenedor.get_comidas()]
+    for medio, nombre in NOMBRE_CONTENEDOR_POR_MEDIO.items():
+        datos[nombre] = [comida_a_datos(comida) for comida in estado.get_comidas(medio)]
     datos["tareas"] = [tarea_a_datos(tarea) for tarea in estado.tareas.get_tareas()]
     return datos
 
 
 def _cargar_comidas(
-    datos: dict[str, Any], nombre: str, destino: ContenedorComida
+    comidas_guardadas: list[Any], destino: ContenedorComida
 ) -> None:
     """Restaura comidas y combina las que tienen el mismo nombre normalizado.
 
@@ -162,7 +199,7 @@ def _cargar_comidas(
     se consideran la misma comida. Al cargarlas se suman sus cantidades para
     no perder unidades y se conserva la fecha de vencimiento más próxima.
     """
-    for dato in _leer_lista(datos, nombre):
+    for dato in comidas_guardadas:
         comida = datos_a_comida(dato)
         existente = destino.get_comida_por_nombre(comida.get_nombre())
         if existente is not None:
@@ -171,23 +208,69 @@ def _cargar_comidas(
         destino.restaurar_comida(comida)
 
 
+def _cargar_aparato(datos: dict[str, Any]) -> Aparato:
+    """Reconstruye un aparato con los compartimientos que tenga guardados."""
+    if not isinstance(datos, dict):
+        raise ErrorDeDatosGuardados("Cada aparato guardado debe ser un objeto")
+    nombre = _leer_texto(datos, "nombre")
+    aparato_id = _leer_texto(datos, "id")
+    medios = [
+        medio
+        for medio in MedioConservacion
+        if isinstance(datos.get(medio.value), list)
+    ]
+    if not medios:
+        raise ErrorDeDatosGuardados(f"El aparato '{nombre}' no tiene compartimientos")
+    aparato = Aparato.crear(
+        nombre,
+        id=aparato_id,
+        frio=MedioConservacion.REFRIGERADA in medios,
+        freezer=MedioConservacion.CONGELADA in medios,
+    )
+    for medio in medios:
+        _cargar_comidas(_leer_lista(datos, medio.value), aparato.get_contenedor(medio))
+    return aparato
+
+
+def _tareas_desde_datos(datos: dict[str, Any]) -> ListaDeTareas:
+    tareas = ListaDeTareas()
+    for dato in _leer_lista(datos, "tareas"):
+        tareas.agregar_tarea(datos_a_tarea(dato))
+    return tareas
+
+
+def _estado_de_version_uno(datos: dict[str, Any]) -> Estado:
+    """Los datos viejos: una heladera y un freezer sin nombre."""
+    aparato = Aparato.crear(
+        NOMBRE_APARATO_HEREDADO, id=ID_APARATO_HEREDADO
+    )
+    _cargar_comidas(
+        _leer_lista(datos, "heladera"),
+        aparato.get_contenedor(MedioConservacion.REFRIGERADA),
+    )
+    _cargar_comidas(
+        _leer_lista(datos, "freezer"),
+        aparato.get_contenedor(MedioConservacion.CONGELADA),
+    )
+    return Estado(aparatos=[aparato], tareas=_tareas_desde_datos(datos))
+
+
 def datos_a_estado(datos: dict[str, Any]) -> Estado:
     """Reconstruye el estado completo respetando las fechas guardadas."""
     if not isinstance(datos, dict):
         raise ErrorDeDatosGuardados("Los datos guardados deben ser un objeto")
 
     version = _leer_campo(datos, "version")
-    if version != VERSION_FORMATO:
-        raise ErrorDeDatosGuardados(
-            f"Versión de datos {version!r}, se esperaba {VERSION_FORMATO}"
-        )
-
-    estado = Estado()
     try:
-        for nombre, contenedor in estado.contenedores().items():
-            _cargar_comidas(datos, nombre, contenedor)
-        for dato in _leer_lista(datos, "tareas"):
-            estado.tareas.agregar_tarea(datos_a_tarea(dato))
+        if version == VERSION_UN_SOLO_ESPACIO:
+            return _estado_de_version_uno(datos)
+        if version != VERSION_FORMATO:
+            raise ErrorDeDatosGuardados(
+                f"Versión de datos {version!r}, se esperaba {VERSION_FORMATO}"
+            )
+        aparatos = [_cargar_aparato(dato) for dato in _leer_lista(datos, "aparatos")]
+        return Estado(aparatos=aparatos, tareas=_tareas_desde_datos(datos))
+    except ErrorDeDatosGuardados:
+        raise
     except (DominioError, KeyError, TypeError, ValueError) as exc:
         raise ErrorDeDatosGuardados(f"Datos guardados inválidos: {exc}") from exc
-    return estado
