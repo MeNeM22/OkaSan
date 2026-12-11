@@ -57,6 +57,40 @@ def test_agregar_comida_se_guarda_y_otra_sesion_la_ve(tmp_path):
     assert [comida["nombre"] for comida in comidas] == ["Bife"]
 
 
+def test_la_api_puede_elegir_el_equipo(tmp_path):
+    repositorio = repositorio_de(tmp_path)
+    cliente = cliente_api(repositorio)
+    cliente.post(
+        "/web/aparatos/nueva",
+        data={"nombre": "Freezer garage", "compartimiento": "freezer"},
+    )
+    estado = ServicioHogar(repositorio, HOGAR_TEST).get_estado()
+    cocina, garage = estado.get_aparatos()
+
+    alta = cliente.post(
+        "/comidas",
+        json={
+            "nombre": "Helado",
+            "cantidad": 1,
+            "medio": "congelada",
+            "tipo": "otro",
+            "aparato": garage.get_id(),
+        },
+    )
+
+    assert alta.status_code == 201
+    assert cliente.get(
+        "/comidas", params={"medio": "congelada", "aparato": garage.get_id()}
+    ).json()[0]["nombre"] == "Helado"
+    assert cliente.get(
+        "/comidas", params={"medio": "congelada", "aparato": cocina.get_id()}
+    ).json() == []
+    assert cliente.delete(
+        "/comidas/Helado",
+        params={"medio": "congelada", "aparato": garage.get_id()},
+    ).status_code == 200
+
+
 def test_agregar_misma_comida_suma_la_cantidad(tmp_path):
     cliente = cliente_api(repositorio_de(tmp_path))
     cuerpo = {

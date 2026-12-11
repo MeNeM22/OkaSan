@@ -59,6 +59,7 @@ class ComidaEntrada(BaseModel):
     cantidad: int = Field(gt=0)
     unidad: Unidad = Unidad.UNIDADES
     medio: MedioConservacion
+    aparato: str | None = None
     fecha_vencimiento: date | None = None
     tipo: TipoComida = TipoComida.OTRO
     origen: str | None = None
@@ -71,6 +72,7 @@ class MovimientoEntrada(BaseModel):
     nombre: str
     desde: MedioConservacion
     hacia: MedioConservacion
+    aparato: str | None = None
 
 
 class TareaEntrada(BaseModel):
@@ -239,14 +241,20 @@ def _crear_app(
         }
 
     @app.get("/comidas")
-    def listar_comidas(request: Request, medio: MedioConservacion) -> list[dict[str, Any]]:
-        comidas = servicio_del_hogar(request).get_comidas_ordenadas_por_vencimiento(medio)
+    def listar_comidas(
+        request: Request, medio: MedioConservacion, aparato: str | None = None
+    ) -> list[dict[str, Any]]:
+        comidas = servicio_del_hogar(request).get_comidas_ordenadas_por_vencimiento(
+            medio, aparato_id=aparato
+        )
         return [_datos_comida_api(comida) for comida in comidas]
 
     @app.post("/comidas", status_code=201)
     def agregar_comida(request: Request, entrada: ComidaEntrada) -> dict[str, Any]:
         comida = _crear_comida(entrada)
-        servicio_del_hogar(request).agregar_comida(comida, medio=entrada.medio)
+        servicio_del_hogar(request).agregar_comida(
+            comida, medio=entrada.medio, aparato_id=entrada.aparato
+        )
         return _datos_comida_api(comida)
 
     @app.post("/comidas/mover")
@@ -255,6 +263,7 @@ def _crear_app(
             entrada.nombre,
             desde=entrada.desde,
             hacia=entrada.hacia,
+            aparato_id=entrada.aparato,
         )
         return _datos_comida_api(movida)
 
@@ -263,8 +272,13 @@ def _crear_app(
         request: Request,
         nombre: str,
         medio: MedioConservacion,
+        aparato: str | None = None,
     ) -> dict[str, Any]:
-        return _datos_comida_api(servicio_del_hogar(request).quitar_comida(nombre, medio=medio))
+        return _datos_comida_api(
+            servicio_del_hogar(request).quitar_comida(
+                nombre, medio=medio, aparato_id=aparato
+            )
+        )
 
     @app.get("/tareas")
     def listar_tareas(request: Request) -> list[dict[str, Any]]:
