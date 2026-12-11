@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from datetime import date
 
-from app.domain.comidas import Comida, TipoComida
+from app.domain.comidas import Comida, TipoComida, Unidad
 from app.domain.comidas.catalogo import CAMPO_EXTRA_POR_TIPO, CLASES_POR_TIPO
 
 
@@ -18,6 +18,7 @@ def fabricar_comida(
     *,
     nombre: str,
     cantidad: int,
+    unidad: Unidad = Unidad.UNIDADES,
     fecha_vencimiento: date | None = None,
     origen: str | None = None,
     temporada: str | None = None,
@@ -26,6 +27,7 @@ def fabricar_comida(
     datos: dict[str, object] = {
         "nombre": nombre,
         "cantidad": cantidad,
+        "unidad": unidad,
         "fecha_vencimiento": fecha_vencimiento,
     }
     extras = {"origen": origen, "temporada": temporada}

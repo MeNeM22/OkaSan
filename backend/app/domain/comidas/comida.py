@@ -12,6 +12,7 @@ from app.domain.comidas.conservacion import (
     plazo_recomendado,
 )
 from app.domain.comidas.tipo_comida import TipoComida
+from app.domain.comidas.unidad import Unidad
 from app.domain.errores import (
     CantidadInvalidaError,
     ComidaEnUsoError,
@@ -53,6 +54,7 @@ class Comida:
     _nombre: str
     _fecha_vencimiento: date | None
     _cantidad: int
+    _unidad: Unidad = Unidad.UNIDADES
     _tipo: TipoComida = field(init=False, default=TipoComida.OTRO)
     _fecha_es_estimada: bool = field(init=False, default=False)
     _contenedor: ContenedorComida | None = field(
@@ -64,6 +66,7 @@ class Comida:
             self._nombre, NombreInvalidoError, "El nombre de la comida"
         )
         _validar_cantidad(self._cantidad, "La cantidad debe ser mayor a cero")
+        self._unidad = Unidad(self._unidad)
         if self._fecha_vencimiento is not None and not isinstance(self._fecha_vencimiento, date):
             raise FechaVencimientoInvalidaError("La fecha de vencimiento debe ser una fecha")
 
@@ -78,10 +81,13 @@ class Comida:
         nombre: str,
         fecha_vencimiento: date | None = None,
         cantidad: int,
+        unidad: Unidad = Unidad.UNIDADES,
         **campos_constructor: object,
     ) -> Self:
         """Crea una comida, estimando el vencimiento si no se informa."""
-        return cls(nombre, fecha_vencimiento, cantidad, **campos_constructor)
+        return cls(
+            nombre, fecha_vencimiento, cantidad, _unidad=unidad, **campos_constructor
+        )
 
     @classmethod
     def restaurar(
@@ -90,13 +96,16 @@ class Comida:
         nombre: str,
         fecha_vencimiento: date | None,
         cantidad: int,
+        unidad: Unidad = Unidad.UNIDADES,
         fecha_es_estimada: bool = False,
         **campos_constructor: object,
     ) -> Self:
         """Reconstruye una comida ya guardada, sin volver a estimar su fecha."""
         if not isinstance(fecha_es_estimada, bool):
             raise FechaEstimadaInvalidaError("La fecha estimada debe ser verdadero o falso")
-        comida = cls(nombre, fecha_vencimiento, cantidad, **campos_constructor)
+        comida = cls(
+            nombre, fecha_vencimiento, cantidad, _unidad=unidad, **campos_constructor
+        )
         comida._fecha_es_estimada = fecha_es_estimada
         return comida
 
@@ -108,6 +117,9 @@ class Comida:
 
     def get_cantidad(self) -> int:
         return self._cantidad
+
+    def get_unidad(self) -> Unidad:
+        return self._unidad
 
     def get_tipo(self) -> TipoComida:
         return self._tipo
@@ -162,8 +174,11 @@ class Comida:
         if (
             not mismo_nombre(self.get_nombre(), otra.get_nombre())
             or self.get_tipo() is not otra.get_tipo()
+            or self.get_unidad() is not otra.get_unidad()
         ):
-            raise ComidasDistintasError("Solo se puede combinar comida del mismo nombre y tipo")
+            raise ComidasDistintasError(
+                "Solo se puede combinar comida del mismo nombre y tipo, con la misma unidad"
+            )
 
         self.aumentar_cantidad(otra.get_cantidad())
         otra_fecha = otra.get_fecha_vencimiento()

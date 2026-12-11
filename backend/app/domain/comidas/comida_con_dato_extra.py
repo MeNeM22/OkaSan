@@ -7,6 +7,7 @@ from datetime import date
 from typing import Self
 
 from app.domain.comidas.comida import Comida, validar_texto_opcional
+from app.domain.comidas.unidad import Unidad
 
 
 @dataclass(slots=True)
@@ -38,12 +39,14 @@ class ComidaConDatoExtra(Comida):
         nombre: str,
         fecha_vencimiento: date | None = None,
         cantidad: int,
+        unidad: Unidad = Unidad.UNIDADES,
         **campo_extra: object,
     ) -> Self:
         return super(ComidaConDatoExtra, cls).crear(
             nombre=nombre,
             fecha_vencimiento=fecha_vencimiento,
             cantidad=cantidad,
+            unidad=unidad,
             **cls._campos_constructor(campo_extra),
         )
 
@@ -54,6 +57,7 @@ class ComidaConDatoExtra(Comida):
         nombre: str,
         fecha_vencimiento: date | None,
         cantidad: int,
+        unidad: Unidad = Unidad.UNIDADES,
         fecha_es_estimada: bool = False,
         **campo_extra: object,
     ) -> Self:
@@ -61,6 +65,7 @@ class ComidaConDatoExtra(Comida):
             nombre=nombre,
             fecha_vencimiento=fecha_vencimiento,
             cantidad=cantidad,
+            unidad=unidad,
             fecha_es_estimada=fecha_es_estimada,
             **cls._campos_constructor(campo_extra),
         )

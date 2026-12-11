@@ -14,7 +14,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
 from app.adaptadores.fabricas_comida import fabricar_comida
-from app.domain.comidas import Comida, TipoComida
+from app.domain.comidas import Comida, TipoComida, Unidad
 from app.domain.comidas.conservacion import MedioConservacion
 from app.domain.errores import (
     ComidaEnUsoError,
@@ -53,6 +53,7 @@ class ComidaEntrada(BaseModel):
 
     nombre: str
     cantidad: int = Field(gt=0)
+    unidad: Unidad = Unidad.UNIDADES
     medio: MedioConservacion
     fecha_vencimiento: date | None = None
     tipo: TipoComida = TipoComida.OTRO
@@ -101,6 +102,7 @@ def _crear_comida(entrada: ComidaEntrada) -> Comida:
         entrada.tipo,
         nombre=entrada.nombre,
         cantidad=entrada.cantidad,
+        unidad=entrada.unidad,
         fecha_vencimiento=entrada.fecha_vencimiento,
         origen=entrada.origen,
         temporada=entrada.temporada,

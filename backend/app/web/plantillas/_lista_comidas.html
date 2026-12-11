@@ -74,13 +74,10 @@
           >
             <td>{{ comida.nombre }}</td>
             <td>{{ comida.tipo_texto }}</td>
-            <td>{{ comida.cantidad }}</td>
+            <td>{{ comida.cantidad_texto }}</td>
             <td>
               {% if comida.fecha_vencimiento %}
                 {{ comida.fecha_vencimiento }}
-                {% if comida.fecha_es_estimada %}
-                <span class="etiqueta etiqueta--estimada">estimada</span>
-                {% endif %}
               {% endif %}
               <span class="etiqueta {{ comida.vencimiento_clase }}">
                 {{ comida.vencimiento_texto }}
@@ -103,7 +100,14 @@
                 >
                   <input type="hidden" name="nombre" value="{{ comida.nombre }}" />
                   <input type="hidden" name="medio" value="{{ vista.medio.value }}" />
-                  <button type="submit" class="boton boton--peligro boton--chico">Quitar</button>
+                  <button
+                    type="submit"
+                    class="boton--quitar"
+                    aria-label="Quitar {{ comida.nombre }}"
+                    title="Quitar {{ comida.nombre }}"
+                  >
+                    ×
+                  </button>
                 </form>
               </div>
             </td>

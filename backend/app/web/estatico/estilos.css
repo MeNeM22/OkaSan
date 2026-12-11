@@ -518,6 +518,29 @@ body {
   font-size: 0.8rem;
 }
 
+/* Quitar es una cruz redonda: entra en el pulgar y no ocupa una celda entera. */
+.boton--quitar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--peligro-oscuro);
+  font-size: 1.3rem;
+  line-height: 1;
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s;
+}
+
+.boton--quitar:hover {
+  background: var(--coral);
+  color: var(--texto-inverso);
+}
+
 button:focus-visible,
 .boton:focus-visible,
 a:focus-visible,
@@ -1790,6 +1813,12 @@ select:focus-visible {
 
   .tabla .acciones form {
     flex: 1 1 45%;
+  }
+
+  /* La cruz no se estira: queda chica y alineada a la derecha. */
+  .tabla .acciones form:has(.boton--quitar) {
+    flex: 0 0 auto;
+    margin-left: auto;
   }
 
   .tabla .acciones .boton {

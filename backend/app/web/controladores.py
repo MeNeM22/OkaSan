@@ -22,7 +22,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
 from app.adaptadores.fabricas_comida import fabricar_comida
-from app.domain.comidas import Comida, TipoComida
+from app.domain.comidas import Comida, TipoComida, Unidad
 from app.domain.comidas.conservacion import MedioConservacion
 from app.domain.errores import DominioError
 from app.domain.fechas import parsear_fecha_iso
@@ -82,6 +82,10 @@ ETIQUETAS_MEDIO: dict[MedioConservacion, str] = {
     MedioConservacion.REFRIGERADA: "Heladera",
     MedioConservacion.CONGELADA: "Freezer",
 }
+ETIQUETAS_UNIDAD: dict[Unidad, str] = {
+    Unidad.UNIDADES: "Unidades",
+    Unidad.GRAMOS: "Gramos",
+}
 ETIQUETAS_ESTADO: dict[EstadoTarea, str] = {
     EstadoTarea.PENDIENTE: "Pendiente",
     EstadoTarea.EN_CURSO: "En curso",
@@ -99,6 +103,7 @@ def _opciones_formulario[E: StrEnum](etiquetas: dict[E, str]) -> list[dict[str, 
 MEDIOS: list[tuple[MedioConservacion, str]] = list(ETIQUETAS_MEDIO.items())
 TIPOS_FORMULARIO = _opciones_formulario(ETIQUETAS_TIPO)
 MEDIOS_FORMULARIO = _opciones_formulario(ETIQUETAS_MEDIO)
+UNIDADES_FORMULARIO = _opciones_formulario(ETIQUETAS_UNIDAD)
 # Cada columna del tablero. El orden es el de la vida de una tarea: se empieza,
 # se hace y se termina. `detalle` solo ayuda a entender la columna.
 COLUMNAS_TABLERO = [
@@ -181,6 +186,7 @@ def registrar_web(app: FastAPI) -> None:
         cantidad: Annotated[str, Form()],
         tipo: Annotated[str, Form()],
         medio: Annotated[str, Form()],
+        unidad: Annotated[str, Form()] = Unidad.UNIDADES.value,
         fecha_vencimiento: Annotated[str, Form()] = "",
         origen: Annotated[str, Form()] = "",
         temporada: Annotated[str, Form()] = "",
@@ -188,6 +194,7 @@ def registrar_web(app: FastAPI) -> None:
         valores = {
             "nombre": nombre,
             "cantidad": cantidad,
+            "unidad": unidad,
             "tipo": tipo,
             "medio": medio,
             "fecha_vencimiento": fecha_vencimiento,
@@ -497,6 +504,7 @@ def _pagina_comida_nueva(
             "valores": valores if valores is not None else _valores_comida_vacios(),
             "tipos": TIPOS_FORMULARIO,
             "medios": MEDIOS_FORMULARIO,
+            "unidades": UNIDADES_FORMULARIO,
             "error": error,
         },
         codigo,
@@ -582,6 +590,7 @@ def _vista_comida(comida: Comida, medio: MedioConservacion) -> dict[str, Any]:
     datos["tipo_texto"] = ETIQUETAS_TIPO[TipoComida(datos["tipo"])]
     datos["destino"] = ETIQUETAS_MEDIO[destino]
     datos["medio_opuesto"] = destino.value
+    datos["cantidad_texto"] = comida.get_unidad().texto(comida.get_cantidad())
     dias = comida.dias_para_vencer()
     datos.update(_etiqueta_vencimiento(dias))
     # Buscar y filtrar en el navegador: la fila lleva todo lo que se consulta.
@@ -632,6 +641,7 @@ def _valores_comida_vacios() -> dict[str, str]:
     return {
         "nombre": "",
         "cantidad": "1",
+        "unidad": Unidad.UNIDADES.value,
         "tipo": TipoComida.OTRO.value,
         "medio": MedioConservacion.REFRIGERADA.value,
         "fecha_vencimiento": "",
@@ -656,6 +666,7 @@ def _comida_del_formulario(valores: dict[str, str]) -> tuple[Comida, MedioConser
         tipo,
         nombre=valores["nombre"],
         cantidad=cantidad,
+        unidad=_valor_desde_texto(Unidad, valores["unidad"], "Unidad"),
         fecha_vencimiento=_fecha_desde_texto(valores["fecha_vencimiento"]),
         origen=valores["origen"] or None,
         temporada=valores["temporada"] or None,

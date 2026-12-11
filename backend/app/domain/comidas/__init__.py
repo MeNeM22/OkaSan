@@ -9,6 +9,7 @@ from app.domain.comidas.lacteo import Lacteo
 from app.domain.comidas.pasta import Pasta
 from app.domain.comidas.pescado import Pescado
 from app.domain.comidas.tipo_comida import TipoComida
+from app.domain.comidas.unidad import Unidad
 from app.domain.comidas.verdura import Verdura
 
 __all__ = [
@@ -21,6 +22,7 @@ __all__ = [
     "Pasta",
     "Pescado",
     "TipoComida",
+    "Unidad",
     "Verdura",
     "estimar_vencimiento",
 ]

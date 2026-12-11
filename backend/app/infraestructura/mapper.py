@@ -10,7 +10,7 @@ from __future__ import annotations
 from datetime import date
 from typing import Any
 
-from app.domain.comidas import Comida, TipoComida
+from app.domain.comidas import Comida, TipoComida, Unidad
 from app.domain.comidas.catalogo import CAMPO_EXTRA_POR_TIPO, CLASES_POR_TIPO
 from app.domain.contenedor_comida import ContenedorComida
 from app.domain.errores import DominioError
@@ -63,12 +63,24 @@ def _leer_bool(datos: dict[str, Any], nombre: str, por_defecto: bool = False) ->
     return valor
 
 
+def _leer_unidad(datos: dict[str, Any]) -> Unidad:
+    """Lee la unidad; los datos viejos no la tienen y cuentan unidades."""
+    valor = datos.get("unidad", Unidad.UNIDADES.value)
+    if not isinstance(valor, str):
+        raise ErrorDeDatosGuardados("El campo 'unidad' debe ser texto")
+    try:
+        return Unidad(valor)
+    except ValueError as error:
+        raise ErrorDeDatosGuardados(f"Unidad guardada desconocida: {valor}") from error
+
+
 def comida_a_datos(comida: Comida) -> dict[str, Any]:
     """Convierte una comida en datos simples, sin incluir su contenedor."""
     datos: dict[str, Any] = {
         "nombre": comida.get_nombre(),
         "fecha_vencimiento": _fecha_a_texto(comida.get_fecha_vencimiento()),
         "cantidad": comida.get_cantidad(),
+        "unidad": comida.get_unidad().value,
         "tipo": comida.get_tipo().value,
         "fecha_es_estimada": comida.get_fecha_es_estimada(),
     }
@@ -92,6 +104,7 @@ def datos_a_comida(datos: dict[str, Any]) -> Comida:
         "nombre": _leer_texto(datos, "nombre"),
         "fecha_vencimiento": _texto_a_fecha(_leer_campo(datos, "fecha_vencimiento")),
         "cantidad": _leer_campo(datos, "cantidad"),
+        "unidad": _leer_unidad(datos),
         "fecha_es_estimada": _leer_bool(datos, "fecha_es_estimada"),
     }
     campo = CAMPO_EXTRA_POR_TIPO.get(tipo)

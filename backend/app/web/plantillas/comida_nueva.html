@@ -20,7 +20,8 @@
     <form class="formulario" method="post" action="/web/comidas/nueva" novalidate>
       <div class="formulario__rejilla">
 {{ campo_texto('nombre', 'Nombre', valores.nombre, '        ', placeholder='Ej: Bife de chorizo', requerido=true) }}
-{{ campo_texto('cantidad', 'Cantidad', valores.cantidad, '        ', tipo='number', requerido=true, atributos_input='min="1"') }}
+{{ campo_texto('cantidad', 'Cantidad', valores.cantidad, '        ', tipo='number', requerido=true, atributos_input='min="1"', ayuda='En gramos, escribí el peso: por ejemplo 500.') }}
+{{ campo_select('unidad', 'Unidad', unidades, valores.unidad, '        ') }}
 {{ campo_select('tipo', 'Tipo', tipos, valores.tipo, '        ') }}
 {{ campo_select('medio', 'Medio', medios, valores.medio, '        ') }}
 {{ campo_texto('origen', 'Origen', valores.origen, '        ', placeholder='Ej: mar', atributos='id="campo-origen" ' ~ ('hidden' if valores.tipo != 'pescado' else '')) }}

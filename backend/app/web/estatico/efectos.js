@@ -707,6 +707,63 @@ if (ORDEN_AREAS.includes(areaActual)) {
   });
 }
 
+// 8b. Cambiar de área deslizando el dedo: un tirón horizontal sobre la página
+// abre la sección anterior o la siguiente, igual que tocar su botón en la
+// barra. Las zonas que ya se deslizan solas (tablero, paneles de comidas,
+// tablas) y los campos quedan afuera para no robarles el gesto.
+if (ORDEN_AREAS.includes(areaActual)) {
+  const ZONA_CON_GESTO_PROPIO =
+    ".tablero, .paneles-comidas, .desplazable, input, select, textarea, [contenteditable]";
+  const DISTANCIA_MINIMA = 70;
+  const TIEMPO_MAXIMO = 900;
+  let inicioDelToque = null;
+
+  const abrirArea = (direccion) => {
+    const indice = ORDEN_AREAS.indexOf(areaActual) + (direccion === "adelante" ? 1 : -1);
+    const destino = ORDEN_AREAS[indice];
+    if (!destino) return;
+    const enlace = Array.from(document.querySelectorAll(".navegacion .enlace")).find(
+      (candidato) =>
+        AREA_POR_RUTA[
+          new URL(candidato.href, window.location.href).pathname.replace(/\/+$/, "") || "/"
+        ] === destino,
+    );
+    // Se dispara el click para reusar la animación y la marca del botón.
+    enlace?.click();
+  };
+
+  document.addEventListener(
+    "touchstart",
+    (evento) => {
+      if (evento.touches.length !== 1 || evento.target.closest(ZONA_CON_GESTO_PROPIO)) {
+        inicioDelToque = null;
+        return;
+      }
+      const toque = evento.touches[0];
+      inicioDelToque = { x: toque.clientX, y: toque.clientY, cuando: Date.now() };
+    },
+    { passive: true },
+  );
+
+  document.addEventListener(
+    "touchend",
+    (evento) => {
+      if (!inicioDelToque) return;
+      const toque = evento.changedTouches[0];
+      const recorridoX = toque.clientX - inicioDelToque.x;
+      const recorridoY = toque.clientY - inicioDelToque.y;
+      const rapido = Date.now() - inicioDelToque.cuando < TIEMPO_MAXIMO;
+      inicioDelToque = null;
+      if (!rapido) return;
+      if (Math.abs(recorridoX) < DISTANCIA_MINIMA) return;
+      // Tiene que ser claramente horizontal: así un scroll vertical no navega.
+      if (Math.abs(recorridoX) < Math.abs(recorridoY) * 1.5) return;
+      abrirArea(recorridoX < 0 ? "adelante" : "atras");
+    },
+    { passive: true },
+  );
+}
+
 // 8. Voz: dictar una frase, revisar la propuesta y confirmarla.
 // Nada se guarda hasta confirmar. Si el navegador no reconoce voz, el campo de
 // texto sigue funcionando igual; si no hay JavaScript, la página no cambia.
