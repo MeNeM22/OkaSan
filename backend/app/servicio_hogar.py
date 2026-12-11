@@ -49,15 +49,19 @@ class ServicioHogar:
         """Guarda el estado actual; se usa al crear un hogar vacío."""
         self._guardar()
 
-    def get_comidas(self, medio: MedioConservacion) -> list[Comida]:
+    def get_comidas(
+        self, medio: MedioConservacion, *, aparato_id: str | None = None
+    ) -> list[Comida]:
         """Devuelve la copia de comidas de un contenedor."""
-        return self._contenedor(medio).get_comidas()
+        return self._contenedor(medio, aparato_id).get_comidas()
 
     def get_comidas_ordenadas_por_vencimiento(
-        self, medio: MedioConservacion
+        self, medio: MedioConservacion, *, aparato_id: str | None = None
     ) -> list[Comida]:
         """Devuelve las comidas ordenadas: las que vencen antes, primero."""
-        return self._contenedor(medio).get_comidas_ordenadas_por_vencimiento()
+        return self._contenedor(
+            medio, aparato_id
+        ).get_comidas_ordenadas_por_vencimiento()
 
     def get_tareas(self) -> list[Tarea]:
         """Devuelve la copia de la lista de tareas."""
@@ -76,12 +80,20 @@ class ServicioHogar:
     def get_tareas_proximas(self, fecha_actual: date | None = None) -> list[Tarea]:
         return self._ordenar_tareas(self._estado.tareas.tareas_proximas(fecha_actual))
 
-    def agregar_comida(self, comida: Comida, *, medio: MedioConservacion) -> None:
-        self._contenedor(medio).agregar_comida(comida)
+    def agregar_comida(
+        self,
+        comida: Comida,
+        *,
+        medio: MedioConservacion,
+        aparato_id: str | None = None,
+    ) -> None:
+        self._contenedor(medio, aparato_id).agregar_comida(comida)
         self._guardar()
 
-    def quitar_comida(self, nombre: str, *, medio: MedioConservacion) -> Comida:
-        comida = self._contenedor(medio).quitar_comida(nombre)
+    def quitar_comida(
+        self, nombre: str, *, medio: MedioConservacion, aparato_id: str | None = None
+    ) -> Comida:
+        comida = self._contenedor(medio, aparato_id).quitar_comida(nombre)
         self._guardar()
         return comida
 
@@ -91,8 +103,14 @@ class ServicioHogar:
         *,
         desde: MedioConservacion,
         hacia: MedioConservacion,
+        aparato_id: str | None = None,
     ) -> Comida:
-        comida = self._contenedor(desde).mover_comida(nombre, self._contenedor(hacia))
+        # Sin aparato indicado, se mueve dentro del primer equipo que tenga
+        # ese compartimiento: nunca cruza de un equipo a otro sin avisar.
+        destino_id = aparato_id or self._aparato_con(desde)
+        comida = self._contenedor(desde, destino_id).mover_comida(
+            nombre, self._contenedor(hacia, destino_id)
+        )
         self._guardar()
         return comida
 
@@ -156,8 +174,20 @@ class ServicioHogar:
             raise TareaNoEncontradaError(f"No existe la tarea '{nombre}'")
         return tarea
 
-    def _contenedor(self, medio: MedioConservacion) -> ContenedorComida:
-        return self._estado.get_contenedor(medio)
+    def _contenedor(
+        self, medio: MedioConservacion, aparato_id: str | None = None
+    ) -> ContenedorComida:
+        if aparato_id is None:
+            return self._estado.get_contenedor(medio)
+        return self._estado.get_aparato_o_fallar(aparato_id).get_contenedor(medio)
+
+    def _aparato_con(self, medio: MedioConservacion) -> str:
+        for aparato in self._estado.get_aparatos():
+            if aparato.tiene(medio):
+                return aparato.get_id()
+        raise ObjetoInvalidoError(
+            f"Ningún aparato del hogar tiene el compartimiento {medio.value}"
+        )
 
     def _guardar(self) -> None:
         self._repositorio.guardar(self._estado, self._hogar_id)

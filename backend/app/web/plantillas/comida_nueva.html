@@ -12,7 +12,7 @@
     <span class="panel__icono" aria-hidden="true">＋</span>
     <div>
       <h2 class="panel__titulo">Datos de la comida</h2>
-      <p class="panel__subtitulo">Podés cargarla en la heladera o directo en el freezer</p>
+      <p class="panel__subtitulo">Elegí en qué equipo y en qué compartimiento va</p>
     </div>
   </div>
 
@@ -23,7 +23,7 @@
 {{ campo_texto('cantidad', 'Cantidad', valores.cantidad, '        ', tipo='number', requerido=true, atributos_input='min="1"', ayuda='En gramos, escribí el peso: por ejemplo 500.') }}
 {{ campo_select('unidad', 'Unidad', unidades, valores.unidad, '        ') }}
 {{ campo_select('tipo', 'Tipo', tipos, valores.tipo, '        ') }}
-{{ campo_select('medio', 'Medio', medios, valores.medio, '        ') }}
+{{ campo_select('lugar', '¿Dónde?', lugares, valores.lugar, '        ', ayuda='Los equipos y compartimientos de tu hogar.') }}
 {{ campo_texto('origen', 'Origen', valores.origen, '        ', placeholder='Ej: mar', atributos='id="campo-origen" ' ~ ('hidden' if valores.tipo != 'pescado' else '')) }}
 {{ campo_texto('temporada', 'Temporada', valores.temporada, '        ', placeholder='Ej: verano', atributos='id="campo-temporada" ' ~ ('hidden' if valores.tipo not in ['fruta', 'verdura'] else '')) }}
       </div>

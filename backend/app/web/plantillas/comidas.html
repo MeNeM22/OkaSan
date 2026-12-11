@@ -1,21 +1,34 @@
 {% extends "layout.html" %} {% block contenido %}
-{% if not medio_activo %}
 <div class="cabecera aparecer">
   <div>
-    <h1 class="titulo titulo--chico">Comidas</h1>
-    <p class="bajada">
-      Lo que hay en la heladera y en el freezer, con lo que se vence primero arriba.
-    </p>
+    <h1 class="titulo titulo--chico">{{ titulo }}</h1>
+    <p class="bajada">{{ bajada }}</p>
   </div>
   <a class="boton" href="/web/comidas/nueva">Agregar comida <span aria-hidden="true">＋</span></a>
 </div>
+
+{% if equipos|length > 1 or aparato_activo %}
+<nav class="filtros aparecer" aria-label="Cambiar de equipo" style="--retraso: 0.04s">
+  {% if aparato_activo %}
+  <a class="filtro" href="/web/comidas">← Todos los equipos</a>
+  {% endif %} {% for equipo in equipos %}
+  <a
+    class="filtro {% if equipo.activo %}activo{% endif %}"
+    href="/web/comidas?aparato={{ equipo.id }}"
+    {% if equipo.activo %}aria-current="page"{% endif %}
+  >
+    {{ equipo.nombre }}
+  </a>
+  {% endfor %}
+</nav>
+{% endif %}
 
 {% if total_comidas %}
 <div
   class="filtros-busqueda aparecer"
   id="filtros-comidas"
   role="search"
-  style="--retraso: 0.04s"
+  style="--retraso: 0.06s"
 >
   <label class="filtros-busqueda__busqueda">
     <span aria-hidden="true">⌕</span>
@@ -42,20 +55,14 @@
     </button>
   </div>
   <p id="conteo-comidas" class="filtros-busqueda__conteo" aria-live="polite">
-    {{ total_comidas }} comidas
+    {{ total_comidas }} comida{{ '' if total_comidas == 1 else 's' }}
   </p>
 </div>
-{% endif %} {% endif %}
+{% endif %}
 
-{% if medio_activo %}
-{% for vista in vistas %}
-{% include "_lista_comidas.html" %}
-{% endfor %}
-{% else %}
 <div class="paneles-comidas">
   {% for vista in vistas %}
   {% include "_lista_comidas.html" %}
   {% endfor %}
 </div>
-{% endif %}
 {% endblock %}

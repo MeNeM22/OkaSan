@@ -28,6 +28,7 @@ from app.domain.errores import DominioError
 from app.domain.fechas import parsear_fecha_iso
 from app.domain.medios import MEDIO_OPUESTO
 from app.domain.tareas import DIAS_PARA_PROXIMAS, EstadoTarea, Persona, Tarea
+from app.estado import Estado
 from app.hogares import (
     PARAMETRO_LINK,
     RUTA_INICIO,
@@ -82,6 +83,11 @@ ETIQUETAS_MEDIO: dict[MedioConservacion, str] = {
     MedioConservacion.REFRIGERADA: "Heladera",
     MedioConservacion.CONGELADA: "Freezer",
 }
+# Cómo se llama cada compartimiento dentro de un equipo.
+ETIQUETAS_COMPARTIMIENTO: dict[MedioConservacion, str] = {
+    MedioConservacion.REFRIGERADA: "Frío",
+    MedioConservacion.CONGELADA: "Freezer",
+}
 ETIQUETAS_UNIDAD: dict[Unidad, str] = {
     Unidad.UNIDADES: "Unidades",
     Unidad.GRAMOS: "Gramos",
@@ -100,9 +106,7 @@ def _opciones_formulario[E: StrEnum](etiquetas: dict[E, str]) -> list[dict[str, 
     ]
 
 
-MEDIOS: list[tuple[MedioConservacion, str]] = list(ETIQUETAS_MEDIO.items())
 TIPOS_FORMULARIO = _opciones_formulario(ETIQUETAS_TIPO)
-MEDIOS_FORMULARIO = _opciones_formulario(ETIQUETAS_MEDIO)
 UNIDADES_FORMULARIO = _opciones_formulario(ETIQUETAS_UNIDAD)
 # Cada columna del tablero. El orden es el de la vida de una tarea: se empieza,
 # se hace y se termina. `detalle` solo ayuda a entender la columna.
@@ -172,8 +176,10 @@ def registrar_web(app: FastAPI) -> None:
         return _redirigir(RUTA_INICIO)
 
     @router.get("/comidas", response_class=HTMLResponse)
-    def ver_comidas(request: Request, medio: str | None = None) -> HTMLResponse:
-        return _pagina_comidas(request, medio=medio)
+    def ver_comidas(
+        request: Request, medio: str | None = None, aparato: str | None = None
+    ) -> HTMLResponse:
+        return _pagina_comidas(request, medio=medio, aparato=aparato)
 
     @router.get("/comidas/nueva", response_class=HTMLResponse)
     def formulario_comida(request: Request) -> HTMLResponse:
@@ -185,7 +191,8 @@ def registrar_web(app: FastAPI) -> None:
         nombre: Annotated[str, Form()],
         cantidad: Annotated[str, Form()],
         tipo: Annotated[str, Form()],
-        medio: Annotated[str, Form()],
+        lugar: Annotated[str, Form()] = "",
+        medio: Annotated[str, Form()] = "",
         unidad: Annotated[str, Form()] = Unidad.UNIDADES.value,
         fecha_vencimiento: Annotated[str, Form()] = "",
         origen: Annotated[str, Form()] = "",
@@ -196,19 +203,25 @@ def registrar_web(app: FastAPI) -> None:
             "cantidad": cantidad,
             "unidad": unidad,
             "tipo": tipo,
+            "lugar": lugar,
             "medio": medio,
             "fecha_vencimiento": fecha_vencimiento,
             "origen": origen,
             "temporada": temporada,
         }
+        servicio = servicio_del_hogar(request)
         try:
-            comida, medio_elegido = _comida_del_formulario(valores)
-            servicio_del_hogar(request).agregar_comida(comida, medio=medio_elegido)
+            comida, aparato_id, medio_elegido = _comida_del_formulario(
+                valores, servicio.get_estado()
+            )
+            servicio.agregar_comida(
+                comida, medio=medio_elegido, aparato_id=aparato_id
+            )
         except ERRORES_FORMULARIO as error:
             return _pagina_comida_nueva(
                 request, valores, str(error), CODIGO_FORMULARIO_INCORRECTO
             )
-        return _redirigir(f"{RUTA_COMIDAS}?medio={medio_elegido.value}")
+        return _redirigir(f"{RUTA_COMIDAS}?aparato={aparato_id}")
 
     @router.post("/comidas/mover", response_class=HTMLResponse, response_model=None)
     def mover_comida(
@@ -216,6 +229,7 @@ def registrar_web(app: FastAPI) -> None:
         nombre: Annotated[str, Form()],
         desde: Annotated[str, Form()],
         hacia: Annotated[str, Form()],
+        aparato: Annotated[str, Form()] = "",
     ) -> HTMLResponse | RedirectResponse:
         try:
             medio_desde = _medio_desde_texto(desde)
@@ -223,11 +237,17 @@ def registrar_web(app: FastAPI) -> None:
                 nombre,
                 desde=medio_desde,
                 hacia=_medio_desde_texto(hacia),
+                aparato_id=aparato or None,
             )
         except ERRORES_FORMULARIO as error:
             return _pagina_comidas(
-                request, error=str(error), codigo=CODIGO_FORMULARIO_INCORRECTO
+                request,
+                aparato=aparato or None,
+                error=str(error),
+                codigo=CODIGO_FORMULARIO_INCORRECTO,
             )
+        if aparato:
+            return _redirigir(f"{RUTA_COMIDAS}?aparato={aparato}")
         return _redirigir(f"{RUTA_COMIDAS}?medio={medio_desde.value}")
 
     @router.post("/comidas/quitar", response_class=HTMLResponse, response_model=None)
@@ -235,14 +255,22 @@ def registrar_web(app: FastAPI) -> None:
         request: Request,
         nombre: Annotated[str, Form()],
         medio: Annotated[str, Form()],
+        aparato: Annotated[str, Form()] = "",
     ) -> HTMLResponse | RedirectResponse:
         try:
             medio_objetivo = _medio_desde_texto(medio)
-            servicio_del_hogar(request).quitar_comida(nombre, medio=medio_objetivo)
+            servicio_del_hogar(request).quitar_comida(
+                nombre, medio=medio_objetivo, aparato_id=aparato or None
+            )
         except ERRORES_FORMULARIO as error:
             return _pagina_comidas(
-                request, error=str(error), codigo=CODIGO_FORMULARIO_INCORRECTO
+                request,
+                aparato=aparato or None,
+                error=str(error),
+                codigo=CODIGO_FORMULARIO_INCORRECTO,
             )
+        if aparato:
+            return _redirigir(f"{RUTA_COMIDAS}?aparato={aparato}")
         return _redirigir(f"{RUTA_COMIDAS}?medio={medio_objetivo.value}")
 
     @router.get("/tareas", response_class=HTMLResponse)
@@ -405,9 +433,10 @@ def _pagina_inicio(request: Request) -> HTMLResponse | RedirectResponse:
         return _pagina_bienvenida(request)
 
     servicio = servicio_del_hogar(request)
+    estado = servicio.get_estado()
     conteo = {
-        "heladera": len(servicio.get_comidas(MedioConservacion.REFRIGERADA)),
-        "freezer": len(servicio.get_comidas(MedioConservacion.CONGELADA)),
+        "heladera": estado.total_comidas(MedioConservacion.REFRIGERADA),
+        "freezer": estado.total_comidas(MedioConservacion.CONGELADA),
         "pendientes": len(servicio.get_tareas_pendientes()),
         "vencidas": len(servicio.get_tareas_vencidas()),
     }
@@ -441,6 +470,7 @@ def _pagina_bienvenida(
 def _pagina_comidas(
     request: Request,
     medio: str | None = None,
+    aparato: str | None = None,
     error: str | None = None,
     codigo: int = CODIGO_OK,
 ) -> HTMLResponse:
@@ -452,35 +482,75 @@ def _pagina_comidas(
             error = error or str(error_de_medio)
             codigo = CODIGO_FORMULARIO_INCORRECTO
 
-    medios_visibles = [
-        (opcion, etiqueta)
-        for opcion, etiqueta in MEDIOS
-        if medio_activo is None or opcion is medio_activo
-    ]
     servicio = servicio_del_hogar(request)
-    vistas = [
+    estado = servicio.get_estado()
+    aparato_activo = None
+    if aparato:
+        aparato_activo = estado.get_aparato(aparato)
+        if aparato_activo is None:
+            error = error or "Ese equipo ya no existe en el hogar."
+            codigo = CODIGO_FORMULARIO_INCORRECTO
+
+    aparatos_visibles = (
+        [aparato_activo] if aparato_activo is not None else estado.get_aparatos()
+    )
+    vistas = []
+    for aparato_visible in aparatos_visibles:
+        for medio_opcion in aparato_visible.get_medios():
+            if medio_activo is not None and medio_opcion is not medio_activo:
+                continue
+            opuesto = MEDIO_OPUESTO[medio_opcion]
+            vistas.append(
+                {
+                    "aparato_id": aparato_visible.get_id(),
+                    "aparato_nombre": aparato_visible.get_nombre(),
+                    "medio": medio_opcion,
+                    "compartimiento": ETIQUETAS_COMPARTIMIENTO[medio_opcion],
+                    "medio_opuesto": opuesto.value,
+                    "destino": (
+                        ETIQUETAS_MEDIO[opuesto]
+                        if aparato_visible.tiene(opuesto)
+                        else None
+                    ),
+                    "comidas": [
+                        _vista_comida(comida)
+                        for comida in servicio.get_comidas_ordenadas_por_vencimiento(
+                            medio_opcion, aparato_id=aparato_visible.get_id()
+                        )
+                    ],
+                }
+            )
+
+    if aparato_activo is not None:
+        titulo = aparato_activo.get_nombre()
+        bajada = aparato_activo.descripcion()
+    elif medio_activo is not None:
+        titulo = ETIQUETAS_MEDIO[medio_activo]
+        bajada = "En todos los equipos del hogar."
+    else:
+        titulo = "Comidas"
+        bajada = "Lo que hay en cada equipo, con lo que se vence primero arriba."
+
+    equipos = [
         {
-            "medio": opcion,
-            "titulo": etiqueta,
-            # Con un medio elegido la lista es la página entera; sin medio se
-            # muestran las dos listas y cada una solo lleva su panel.
-            "detallada": medio_activo is not None,
-            "comidas": [
-                _vista_comida(comida, opcion)
-                for comida in servicio.get_comidas_ordenadas_por_vencimiento(opcion)
-            ],
+            "id": equipo.get_id(),
+            "nombre": equipo.get_nombre(),
+            "activo": equipo is aparato_activo,
         }
-        for opcion, etiqueta in medios_visibles
+        for equipo in estado.get_aparatos()
     ]
-    titulo = ETIQUETAS_MEDIO[medio_activo] if medio_activo is not None else "Comidas"
     return _render(
         request,
         "comidas.html",
         {
             "titulo": titulo,
+            "bajada": bajada,
             "seccion": "comidas",
-            "medios": MEDIOS,
             "vistas": vistas,
+            "equipos": equipos,
+            "aparato_activo": (
+                aparato_activo.get_id() if aparato_activo is not None else None
+            ),
             "total_comidas": sum(len(vista["comidas"]) for vista in vistas),
             "medio_activo": medio_activo.value if medio_activo is not None else None,
             "error": error,
@@ -495,15 +565,16 @@ def _pagina_comida_nueva(
     error: str | None = None,
     codigo: int = CODIGO_OK,
 ) -> HTMLResponse:
+    estado = servicio_del_hogar(request).get_estado()
     return _render(
         request,
         "comida_nueva.html",
         {
             "titulo": "Agregar comida",
             "seccion": "comidas",
-            "valores": valores if valores is not None else _valores_comida_vacios(),
+            "valores": valores if valores is not None else _valores_comida_vacios(estado),
             "tipos": TIPOS_FORMULARIO,
-            "medios": MEDIOS_FORMULARIO,
+            "lugares": _lugares_formulario(estado),
             "unidades": UNIDADES_FORMULARIO,
             "error": error,
         },
@@ -584,12 +655,9 @@ def _etiqueta_vencimiento(dias: int | None) -> dict[str, str]:
     }
 
 
-def _vista_comida(comida: Comida, medio: MedioConservacion) -> dict[str, Any]:
+def _vista_comida(comida: Comida) -> dict[str, Any]:
     datos = comida_a_datos(comida)
-    destino = MEDIO_OPUESTO[medio]
     datos["tipo_texto"] = ETIQUETAS_TIPO[TipoComida(datos["tipo"])]
-    datos["destino"] = ETIQUETAS_MEDIO[destino]
-    datos["medio_opuesto"] = destino.value
     datos["cantidad_texto"] = comida.get_unidad().texto(comida.get_cantidad())
     dias = comida.dias_para_vencer()
     datos.update(_etiqueta_vencimiento(dias))
@@ -637,13 +705,27 @@ def _clase_de_fecha(dias: int | None, estado: EstadoTarea) -> str:
     return ""
 
 
-def _valores_comida_vacios() -> dict[str, str]:
+def _lugares_formulario(estado: Estado) -> list[dict[str, str]]:
+    """Opciones del select «¿Dónde?»: cada compartimiento de cada equipo."""
+    return [
+        {
+            "value": f"{aparato.get_id()}:{medio.value}",
+            "label": f"{aparato.get_nombre()} · {ETIQUETAS_COMPARTIMIENTO[medio]}",
+        }
+        for aparato in estado.get_aparatos()
+        for medio in aparato.get_medios()
+    ]
+
+
+def _valores_comida_vacios(estado: Estado) -> dict[str, str]:
+    lugares = _lugares_formulario(estado)
     return {
         "nombre": "",
         "cantidad": "1",
         "unidad": Unidad.UNIDADES.value,
         "tipo": TipoComida.OTRO.value,
-        "medio": MedioConservacion.REFRIGERADA.value,
+        "lugar": lugares[0]["value"],
+        "medio": "",
         "fecha_vencimiento": "",
         "origen": "",
         "temporada": "",
@@ -654,9 +736,11 @@ def _valores_tarea_vacios() -> dict[str, str]:
     return {"nombre": "", "responsable": "", "fecha_limite": ""}
 
 
-def _comida_del_formulario(valores: dict[str, str]) -> tuple[Comida, MedioConservacion]:
+def _comida_del_formulario(
+    valores: dict[str, str], estado: Estado
+) -> tuple[Comida, str, MedioConservacion]:
     tipo = _tipo_desde_texto(valores["tipo"])
-    medio = _medio_desde_texto(valores["medio"])
+    aparato_id, medio = _lugar_del_formulario(estado, valores)
     try:
         cantidad = int(valores["cantidad"])
     except ValueError as error:
@@ -671,7 +755,36 @@ def _comida_del_formulario(valores: dict[str, str]) -> tuple[Comida, MedioConser
         origen=valores["origen"] or None,
         temporada=valores["temporada"] or None,
     )
-    return comida, medio
+    return comida, aparato_id, medio
+
+
+def _lugar_del_formulario(
+    estado: Estado, valores: dict[str, str]
+) -> tuple[str, MedioConservacion]:
+    """Lee «aparato:medio» del select o, si falta, el medio suelto de antes."""
+    lugar = valores.get("lugar", "").strip()
+    medio_texto = valores.get("medio", "").strip()
+    aparato_id = ""
+    if lugar:
+        if ":" not in lugar:
+            raise ValueError("Elegí dónde va la comida")
+        aparato_id, medio_texto = lugar.split(":", 1)
+    medio = _medio_desde_texto(medio_texto)
+
+    if not aparato_id:
+        for aparato in estado.get_aparatos():
+            if aparato.tiene(medio):
+                return aparato.get_id(), medio
+        raise ValueError(f"Ningún equipo del hogar tiene {ETIQUETAS_MEDIO[medio]}")
+
+    aparato = estado.get_aparato(aparato_id)
+    if aparato is None:
+        raise ValueError("Ese equipo ya no existe en el hogar")
+    if not aparato.tiene(medio):
+        raise ValueError(
+            f"«{aparato.get_nombre()}» no tiene {ETIQUETAS_MEDIO[medio].lower()}"
+        )
+    return aparato_id, medio
 
 
 def _valor_desde_texto[E: StrEnum](enum: type[E], texto: str, etiqueta: str) -> E:

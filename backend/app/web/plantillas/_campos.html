@@ -6,7 +6,7 @@
 {% endif %}{{ espacios }}</div>
 {%- endmacro -%}
 
-{%- macro campo_select(nombre, etiqueta, opciones, seleccionado, espacios) -%}
+{%- macro campo_select(nombre, etiqueta, opciones, seleccionado, espacios, ayuda='') -%}
 {{ espacios }}<div class="campo">
 {{ espacios }}  <label for="{{ nombre }}">{{ etiqueta }}</label>
 {{ espacios }}  <select id="{{ nombre }}" name="{{ nombre }}">
@@ -14,7 +14,8 @@
 {{ espacios }}    <option value="{{ opcion.value }}" {% if opcion.value == seleccionado %}selected{% endif %}>{{ opcion.label }}</option>
 {{ espacios }}    {% endfor %}
 {{ espacios }}  </select>
-{{ espacios }}</div>
+{% if ayuda %}{{ espacios }}  <span class="ayuda">{{ ayuda }}</span>
+{% endif %}{{ espacios }}</div>
 {%- endmacro -%}
 
 {%- macro acciones(guardar, cancelar_href, espacios) -%}

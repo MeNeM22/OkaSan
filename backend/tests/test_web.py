@@ -3,8 +3,15 @@
 import re
 from datetime import date, timedelta
 
+from fastapi.testclient import TestClient
+
+from app.adaptadores.http import crear_app
+from app.domain.aparato import Aparato
+from app.domain.comidas.conservacion import MedioConservacion
+from app.servicio_hogar import ServicioHogar
 from app.web.fechas_texto import fecha_limite_legible
 from tests.ayudas import (
+    HOGAR_TEST,
     ORDEN_POR_VENCIMIENTO,
     cliente_web,
     fechas_de_vencimiento,
@@ -189,17 +196,15 @@ def test_comidas_filtra_por_heladera_o_freezer(tmp_path):
     assert heladera.status_code == 200
     assert "Bife" in heladera.text
     assert "Helado" not in heladera.text
-    assert 'id="heladera"' in heladera.text
-    assert 'id="freezer"' not in heladera.text
-    assert 'href="/web/comidas?medio=congelada"' in heladera.text
+    assert 'data-medio="refrigerada"' in heladera.text
+    assert 'data-medio="congelada"' not in heladera.text
 
     freezer = cliente.get("/web/comidas", params={"medio": "congelada"})
     assert freezer.status_code == 200
     assert "Helado" in freezer.text
     assert "Bife" not in freezer.text
-    assert 'id="freezer"' in freezer.text
-    assert 'id="heladera"' not in freezer.text
-    assert 'href="/web/comidas?medio=refrigerada"' in freezer.text
+    assert 'data-medio="congelada"' in freezer.text
+    assert 'data-medio="refrigerada"' not in freezer.text
 
 
 def test_comidas_con_medio_invalido_muestra_error(tmp_path):
@@ -221,8 +226,8 @@ def test_las_comidas_muestran_los_dos_compartimientos_juntos(tmp_path):
     assert "data-heladera-3d" not in comidas.text
     assert "/web/estatico/heladera3d.js" not in comidas.text
     assert 'class="portada-heladera__accesos"' not in comidas.text
-    assert 'id="heladera"' in comidas.text
-    assert 'id="freezer"' in comidas.text
+    assert 'data-medio="refrigerada"' in comidas.text
+    assert 'data-medio="congelada"' in comidas.text
     assert "Bife" in comidas.text
     assert "Helado" in comidas.text
     assert 'data-vista-medio="refrigerada"' not in comidas.text
@@ -230,7 +235,7 @@ def test_las_comidas_muestran_los_dos_compartimientos_juntos(tmp_path):
     filtrada = cliente.get("/web/comidas", params={"medio": "refrigerada"})
     assert "data-heladera-3d" not in filtrada.text
     assert "/web/estatico/heladera3d.js" not in filtrada.text
-    assert "← Elegir compartimiento" in filtrada.text
+    assert "En todos los equipos del hogar." in filtrada.text
     assert 'data-vista-medio="congelada"' not in filtrada.text
 
     assert "/web/estatico/heladera3d.js" not in cliente.get("/web/tareas").text
@@ -238,12 +243,44 @@ def test_las_comidas_muestran_los_dos_compartimientos_juntos(tmp_path):
     assert cliente.get("/web/estatico/vendor/three.module.js").status_code == 404
 
 
-def test_las_acciones_vuelven_al_medio_correspondiente(tmp_path):
+def test_las_acciones_vuelven_al_equipo_correspondiente(tmp_path):
+    servicio = ServicioHogar(repositorio_de(tmp_path), HOGAR_TEST)
+    cliente = TestClient(crear_app(servicio), follow_redirects=False)
+    aparato_id = servicio.get_estado().get_aparatos()[0].get_id()
+
+    alta = cliente.post(
+        "/web/comidas/nueva",
+        data={**_comida("Bife"), "lugar": f"{aparato_id}:refrigerada"},
+    )
+    assert alta.status_code == 303
+    assert alta.headers["location"] == f"/web/comidas?aparato={aparato_id}"
+
+    mover = cliente.post(
+        "/web/comidas/mover",
+        data={
+            "nombre": "Bife",
+            "aparato": aparato_id,
+            "desde": "refrigerada",
+            "hacia": "congelada",
+        },
+    )
+    assert mover.status_code == 303
+    assert mover.headers["location"] == f"/web/comidas?aparato={aparato_id}"
+
+    quitar = cliente.post(
+        "/web/comidas/quitar",
+        data={"nombre": "Bife", "aparato": aparato_id, "medio": "congelada"},
+    )
+    assert quitar.status_code == 303
+    assert quitar.headers["location"] == f"/web/comidas?aparato={aparato_id}"
+
+
+def test_sin_equipo_las_acciones_siguen_volviendo_por_medio(tmp_path):
     cliente = cliente_web(repositorio_de(tmp_path))
 
     alta = cliente.post("/web/comidas/nueva", data=_comida("Bife"))
     assert alta.status_code == 303
-    assert alta.headers["location"] == "/web/comidas?medio=refrigerada"
+    assert alta.headers["location"].startswith("/web/comidas?aparato=")
 
     mover = cliente.post(
         "/web/comidas/mover",
@@ -644,3 +681,90 @@ def test_el_dictado_no_se_duplica_en_las_otras_paginas(tmp_path):
         texto = cliente.get(ruta).text
         assert 'class="barra-voz"' in texto
         assert texto.count('id="voz"') == 1
+
+
+def _cliente_con_freezer_extra(tmp_path):
+    """Un hogar con la heladera de siempre y un freezer suelto en el garage."""
+    servicio = ServicioHogar(repositorio_de(tmp_path), HOGAR_TEST)
+    servicio.get_estado().agregar_aparato(Aparato.crear("Freezer garage", frio=False))
+    servicio.guardar()
+    return TestClient(crear_app(servicio), follow_redirects=False), servicio
+
+
+def test_la_pagina_muestra_cada_equipo_con_su_nombre_y_compartimiento(tmp_path):
+    cliente, servicio = _cliente_con_freezer_extra(tmp_path)
+    cocina, garage = servicio.get_estado().get_aparatos()
+    cliente.post("/web/comidas/nueva", data=_comida("Bife"))
+    cliente.post(
+        "/web/comidas/nueva",
+        data={**_comida("Helado", medio="congelada"), "lugar": f"{garage.get_id()}:congelada"},
+    )
+
+    pagina = cliente.get("/web/comidas").text
+
+    assert f'data-aparato="{cocina.get_id()}"' in pagina
+    assert f'data-aparato="{garage.get_id()}"' in pagina
+    assert "Freezer garage" in pagina
+    assert "Frío" in pagina
+    assert "Bife" in pagina
+    assert "Helado" in pagina
+    # El freezer del garage no ofrece mover a heladera: no tiene ese compartimiento.
+    panel_garage = pagina.split(f'data-aparato="{garage.get_id()}"', 1)[1]
+    assert "Mover a Heladera" not in panel_garage.split("</section>", 1)[0]
+
+
+def test_elegir_un_equipo_muestra_solo_sus_compartimientos(tmp_path):
+    cliente, servicio = _cliente_con_freezer_extra(tmp_path)
+    cocina, garage = servicio.get_estado().get_aparatos()
+
+    pagina = cliente.get("/web/comidas", params={"aparato": garage.get_id()}).text
+
+    assert f'data-aparato="{garage.get_id()}"' in pagina
+    assert f'data-aparato="{cocina.get_id()}"' not in pagina
+    assert "Freezer garage" in pagina
+    assert "← Todos los equipos" in pagina
+
+
+def test_el_formulario_ofrece_cada_compartimiento_de_cada_equipo(tmp_path):
+    cliente, servicio = _cliente_con_freezer_extra(tmp_path)
+    cocina, garage = servicio.get_estado().get_aparatos()
+
+    pagina = cliente.get("/web/comidas/nueva").text
+
+    assert f'value="{cocina.get_id()}:refrigerada"' in pagina
+    assert f'value="{cocina.get_id()}:congelada"' in pagina
+    assert f'value="{garage.get_id()}:congelada"' in pagina
+    assert f'value="{garage.get_id()}:refrigerada"' not in pagina
+    assert "Heladera · Frío" in pagina
+    assert "Freezer garage · Freezer" in pagina
+
+
+def test_agregar_comida_en_el_freezer_del_garage_va_a_ese_equipo(tmp_path):
+    cliente, servicio = _cliente_con_freezer_extra(tmp_path)
+    cocina, garage = servicio.get_estado().get_aparatos()
+
+    respuesta = cliente.post(
+        "/web/comidas/nueva",
+        data={**_comida("Helado", medio="congelada"), "lugar": f"{garage.get_id()}:congelada"},
+    )
+
+    assert respuesta.status_code == 303
+    assert (
+        garage.get_contenedor(MedioConservacion.CONGELADA).get_comida_por_nombre("Helado")
+        is not None
+    )
+    assert cocina.get_contenedor(MedioConservacion.CONGELADA).get_comidas() == []
+
+
+def test_elegir_un_compartimiento_que_el_equipo_no_tiene_muestra_error(tmp_path):
+    cliente, servicio = _cliente_con_freezer_extra(tmp_path)
+    garage = servicio.get_estado().get_aparatos()[1]
+
+    respuesta = cliente.post(
+        "/web/comidas/nueva",
+        data={**_comida("Helado"), "lugar": f"{garage.get_id()}:refrigerada"},
+    )
+
+    assert respuesta.status_code == 400
+    assert "no tiene" in respuesta.text
+    assert garage.get_contenedor(MedioConservacion.CONGELADA).get_comidas() == []

@@ -1,36 +1,7 @@
-{% if vista.detallada %}
-<div class="cabecera aparecer">
-  <div>
-    <h1 class="titulo titulo--chico">
-      {% if vista.medio.value == 'refrigerada' %}La heladera{% else %}El freezer{% endif %}
-    </h1>
-    <p class="bajada">
-      {% if vista.medio.value == 'refrigerada' %}
-      Todo lo que está fresco y listo para usar.
-      {% else %}
-      Todo lo que está guardado para más adelante.
-      {% endif %}
-    </p>
-  </div>
-  <a class="boton" href="/web/comidas/nueva">Agregar comida <span aria-hidden="true">＋</span></a>
-</div>
-
-<nav class="filtros aparecer" aria-label="Cambiar de medio" style="--retraso: 0.06s">
-  <a class="filtro" href="/web/comidas">← Elegir compartimiento</a>
-  {% for opcion, etiqueta in medios %}
-  <a
-    class="filtro {% if opcion.value == vista.medio.value %}activo{% endif %}"
-    href="/web/comidas?medio={{ opcion.value }}"
-    {% if opcion.value == vista.medio.value %}aria-current="page"{% endif %}
-  >
-    {{ etiqueta }}
-  </a>
-  {% endfor %}
-</nav>
-{% endif %}
-
 <section
-  id="{% if vista.medio.value == 'refrigerada' %}heladera{% else %}freezer{% endif %}"
+  id="lugar-{{ vista.aparato_id }}-{{ vista.medio.value }}"
+  data-aparato="{{ vista.aparato_id }}"
+  data-medio="{{ vista.medio.value }}"
   class="panel aparecer {% if vista.medio.value == 'refrigerada' %}panel--heladera{% else %}panel--freezer{% endif %}"
   style="--retraso: 0.08s"
 >
@@ -39,10 +10,8 @@
       {% if vista.medio.value == 'refrigerada' %}🥬{% else %}❄️{% endif %}
     </span>
     <div>
-      <h2 class="panel__titulo">{{ vista.titulo }}</h2>
-      <p class="panel__subtitulo">
-        {% if vista.medio.value == 'refrigerada' %}Frescas y listas para usar{% else %}Guardadas para después{% endif %}
-      </p>
+      <h2 class="panel__titulo">{{ vista.aparato_nombre }}</h2>
+      <p class="panel__subtitulo">{{ vista.compartimiento }}</p>
     </div>
     <span class="panel__conteo" aria-label="{{ vista.comidas|length }} comidas">
       {{ vista.comidas|length }}
@@ -85,20 +54,24 @@
             </td>
             <td>
               <div class="acciones">
+                {% if vista.destino %}
                 <form method="post" action="/web/comidas/mover">
                   <input type="hidden" name="nombre" value="{{ comida.nombre }}" />
+                  <input type="hidden" name="aparato" value="{{ vista.aparato_id }}" />
                   <input type="hidden" name="desde" value="{{ vista.medio.value }}" />
-                  <input type="hidden" name="hacia" value="{{ comida.medio_opuesto }}" />
+                  <input type="hidden" name="hacia" value="{{ vista.medio_opuesto }}" />
                   <button type="submit" class="boton boton--suave boton--chico">
-                    Mover a {{ comida.destino }}
+                    Mover a {{ vista.destino }}
                   </button>
                 </form>
+                {% endif %}
                 <form
                   method="post"
                   action="/web/comidas/quitar"
                   data-confirmar="¿Quitar {{ comida.nombre }}?"
                 >
                   <input type="hidden" name="nombre" value="{{ comida.nombre }}" />
+                  <input type="hidden" name="aparato" value="{{ vista.aparato_id }}" />
                   <input type="hidden" name="medio" value="{{ vista.medio.value }}" />
                   <button
                     type="submit"
@@ -122,7 +95,7 @@
       <span class="vacio__icono" aria-hidden="true">
         {% if vista.medio.value == 'refrigerada' %}🥬{% else %}❄️{% endif %}
       </span>
-      <p>Todavía no hay comidas acá.</p>
+      <p>Todavía no hay comidas en este compartimiento.</p>
     </div>
     {% endif %}
   </div>
