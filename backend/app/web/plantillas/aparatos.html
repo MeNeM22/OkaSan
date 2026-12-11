@@ -1,0 +1,102 @@
+{% extends "layout.html" %}{% from "_campos.html" import campo_texto %} {% block contenido %}
+<div class="cabecera aparecer">
+  <div>
+    <h1 class="titulo titulo--chico">Heladeras y freezers</h1>
+    <p class="bajada">Cada equipo tiene un nombre. Así sabés dónde está cada comida, sin adivinar.</p>
+  </div>
+  <a class="boton boton--suave" href="/web/comidas">Ver comidas</a>
+</div>
+
+<div class="equipos">
+  {% for equipo in equipos %}
+  <section class="equipo aparecer" style="--retraso: {{ loop.index0 * 0.05 }}s">
+    <div class="equipo__cabecera">
+      <div>
+        <h2 class="equipo__nombre">{{ equipo.nombre }}</h2>
+        <p class="equipo__detalle">
+          {{ equipo.descripcion }} · {% for compartimiento in equipo.compartimientos %}{{ compartimiento.nombre }}: {{ compartimiento.cantidad }}{% if not loop.last %} · {% endif %}{% endfor %}
+        </p>
+      </div>
+      <a class="boton boton--suave boton--chico" href="/web/comidas?aparato={{ equipo.id }}">
+        {{ equipo.comidas }} comida{{ '' if equipo.comidas == 1 else 's' }}
+      </a>
+    </div>
+
+    <div class="equipo__acciones">
+      <details class="equipo__detalles">
+        <summary>Cambiar nombre</summary>
+        <form class="equipo__formulario" method="post" action="/web/aparatos/renombrar">
+          <input type="hidden" name="aparato" value="{{ equipo.id }}" />
+          <div class="campo">
+            <label for="nombre-{{ equipo.id }}">Nombre del equipo</label>
+            <input
+              id="nombre-{{ equipo.id }}"
+              name="nombre"
+              type="text"
+              value="{{ equipo.nombre }}"
+              maxlength="{{ longitud_maxima_nombre }}"
+              required
+            />
+          </div>
+          <button class="boton boton--chico" type="submit">Guardar nombre</button>
+        </form>
+      </details>
+
+      {% if equipo.puede_quitar %}
+      <form method="post" action="/web/aparatos/quitar" data-confirmar="¿Quitar {{ equipo.nombre }}?">
+        <input type="hidden" name="aparato" value="{{ equipo.id }}" />
+        <button
+          class="boton--quitar"
+          type="submit"
+          aria-label="Quitar {{ equipo.nombre }}"
+          title="Quitar {{ equipo.nombre }}"
+        >
+          ✕
+        </button>
+      </form>
+      {% endif %}
+    </div>
+  </section>
+  {% endfor %}
+</div>
+
+<section class="panel panel--freezer aparecer" style="--retraso: 0.1s" aria-labelledby="agregar-equipo">
+  <div class="panel__cabecera">
+    <span class="panel__icono" aria-hidden="true">＋</span>
+    <div>
+      <h2 class="panel__titulo" id="agregar-equipo">Agregar otro equipo</h2>
+      <p class="panel__subtitulo">Poné un nombre y elegí qué tiene.</p>
+    </div>
+  </div>
+
+  <div class="panel__cuerpo">
+    <form class="formulario" method="post" action="/web/aparatos/nueva">
+{{ campo_texto('nombre', 'Nombre del equipo', valores.nombre, '      ', placeholder='Ej: Freezer garage', requerido=true, atributos_input='maxlength="' ~ longitud_maxima_nombre ~ '"', ayuda='Así lo vas a ver cuando cargues una comida.') }}
+      <div class="campo">
+        <span class="campo__etiqueta">¿Qué tiene?</span>
+        <div class="opciones">
+          {% for opcion in compartimientos %}
+          <label class="opcion">
+            <input
+              type="radio"
+              name="compartimiento"
+              value="{{ opcion.value }}"
+              {% if opcion.value == valores.compartimiento %}checked{% endif %}
+            />
+            <span>{{ opcion.label }}</span>
+          </label>
+          {% endfor %}
+        </div>
+      </div>
+      <div class="formulario__acciones">
+        <button class="boton" type="submit">Agregar equipo <span aria-hidden="true">→</span></button>
+      </div>
+    </form>
+  </div>
+</section>
+
+<p class="nota">
+  <span class="punto" aria-hidden="true"></span> Un equipo puede ser solo frío, solo freezer o los dos.
+  Podés agregar otro cuando quieras.
+</p>
+{% endblock %}

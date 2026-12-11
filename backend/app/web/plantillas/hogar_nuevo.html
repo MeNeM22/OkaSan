@@ -1,0 +1,72 @@
+{% extends "layout.html" %}{% from "_campos.html" import campo_texto %} {% block contenido %}
+<section class="acceso" aria-labelledby="nuevo-titulo">
+  <div class="acceso__intro aparecer">
+    <p class="acceso__sobre">Crear tu hogar</p>
+    {% if bloques %}
+    <h1 id="nuevo-titulo" class="acceso__titulo">
+      ¿Cómo se <span class="titulo__degrade">llaman?</span>
+    </h1>
+    <p class="acceso__bajada">
+      Poné un nombre a cada equipo y elegí qué tiene. Así, cuando guardes una comida, sabés dónde
+      está.
+    </p>
+    {% else %}
+    <h1 id="nuevo-titulo" class="acceso__titulo">
+      ¿Cuántos equipos <span class="titulo__degrade">tenés?</span>
+    </h1>
+    <p class="acceso__bajada">
+      Una heladera, un freezer o los dos. Si tenés más de uno, también podemos anotarlo.
+    </p>
+    {% endif %}
+  </div>
+
+  <div class="acceso__tarjeta aparecer" style="--retraso: 0.08s">
+    {% if bloques %}
+    <form class="formulario" method="post" action="/web/nuevo">
+      <input type="hidden" name="equipos" value="{{ bloques|length }}" />
+      {% for bloque in bloques %}
+      <fieldset class="equipo-nuevo">
+        <legend>Equipo {{ bloque.indice + 1 }}</legend>
+{{ campo_texto('nombre_' ~ bloque.indice, 'Nombre', bloque.nombre, '        ', placeholder='Ej: Heladera cocina', requerido=true, atributos_input='maxlength="' ~ longitud_maxima_nombre ~ '"') }}
+        <div class="campo">
+          <span class="campo__etiqueta">¿Qué tiene?</span>
+          <div class="opciones">
+            {% for opcion in compartimientos %}
+            <label class="opcion">
+              <input
+                type="radio"
+                name="compartimiento_{{ bloque.indice }}"
+                value="{{ opcion.value }}"
+                {% if opcion.value == bloque.compartimiento %}checked{% endif %}
+              />
+              <span>{{ opcion.label }}</span>
+            </label>
+            {% endfor %}
+          </div>
+        </div>
+      </fieldset>
+      {% endfor %}
+      <div class="formulario__acciones">
+        <button class="boton" type="submit">Crear hogar <span aria-hidden="true">→</span></button>
+        <a class="boton boton--suave" href="/web/nuevo">Volver</a>
+      </div>
+    </form>
+    {% else %}
+    <form class="formulario" method="get" action="/web/nuevo">
+      <div class="opciones opciones--grandes">
+        {% for cantidad in range(1, cantidad_maxima + 1) %}
+        <button class="opcion opcion--boton" type="submit" name="equipos" value="{{ cantidad }}">
+          <span>{{ cantidad }} equipo{{ '' if cantidad == 1 else 's' }}</span>
+        </button>
+        {% endfor %}
+      </div>
+      <p class="ayuda">Si no sabés, elegí 1. Después podés agregar otro equipo.</p>
+    </form>
+    {% endif %}
+  </div>
+
+  <p class="acceso__nota aparecer" style="--retraso: 0.16s">
+    Después podés cambiar los nombres o agregar otro equipo.
+  </p>
+</section>
+{% endblock %}

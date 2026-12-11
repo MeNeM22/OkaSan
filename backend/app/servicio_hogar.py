@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from datetime import date
 
+from app.domain.aparato import Aparato
 from app.domain.comidas.comida import Comida
 from app.domain.comidas.conservacion import MedioConservacion
 from app.domain.contenedor_comida import ContenedorComida
@@ -62,6 +63,24 @@ class ServicioHogar:
         return self._contenedor(
             medio, aparato_id
         ).get_comidas_ordenadas_por_vencimiento()
+
+    def agregar_aparato(self, aparato: Aparato) -> Aparato:
+        """Suma un equipo al hogar y lo guarda."""
+        self._estado.agregar_aparato(aparato)
+        self._guardar()
+        return aparato
+
+    def renombrar_aparato(self, aparato_id: str, nombre: object) -> Aparato:
+        """Cambia el nombre de un equipo y lo guarda."""
+        aparato = self._estado.renombrar_aparato(aparato_id, nombre)
+        self._guardar()
+        return aparato
+
+    def quitar_aparato(self, aparato_id: str) -> Aparato:
+        """Saca un equipo vacío y lo guarda."""
+        aparato = self._estado.quitar_aparato(aparato_id)
+        self._guardar()
+        return aparato
 
     def get_tareas(self) -> list[Tarea]:
         """Devuelve la copia de la lista de tareas."""

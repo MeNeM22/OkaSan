@@ -2401,3 +2401,157 @@ html.dictando {
   font-size: 0.82rem;
   color: var(--aviso-texto);
 }
+
+/* Elegir compartimientos: chips de una sola opción, sin selects chiquitos. */
+.campo__etiqueta {
+  color: var(--texto-suave);
+  font-size: 0.85rem;
+  font-weight: 800;
+}
+
+.opciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.opcion {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  padding: 0.55rem 0.9rem;
+  border: 1px solid var(--borde);
+  border-radius: 999px;
+  background: var(--campo);
+  color: var(--texto-suave);
+  font-size: 0.85rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition: color 0.2s, background 0.2s, border-color 0.2s;
+}
+
+.opcion input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.opcion:has(input:checked) {
+  color: var(--texto-inverso);
+  background: var(--primario);
+  border-color: var(--primario);
+}
+
+.opcion:focus-within {
+  outline: 2px solid var(--primario);
+  outline-offset: 3px;
+}
+
+.opciones--grandes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+}
+
+.opcion--boton {
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 800;
+  color: var(--texto);
+  background: var(--panel);
+}
+
+.opcion--boton:hover {
+  border-color: var(--primario);
+  color: var(--primario-oscuro);
+}
+
+/* Equipos del hogar: nombre, compartimientos y acciones. */
+.equipos {
+  display: grid;
+  gap: 0.8rem;
+  margin-bottom: 1.4rem;
+}
+
+.equipo {
+  padding: 1rem 1.1rem;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio);
+  background: var(--panel);
+  box-shadow: var(--sombra-tarjeta);
+}
+
+.equipo__cabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.equipo__nombre {
+  margin: 0;
+  font-family: "Fraunces", Georgia, serif;
+  font-size: 1.1rem;
+}
+
+.equipo__detalle {
+  margin: 0.15rem 0 0;
+  color: var(--texto-suave);
+  font-size: 0.82rem;
+}
+
+.equipo__acciones {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  margin-top: 0.7rem;
+}
+
+.equipo__detalles summary {
+  padding: 0.35rem 0;
+  color: var(--texto-suave);
+  font-size: 0.85rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.equipo__detalles summary:hover {
+  color: var(--primario-oscuro);
+}
+
+.equipo__formulario {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+  margin-top: 0.5rem;
+}
+
+.equipo__formulario .campo {
+  flex: 1 1 220px;
+}
+
+.equipo-nuevo {
+  display: grid;
+  gap: 0.8rem;
+  margin: 0;
+  padding: 0.9rem 1rem 1rem;
+  border: 1px solid var(--borde);
+  border-radius: 12px;
+  background: var(--fondo-2);
+}
+
+.equipo-nuevo legend {
+  padding: 0 0.35rem;
+  color: var(--texto-suave);
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}

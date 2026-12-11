@@ -10,6 +10,7 @@ Si el JS no está, el formulario sigue haciendo el POST de toda la vida.
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from datetime import date
 from enum import StrEnum
 from pathlib import Path
@@ -22,6 +23,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
 from app.adaptadores.fabricas_comida import fabricar_comida
+from app.domain.aparato import LONGITUD_MAXIMA_NOMBRE, Aparato
 from app.domain.comidas import Comida, TipoComida, Unidad
 from app.domain.comidas.conservacion import MedioConservacion
 from app.domain.errores import DominioError
@@ -64,6 +66,8 @@ PLANTILLAS.env.globals["version_estaticos"] = _version_estaticos()
 
 RUTA_COMIDAS = "/web/comidas"
 RUTA_TAREAS = "/web/tareas"
+RUTA_APARATOS = "/web/aparatos"
+CANTIDAD_MAXIMA_EQUIPOS_NUEVOS = 4
 CODIGO_FORMULARIO_INCORRECTO = 400
 CODIGO_REDIRIGIR = 303
 CODIGO_OK = 200
@@ -88,6 +92,11 @@ ETIQUETAS_COMPARTIMIENTO: dict[MedioConservacion, str] = {
     MedioConservacion.REFRIGERADA: "Frío",
     MedioConservacion.CONGELADA: "Freezer",
 }
+COMPARTIMIENTOS_EQUIPO: list[dict[str, str]] = [
+    {"value": "ambos", "label": "Frío y freezer"},
+    {"value": "frio", "label": "Solo frío"},
+    {"value": "freezer", "label": "Solo freezer"},
+]
 ETIQUETAS_UNIDAD: dict[Unidad, str] = {
     Unidad.UNIDADES: "Unidades",
     Unidad.GRAMOS: "Gramos",
@@ -140,15 +149,44 @@ def registrar_web(app: FastAPI) -> None:
     def inicio(request: Request) -> HTMLResponse:
         return _pagina_inicio(request)
 
-    @router.get("/nuevo")
-    @router.post("/nuevo")
-    def nuevo_hogar(request: Request) -> RedirectResponse:
-        if getattr(request.app.state, "servicio_fijo", None) is None:
-            token = generar_token()
-            repositorio = getattr(request.app.state, "repositorio", None)
-            if repositorio is not None:
-                ServicioHogar(repositorio, hash_token(token)).guardar()
-            request.state.token_para_cookie = token
+    @router.get("/nuevo", response_class=HTMLResponse, response_model=None)
+    def nuevo_hogar(
+        request: Request, equipos: str = ""
+    ) -> HTMLResponse | RedirectResponse:
+        """Primero pregunta cuántos equipos hay; después pide el nombre de cada uno."""
+        if getattr(request.app.state, "servicio_fijo", None) is not None:
+            return _redirigir(RUTA_INICIO)
+        cantidad = _cantidad_de_equipos(equipos)
+        if not equipos.strip():
+            return _pagina_hogar_nuevo(request)
+        if cantidad is None:
+            return _pagina_hogar_nuevo(
+                request,
+                error="Elegí un número de equipos entre 1 y 4.",
+                codigo=CODIGO_FORMULARIO_INCORRECTO,
+            )
+        return _pagina_hogar_nuevo(request, _bloques_hogar_nuevo(cantidad))
+
+    @router.post("/nuevo", response_class=HTMLResponse, response_model=None)
+    async def crear_hogar(request: Request) -> HTMLResponse | RedirectResponse:
+        if getattr(request.app.state, "servicio_fijo", None) is not None:
+            return _redirigir(RUTA_INICIO)
+        datos = await request.form()
+        cantidad = _cantidad_de_equipos(str(datos.get("equipos", ""))) or 1
+        try:
+            estado = Estado(aparatos=_aparatos_del_formulario(datos, cantidad))
+        except ERRORES_FORMULARIO as error:
+            return _pagina_hogar_nuevo(
+                request,
+                _bloques_hogar_nuevo(cantidad, datos),
+                str(error),
+                CODIGO_FORMULARIO_INCORRECTO,
+            )
+        token = generar_token()
+        repositorio = getattr(request.app.state, "repositorio", None)
+        if repositorio is not None:
+            repositorio.guardar(estado, hash_token(token))
+        request.state.token_para_cookie = token
         return _redirigir(RUTA_INICIO)
 
     @router.post("/unirse", response_class=HTMLResponse, response_model=None)
@@ -272,6 +310,55 @@ def registrar_web(app: FastAPI) -> None:
         if aparato:
             return _redirigir(f"{RUTA_COMIDAS}?aparato={aparato}")
         return _redirigir(f"{RUTA_COMIDAS}?medio={medio_objetivo.value}")
+
+    @router.get("/aparatos", response_class=HTMLResponse)
+    def ver_aparatos(request: Request) -> HTMLResponse:
+        return _pagina_aparatos(request)
+
+    @router.post("/aparatos/nueva", response_class=HTMLResponse, response_model=None)
+    def agregar_aparato(
+        request: Request,
+        nombre: Annotated[str, Form()] = "",
+        compartimiento: Annotated[str, Form()] = "ambos",
+    ) -> HTMLResponse | RedirectResponse:
+        valores = {"nombre": nombre, "compartimiento": compartimiento}
+        try:
+            frio, freezer = _compartimientos_desde_texto(compartimiento)
+            servicio_del_hogar(request).agregar_aparato(
+                Aparato.crear(nombre, frio=frio, freezer=freezer)
+            )
+        except ERRORES_FORMULARIO as error:
+            return _pagina_aparatos(
+                request, valores, str(error), CODIGO_FORMULARIO_INCORRECTO
+            )
+        return _redirigir(RUTA_APARATOS)
+
+    @router.post("/aparatos/renombrar", response_class=HTMLResponse, response_model=None)
+    def renombrar_aparato(
+        request: Request,
+        aparato: Annotated[str, Form()],
+        nombre: Annotated[str, Form()] = "",
+    ) -> HTMLResponse | RedirectResponse:
+        try:
+            servicio_del_hogar(request).renombrar_aparato(aparato, nombre)
+        except ERRORES_FORMULARIO as error:
+            return _pagina_aparatos(
+                request, error=str(error), codigo=CODIGO_FORMULARIO_INCORRECTO
+            )
+        return _redirigir(RUTA_APARATOS)
+
+    @router.post("/aparatos/quitar", response_class=HTMLResponse, response_model=None)
+    def quitar_aparato(
+        request: Request,
+        aparato: Annotated[str, Form()],
+    ) -> HTMLResponse | RedirectResponse:
+        try:
+            servicio_del_hogar(request).quitar_aparato(aparato)
+        except ERRORES_FORMULARIO as error:
+            return _pagina_aparatos(
+                request, error=str(error), codigo=CODIGO_FORMULARIO_INCORRECTO
+            )
+        return _redirigir(RUTA_APARATOS)
 
     @router.get("/tareas", response_class=HTMLResponse)
     def ver_tareas(request: Request) -> HTMLResponse:
@@ -582,6 +669,75 @@ def _pagina_comida_nueva(
     )
 
 
+def _pagina_hogar_nuevo(
+    request: Request,
+    bloques: list[dict[str, Any]] | None = None,
+    error: str | None = None,
+    codigo: int = CODIGO_OK,
+) -> HTMLResponse:
+    return PLANTILLAS.TemplateResponse(
+        request,
+        "hogar_nuevo.html",
+        {
+            "titulo": "Crear hogar",
+            "seccion": "inicio",
+            "link_hogar": "",
+            "sin_hogar": True,
+            "bloques": bloques or [],
+            "compartimientos": COMPARTIMIENTOS_EQUIPO,
+            "cantidad_maxima": CANTIDAD_MAXIMA_EQUIPOS_NUEVOS,
+            "longitud_maxima_nombre": LONGITUD_MAXIMA_NOMBRE,
+            "error": error,
+        },
+        status_code=codigo,
+    )
+
+
+def _pagina_aparatos(
+    request: Request,
+    valores: dict[str, str] | None = None,
+    error: str | None = None,
+    codigo: int = CODIGO_OK,
+) -> HTMLResponse:
+    estado = servicio_del_hogar(request).get_estado()
+    cantidad_equipos = len(estado.get_aparatos())
+    equipos = [
+        {
+            "id": aparato.get_id(),
+            "nombre": aparato.get_nombre(),
+            "descripcion": aparato.descripcion(),
+            "comidas": aparato.cantidad_comidas(),
+            "compartimientos": [
+                {
+                    "nombre": ETIQUETAS_COMPARTIMIENTO[medio],
+                    "cantidad": len(aparato.get_contenedor(medio).get_comidas()),
+                }
+                for medio in aparato.get_medios()
+            ],
+            "puede_quitar": cantidad_equipos > 1 and aparato.esta_vacio(),
+        }
+        for aparato in estado.get_aparatos()
+    ]
+    return _render(
+        request,
+        "aparatos.html",
+        {
+            "titulo": "Heladeras y freezers",
+            "seccion": "aparatos",
+            "equipos": equipos,
+            "valores": valores
+            or {
+                "nombre": estado.nombre_para_nuevo_aparato(),
+                "compartimiento": "ambos",
+            },
+            "compartimientos": COMPARTIMIENTOS_EQUIPO,
+            "longitud_maxima_nombre": LONGITUD_MAXIMA_NOMBRE,
+            "error": error,
+        },
+        codigo,
+    )
+
+
 def _pagina_tareas(
     request: Request,
     error: str | None = None,
@@ -715,6 +871,72 @@ def _lugares_formulario(estado: Estado) -> list[dict[str, str]]:
         for aparato in estado.get_aparatos()
         for medio in aparato.get_medios()
     ]
+
+
+def _cantidad_de_equipos(texto: str) -> int | None:
+    """Lee cuántos equipos eligió el usuario; None si no es un número válido."""
+    if not texto.strip():
+        return None
+    try:
+        cantidad = int(texto)
+    except ValueError:
+        return None
+    if 1 <= cantidad <= CANTIDAD_MAXIMA_EQUIPOS_NUEVOS:
+        return cantidad
+    return None
+
+
+def _bloques_hogar_nuevo(
+    cantidad: int, datos: Mapping[str, Any] | None = None
+) -> list[dict[str, Any]]:
+    """Un bloque por equipo, con nombre ya pensado y los dos compartimientos."""
+    return [
+        {
+            "indice": indice,
+            "nombre": _texto_del_formulario(datos, f"nombre_{indice}")
+            or _nombre_por_defecto(indice),
+            "compartimiento": _texto_del_formulario(datos, f"compartimiento_{indice}")
+            or "ambos",
+        }
+        for indice in range(cantidad)
+    ]
+
+
+def _nombre_por_defecto(indice: int) -> str:
+    return "Heladera" if indice == 0 else f"Heladera {indice + 1}"
+
+
+def _texto_del_formulario(datos: Mapping[str, Any] | None, clave: str) -> str:
+    if datos is None:
+        return ""
+    return str(datos.get(clave, "")).strip()
+
+
+def _aparatos_del_formulario(
+    datos: Mapping[str, Any], cantidad: int
+) -> list[Aparato]:
+    """Arma los equipos del hogar nuevo con lo que eligió el usuario."""
+    aparatos = []
+    for indice in range(cantidad):
+        nombre = _texto_del_formulario(datos, f"nombre_{indice}")
+        if not nombre:
+            nombre = _nombre_por_defecto(indice)
+        frio, freezer = _compartimientos_desde_texto(
+            _texto_del_formulario(datos, f"compartimiento_{indice}") or "ambos"
+        )
+        aparatos.append(Aparato.crear(nombre, frio=frio, freezer=freezer))
+    return aparatos
+
+
+def _compartimientos_desde_texto(texto: str) -> tuple[bool, bool]:
+    """Traduce la opción elegida a qué compartimientos tiene el equipo."""
+    if texto == "frio":
+        return True, False
+    if texto == "freezer":
+        return False, True
+    if texto == "ambos":
+        return True, True
+    raise ValueError("Elegí si el equipo tiene frío, freezer o los dos")
 
 
 def _valores_comida_vacios(estado: Estado) -> dict[str, str]:

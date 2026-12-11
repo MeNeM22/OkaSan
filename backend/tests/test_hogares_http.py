@@ -250,7 +250,11 @@ def test_crear_otro_hogar_deja_el_anterior_intacto(tmp_path):
     primero.post("/tareas", json={"nombre": "Tarea vieja"})
     token_viejo = primero.cookies.get(NOMBRE_COOKIE)
 
-    respuesta = primero.get("/web/nuevo")
+    pregunta = primero.get("/web/nuevo")
+    assert pregunta.status_code == 200
+    assert "¿Cuántos equipos" in pregunta.text
+
+    respuesta = primero.post("/web/nuevo")
 
     assert respuesta.status_code == 303
     assert respuesta.headers["location"] == "/web"
@@ -261,6 +265,58 @@ def test_crear_otro_hogar_deja_el_anterior_intacto(tmp_path):
     vuelta = TestClient(crear_app_con_hogares(repositorio), follow_redirects=False)
     vuelta.get(f"/web?{PARAMETRO_LINK}={token_viejo}")
     assert nombres_de(vuelta) == ["Tarea vieja"]
+
+
+def test_crear_hogar_pregunta_cuantos_equipos_y_guarda_sus_compartimientos(tmp_path):
+    cliente = TestClient(
+        crear_app_con_hogares(repositorio_de(tmp_path)), follow_redirects=False
+    )
+
+    formulario = cliente.get("/web/nuevo", params={"equipos": "2"})
+    assert formulario.status_code == 200
+    assert "llaman?" in formulario.text
+    assert 'name="nombre_1"' in formulario.text
+    assert 'value="Heladera 2"' in formulario.text
+
+    respuesta = cliente.post(
+        "/web/nuevo",
+        data={
+            "equipos": "2",
+            "nombre_0": "Heladera cocina",
+            "compartimiento_0": "ambos",
+            "nombre_1": "Freezer garage",
+            "compartimiento_1": "freezer",
+        },
+    )
+
+    assert respuesta.status_code == 303
+    pagina = cliente.get("/web/aparatos").text
+    assert "Heladera cocina" in pagina
+    assert "Freezer garage" in pagina
+    assert "Frío y freezer" in pagina
+    assert "Solo freezer" in pagina
+    opciones = cliente.get("/web/comidas/nueva").text
+    assert "Heladera cocina · Frío" in opciones
+    assert "Freezer garage · Freezer" in opciones
+    assert "Freezer garage · Frío" not in opciones
+
+
+def test_crear_hogar_con_dos_equipos_iguales_muestra_error(tmp_path):
+    cliente = TestClient(
+        crear_app_con_hogares(repositorio_de(tmp_path)), follow_redirects=False
+    )
+
+    respuesta = cliente.post(
+        "/web/nuevo",
+        data={
+            "equipos": "2",
+            "nombre_0": "Heladera",
+            "nombre_1": "heladera",
+        },
+    )
+
+    assert respuesta.status_code == 400
+    assert "mismo nombre" in respuesta.text
 
 
 def test_un_link_invalido_muestra_una_pagina_para_crear_otro(tmp_path):

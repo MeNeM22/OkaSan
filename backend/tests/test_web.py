@@ -756,6 +756,83 @@ def test_agregar_comida_en_el_freezer_del_garage_va_a_ese_equipo(tmp_path):
     assert cocina.get_contenedor(MedioConservacion.CONGELADA).get_comidas() == []
 
 
+def test_la_pagina_de_equipos_lista_y_agrega_otro(tmp_path):
+    cliente, servicio = _cliente_con_freezer_extra(tmp_path)
+    cocina = servicio.get_estado().get_aparatos()[0]
+
+    pagina = cliente.get("/web/aparatos")
+
+    assert pagina.status_code == 200
+    assert "Heladera" in pagina.text
+    assert "Freezer garage" in pagina.text
+    assert "Frío y freezer" in pagina.text
+    assert "Solo freezer" in pagina.text
+    assert f'href="/web/comidas?aparato={cocina.get_id()}"' in pagina.text
+    assert 'action="/web/aparatos/nueva"' in pagina.text
+    assert 'data-confirmar="¿Quitar Freezer garage?"' in pagina.text
+
+    respuesta = cliente.post(
+        "/web/aparatos/nueva",
+        data={"nombre": "Heladera patio", "compartimiento": "frio"},
+    )
+
+    assert respuesta.status_code == 303
+    nuevo = servicio.get_estado().get_aparatos()[-1]
+    assert nuevo.get_nombre() == "Heladera patio"
+    assert nuevo.descripcion() == "Solo frío"
+
+
+def test_la_pagina_de_equipos_renombra_y_quita_solo_si_esta_vacio(tmp_path):
+    cliente, servicio = _cliente_con_freezer_extra(tmp_path)
+    garage = servicio.get_estado().get_aparatos()[1]
+
+    renombrado = cliente.post(
+        "/web/aparatos/renombrar",
+        data={"aparato": garage.get_id(), "nombre": "Freezer del patio"},
+    )
+    assert renombrado.status_code == 303
+    assert garage.get_nombre() == "Freezer del patio"
+
+    cliente.post(
+        "/web/comidas/nueva",
+        data={
+            **_comida("Helado", medio="congelada"),
+            "lugar": f"{garage.get_id()}:congelada",
+        },
+    )
+    con_comida = cliente.post(
+        "/web/aparatos/quitar", data={"aparato": garage.get_id()}
+    )
+    assert con_comida.status_code == 400
+    assert "todavía tiene comidas" in con_comida.text
+    assert len(servicio.get_estado().get_aparatos()) == 2
+
+    cliente.post(
+        "/web/comidas/quitar",
+        data={"nombre": "Helado", "medio": "congelada", "aparato": garage.get_id()},
+    )
+    vacio = cliente.post("/web/aparatos/quitar", data={"aparato": garage.get_id()})
+    assert vacio.status_code == 303
+    assert len(servicio.get_estado().get_aparatos()) == 1
+
+
+def test_no_se_puede_quitar_el_ultimo_equipo_ni_repetir_su_nombre(tmp_path):
+    servicio = ServicioHogar(repositorio_de(tmp_path), HOGAR_TEST)
+    cliente = TestClient(crear_app(servicio), follow_redirects=False)
+    aparato_id = servicio.get_estado().get_aparatos()[0].get_id()
+
+    ultimo = cliente.post("/web/aparatos/quitar", data={"aparato": aparato_id})
+    assert ultimo.status_code == 400
+    assert "al menos un aparato" in ultimo.text
+
+    repetido = cliente.post(
+        "/web/aparatos/nueva",
+        data={"nombre": "Heladera", "compartimiento": "ambos"},
+    )
+    assert repetido.status_code == 400
+    assert "Ya hay un aparato llamado" in repetido.text
+
+
 def test_elegir_un_compartimiento_que_el_equipo_no_tiene_muestra_error(tmp_path):
     cliente, servicio = _cliente_con_freezer_extra(tmp_path)
     garage = servicio.get_estado().get_aparatos()[1]
