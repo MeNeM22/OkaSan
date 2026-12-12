@@ -10,8 +10,10 @@
       {% if vista.medio.value == 'refrigerada' %}🥬{% else %}❄️{% endif %}
     </span>
     <div>
-      <h2 class="panel__titulo">{{ vista.aparato_nombre }}</h2>
-      <p class="panel__subtitulo">{{ vista.compartimiento }}</p>
+      <h2 class="panel__titulo">{{ vista.titulo_panel }}</h2>
+      {% if vista.subtitulo_panel %}
+      <p class="panel__subtitulo">{{ vista.subtitulo_panel }}</p>
+      {% endif %}
     </div>
     <span class="panel__conteo" aria-label="{{ vista.comidas|length }} comidas">
       {{ vista.comidas|length }}

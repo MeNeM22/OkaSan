@@ -220,8 +220,10 @@ def registrar_web(app: FastAPI) -> None:
         return _pagina_comidas(request, medio=medio, aparato=aparato)
 
     @router.get("/comidas/nueva", response_class=HTMLResponse)
-    def formulario_comida(request: Request) -> HTMLResponse:
-        return _pagina_comida_nueva(request)
+    def formulario_comida(
+        request: Request, aparato: str | None = None
+    ) -> HTMLResponse:
+        return _pagina_comida_nueva(request, aparato=aparato)
 
     @router.post("/comidas/nueva", response_class=HTMLResponse, response_model=None)
     def agregar_comida(
@@ -581,18 +583,31 @@ def _pagina_comidas(
     aparatos_visibles = (
         [aparato_activo] if aparato_activo is not None else estado.get_aparatos()
     )
-    vistas = []
+    # Con más de un equipo cada uno lleva su encabezado y adentro sus
+    # compartimientos; con uno solo, la página se ve como siempre.
+    mostrar_equipo = aparato_activo is None and len(aparatos_visibles) > 1
+    grupos = []
     for aparato_visible in aparatos_visibles:
+        vistas_del_equipo = []
         for medio_opcion in aparato_visible.get_medios():
             if medio_activo is not None and medio_opcion is not medio_activo:
                 continue
             opuesto = MEDIO_OPUESTO[medio_opcion]
-            vistas.append(
+            compartimiento = ETIQUETAS_COMPARTIMIENTO[medio_opcion]
+            vistas_del_equipo.append(
                 {
                     "aparato_id": aparato_visible.get_id(),
                     "aparato_nombre": aparato_visible.get_nombre(),
                     "medio": medio_opcion,
-                    "compartimiento": ETIQUETAS_COMPARTIMIENTO[medio_opcion],
+                    "compartimiento": compartimiento,
+                    # Si el nombre del equipo ya está arriba, el panel dice solo
+                    # el compartimiento: no se repite el mismo título dos veces.
+                    "titulo_panel": (
+                        compartimiento
+                        if mostrar_equipo
+                        else aparato_visible.get_nombre()
+                    ),
+                    "subtitulo_panel": "" if mostrar_equipo else compartimiento,
                     "medio_opuesto": opuesto.value,
                     "destino": (
                         ETIQUETAS_MEDIO[opuesto]
@@ -607,6 +622,17 @@ def _pagina_comidas(
                     ],
                 }
             )
+        grupos.append(
+            {
+                "id": aparato_visible.get_id(),
+                "nombre": aparato_visible.get_nombre(),
+                "descripcion": aparato_visible.descripcion(),
+                "comidas": sum(len(vista["comidas"]) for vista in vistas_del_equipo),
+                "vistas": vistas_del_equipo,
+                "separado": mostrar_equipo,
+            }
+        )
+    vistas = [vista for grupo in grupos for vista in grupo["vistas"]]
 
     if aparato_activo is not None:
         titulo = aparato_activo.get_nombre()
@@ -634,6 +660,7 @@ def _pagina_comidas(
             "bajada": bajada,
             "seccion": "comidas",
             "vistas": vistas,
+            "grupos": grupos,
             "equipos": equipos,
             "aparato_activo": (
                 aparato_activo.get_id() if aparato_activo is not None else None
@@ -651,6 +678,7 @@ def _pagina_comida_nueva(
     valores: dict[str, str] | None = None,
     error: str | None = None,
     codigo: int = CODIGO_OK,
+    aparato: str | None = None,
 ) -> HTMLResponse:
     estado = servicio_del_hogar(request).get_estado()
     return _render(
@@ -659,7 +687,11 @@ def _pagina_comida_nueva(
         {
             "titulo": "Agregar comida",
             "seccion": "comidas",
-            "valores": valores if valores is not None else _valores_comida_vacios(estado),
+            "valores": (
+                valores
+                if valores is not None
+                else _valores_comida_vacios(estado, aparato)
+            ),
             "tipos": TIPOS_FORMULARIO,
             "lugares": _lugares_formulario(estado),
             "unidades": UNIDADES_FORMULARIO,
@@ -939,14 +971,21 @@ def _compartimientos_desde_texto(texto: str) -> tuple[bool, bool]:
     raise ValueError("Elegí si el equipo tiene frío, freezer o los dos")
 
 
-def _valores_comida_vacios(estado: Estado) -> dict[str, str]:
+def _valores_comida_vacios(
+    estado: Estado, aparato_id: str | None = None
+) -> dict[str, str]:
+    """El formulario arranca en el equipo que se pidió, o en el primero."""
     lugares = _lugares_formulario(estado)
+    lugar = lugares[0]["value"]
+    aparato = estado.get_aparato(aparato_id) if aparato_id else None
+    if aparato is not None and aparato.get_medios():
+        lugar = f"{aparato.get_id()}:{aparato.get_medios()[0].value}"
     return {
         "nombre": "",
         "cantidad": "1",
         "unidad": Unidad.UNIDADES.value,
         "tipo": TipoComida.OTRO.value,
-        "lugar": lugares[0]["value"],
+        "lugar": lugar,
         "medio": "",
         "fecha_vencimiento": "",
         "origen": "",

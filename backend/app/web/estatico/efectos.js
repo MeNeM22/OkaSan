@@ -453,6 +453,22 @@ const crearFiltro = ({
       if (vacio) vacio.hidden = cantidad > 0;
     });
 
+    // El encabezado de cada equipo suma sus paneles: no queda un número viejo
+    // mientras se busca.
+    document.querySelectorAll(".grupo-equipo").forEach((grupoEquipo) => {
+      const contador = grupoEquipo.querySelector("[data-conteo-equipo]");
+      if (!contador) return;
+      const cantidad = grupoEquipo.querySelectorAll(
+        `${selectorElemento}:not([hidden])`
+      ).length;
+      const etiqueta = cantidad === 1 ? sustantivo.replace(/s$/, "") : sustantivo;
+      contador.textContent = `${cantidad} ${etiqueta}`;
+      // Al buscar, un equipo sin resultados no ocupa media pantalla. Sin
+      // búsqueda se queda a la vista, aunque esté vacío.
+      const filtrando = Boolean(buscador.value.trim()) || filtro !== "todas";
+      grupoEquipo.hidden = filtrando && cantidad === 0;
+    });
+
     conteo.textContent =
       visibles === total ? `${total} ${sustantivo}` : `${visibles} de ${total} ${sustantivo}`;
   };

@@ -713,6 +713,32 @@ def test_la_pagina_muestra_cada_equipo_con_su_nombre_y_compartimiento(tmp_path):
     assert "Mover a Heladera" not in panel_garage.split("</section>", 1)[0]
 
 
+def test_cada_equipo_agrupa_sus_compartimientos(tmp_path):
+    cliente, servicio = _cliente_con_freezer_extra(tmp_path)
+    cocina, garage = servicio.get_estado().get_aparatos()
+
+    pagina = cliente.get("/web/comidas").text
+
+    # Un bloque por equipo, con su nombre y su propio botón de agregar.
+    assert f'data-grupo="{cocina.get_id()}"' in pagina
+    assert f'data-grupo="{garage.get_id()}"' in pagina
+    assert f'href="/web/comidas/nueva?aparato={garage.get_id()}"' in pagina
+    # Adentro del bloque del garage no entra ningún panel de la heladera.
+    grupo_garage = pagina.split(f'data-grupo="{garage.get_id()}"', 1)[1]
+    assert f'data-aparato="{cocina.get_id()}"' not in grupo_garage
+
+
+def test_agregar_desde_un_equipo_preselecciona_su_compartimiento(tmp_path):
+    cliente, servicio = _cliente_con_freezer_extra(tmp_path)
+    garage = servicio.get_estado().get_aparatos()[1]
+
+    pagina = cliente.get(
+        "/web/comidas/nueva", params={"aparato": garage.get_id()}
+    ).text
+
+    assert f'value="{garage.get_id()}:congelada" selected' in pagina
+
+
 def test_elegir_un_equipo_muestra_solo_sus_compartimientos(tmp_path):
     cliente, servicio = _cliente_con_freezer_extra(tmp_path)
     cocina, garage = servicio.get_estado().get_aparatos()

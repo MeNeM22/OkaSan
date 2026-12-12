@@ -7,7 +7,9 @@
   <a class="boton" href="/web/comidas/nueva">Agregar comida <span aria-hidden="true">＋</span></a>
 </div>
 
-{% if equipos|length > 1 or aparato_activo %}
+{# Con todos los equipos a la vista, cada bloque ya dice su nombre: los chips
+   solo hacen falta para volver de un equipo filtrado. #}
+{% if aparato_activo %}
 <nav class="filtros aparecer" aria-label="Cambiar de equipo" style="--retraso: 0.04s">
   {% if aparato_activo %}
   <a class="filtro" href="/web/comidas">← Todos los equipos</a>
@@ -60,9 +62,37 @@
 </div>
 {% endif %}
 
-<div class="paneles-comidas">
-  {% for vista in vistas %}
-  {% include "_lista_comidas.html" %}
+<div class="grupos-equipos">
+  {% for grupo in grupos %}
+  <section
+    class="grupo-equipo aparecer"
+    data-grupo="{{ grupo.id }}"
+    style="--retraso: 0.08s"
+  >
+    {% if grupo.separado %}
+    <header class="grupo-equipo__cabecera">
+      <div>
+        <h2 class="grupo-equipo__nombre">{{ grupo.nombre }}</h2>
+        <p class="grupo-equipo__detalle">{{ grupo.descripcion }}</p>
+      </div>
+      <div class="grupo-equipo__acciones">
+        <span class="grupo-equipo__conteo" data-conteo-equipo>
+          {{ grupo.comidas }} comida{{ '' if grupo.comidas == 1 else 's' }}
+        </span>
+        <a
+          class="boton boton--suave boton--chico"
+          href="/web/comidas/nueva?aparato={{ grupo.id }}"
+        >
+          Agregar <span aria-hidden="true">＋</span>
+        </a>
+      </div>
+    </header>
+    {% endif %}
+
+    <div class="paneles-comidas">
+      {% for vista in grupo.vistas %} {% include "_lista_comidas.html" %} {% endfor %}
+    </div>
+  </section>
   {% endfor %}
 </div>
 {% endblock %}

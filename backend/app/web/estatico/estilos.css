@@ -1003,6 +1003,70 @@ select:focus-visible {
   margin-top: 1.2rem;
 }
 
+/* Con más de un equipo, cada heladera es un bloque con su nombre arriba y sus
+   compartimientos adentro. Así no se mezclan las tablas de dos equipos. */
+.grupos-equipos {
+  display: flex;
+  flex-direction: column;
+  gap: 1.8rem;
+}
+
+/* El buscador no se pega al primer equipo. */
+.filtros-busqueda + .grupos-equipos {
+  margin-top: 1.2rem;
+}
+
+.grupo-equipo {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+/* `display: flex` le gana al atributo hidden; al buscar, el equipo sin
+   resultados se esconde de verdad. */
+.grupo-equipo[hidden] {
+  display: none;
+}
+
+.grupo-equipo__cabecera {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  padding-inline: 0.15rem;
+}
+
+.grupo-equipo__nombre {
+  margin: 0;
+  font-family: "Fraunces", Georgia, serif;
+  font-size: 1.35rem;
+  font-weight: 700;
+}
+
+.grupo-equipo__detalle {
+  margin: 0.1rem 0 0;
+  color: var(--texto-suave);
+  font-size: 0.82rem;
+}
+
+.grupo-equipo__acciones {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin-left: auto;
+}
+
+.grupo-equipo__conteo {
+  padding: 0.3rem 0.7rem;
+  border: 1px solid var(--borde);
+  border-radius: 999px;
+  background: var(--fondo-2);
+  color: var(--texto-suave);
+  font-size: 0.78rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
 .filtros {
   display: flex;
   gap: 0.35rem;
@@ -1871,6 +1935,15 @@ select:focus-visible {
 
   .paneles-comidas .panel + .panel {
     margin-top: 0;
+  }
+
+  /* Un bloque por equipo; adentro, sus compartimientos se deslizan. */
+  .grupos-equipos {
+    gap: 1.5rem;
+  }
+
+  .grupo-equipo__nombre {
+    font-size: 1.2rem;
   }
 
   /* Con la vista de fichas, `display: block` gana sobre el atributo hidden:
