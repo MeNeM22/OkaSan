@@ -1822,10 +1822,6 @@ select:focus-visible {
     bottom: max(0.9rem, env(safe-area-inset-bottom));
   }
 
-  .barra-voz__boton {
-    padding: 0.5rem 1rem 0.5rem 0.5rem;
-  }
-
   .barra-voz__panel {
     padding: 0.7rem;
   }
@@ -1968,8 +1964,49 @@ select:focus-visible {
     gap: 1.5rem;
   }
 
+  /* Una sola fila: el nombre se recorta antes de empujar la cuenta y el
+     botón a otra línea, que es lo que dejaba el encabezado partido. El
+     margen derecho guarda la esquina de la burbuja del dictado. */
+  .grupo-equipo__cabecera {
+    flex-wrap: nowrap;
+    gap: 0.6rem;
+    padding-right: 3.5rem;
+  }
+
+  .grupo-equipo__cabecera > div:first-child {
+    min-width: 0;
+    flex: 1 1 auto;
+  }
+
   .grupo-equipo__nombre {
-    font-size: 1.2rem;
+    font-size: 1.15rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .grupo-equipo__detalle {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .grupo-equipo__acciones {
+    flex: 0 0 auto;
+  }
+
+  /* En el celular la palabra «Agregar» no entra: queda el signo, con el
+     nombre del equipo en el aria-label. */
+  .grupo-equipo__acciones .boton {
+    padding: 0.45rem 0.55rem;
+  }
+
+  .grupo-equipo__acciones .boton__texto {
+    display: none;
+  }
+
+  .grupo-equipo__conteo {
+    padding: 0.3rem 0.55rem;
   }
 
   /* Con la vista de fichas, `display: block` gana sobre el atributo hidden:
@@ -2653,4 +2690,18 @@ html.dictando {
   font-weight: 800;
   letter-spacing: 0.06em;
   text-transform: uppercase;
+}
+
+/* En el celular el dictado queda en un círculo con el micrófono: con el texto
+   medía 115px y tapaba la cuenta de cada equipo al pasar por el pie de la
+   pantalla. Va al final para que gane sobre las medidas de la burbuja. */
+@media (max-width: 760px) {
+  .barra-voz__boton {
+    padding: 0.45rem;
+    gap: 0;
+  }
+
+  .barra-voz__texto {
+    display: none;
+  }
 }
