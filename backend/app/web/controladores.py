@@ -22,10 +22,10 @@ from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Resp
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
-from app.adaptadores.fabricas_comida import fabricar_comida
 from app.domain.aparato import LONGITUD_MAXIMA_NOMBRE, Aparato
 from app.domain.comidas import Comida, TipoComida, Unidad
 from app.domain.comidas.conservacion import MedioConservacion
+from app.domain.comidas.fabrica import fabricar_comida
 from app.domain.errores import DominioError
 from app.domain.fechas import parsear_fecha_iso
 from app.domain.medios import MEDIO_OPUESTO

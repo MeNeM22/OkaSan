@@ -13,9 +13,9 @@ from fastapi import Depends, FastAPI, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
-from app.adaptadores.fabricas_comida import fabricar_comida
 from app.domain.comidas import Comida, TipoComida, Unidad
 from app.domain.comidas.conservacion import MedioConservacion
+from app.domain.comidas.fabrica import fabricar_comida
 from app.domain.errores import (
     ComidaEnUsoError,
     ComidaNoEncontradaError,
