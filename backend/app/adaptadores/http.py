@@ -24,6 +24,7 @@ from app.domain.errores import (
     TareaNoEncontradaError,
     TareaYaExisteError,
 )
+from app.domain.puertos import RepositorioEstado
 from app.domain.tareas import EstadoTarea, Persona, Tarea
 from app.infraestructura.errores import ErrorDeDatosGuardados
 from app.infraestructura.mapper import (
@@ -31,7 +32,6 @@ from app.infraestructura.mapper import (
     estado_a_datos_por_medio,
     tarea_a_datos,
 )
-from app.puertos import RepositorioEstado
 from app.resolucion_hogar import (
     CookieDelHogar,
     resolver_hogar,
