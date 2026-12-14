@@ -8,8 +8,8 @@ Por defecto usa la carpeta datos/ (un JSON por hogar). Para usar Supabase:
 
 from __future__ import annotations
 
-from app.programa import crear_app, crear_repositorio
+from app.programa import crear_app_con_hogares, crear_repositorio
 
-app = crear_app(crear_repositorio())
+app = crear_app_con_hogares(crear_repositorio())
 
-__all__ = ["app", "crear_app", "crear_repositorio"]
+__all__ = ["app", "crear_repositorio"]
