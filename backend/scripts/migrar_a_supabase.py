@@ -15,10 +15,10 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 
-from app.hogares import es_token_valido, hash_token
-from app.infraestructura.errores import ErrorDeDatosGuardados
-from app.infraestructura.mapper import datos_a_estado
-from app.infraestructura.repositorio_supabase import RepositorioSupabase
+from app.adaptadores.errores import ErrorDeDatosGuardados
+from app.adaptadores.identidad import es_token_valido, hash_token
+from app.adaptadores.mapper import datos_a_estado
+from app.adaptadores.repositorio_supabase import RepositorioSupabase
 
 RUTA_BACKEND = Path(__file__).resolve().parents[1]
 load_dotenv(RUTA_BACKEND / ".env")

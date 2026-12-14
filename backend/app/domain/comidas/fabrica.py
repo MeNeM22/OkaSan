@@ -1,6 +1,6 @@
-"""Fábrica compartida de comidas para los adaptadores HTTP y web.
+"""Fábrica de comidas del dominio.
 
-Los dos adaptadores reciben los mismos datos del usuario y deben construir la
+Los adaptadores reciben los mismos datos del usuario y deben construir la
 misma comida concreta. Las clases y sus datos extra viven en el catálogo del
 dominio, compartido con la persistencia.
 """

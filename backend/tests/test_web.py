@@ -5,11 +5,11 @@ from datetime import date, timedelta
 
 from fastapi.testclient import TestClient
 
-from app.adaptadores.http import crear_app
+from app.controladores.web.fechas_texto import fecha_limite_legible
 from app.domain.aparato import Aparato
 from app.domain.comidas.conservacion import MedioConservacion
-from app.servicio_hogar import ServicioHogar
-from app.web.fechas_texto import fecha_limite_legible
+from app.programa import crear_app
+from app.sistemas import SistemaHogar
 from tests.ayudas import (
     HOGAR_TEST,
     ORDEN_POR_VENCIMIENTO,
@@ -244,7 +244,7 @@ def test_las_comidas_muestran_los_dos_compartimientos_juntos(tmp_path):
 
 
 def test_las_acciones_vuelven_al_equipo_correspondiente(tmp_path):
-    servicio = ServicioHogar(repositorio_de(tmp_path), HOGAR_TEST)
+    servicio = SistemaHogar(repositorio_de(tmp_path), HOGAR_TEST)
     cliente = TestClient(crear_app(servicio), follow_redirects=False)
     aparato_id = servicio.get_estado().get_aparatos()[0].get_id()
 
@@ -685,7 +685,7 @@ def test_el_dictado_no_se_duplica_en_las_otras_paginas(tmp_path):
 
 def _cliente_con_freezer_extra(tmp_path):
     """Un hogar con la heladera de siempre y un freezer suelto en el garage."""
-    servicio = ServicioHogar(repositorio_de(tmp_path), HOGAR_TEST)
+    servicio = SistemaHogar(repositorio_de(tmp_path), HOGAR_TEST)
     servicio.get_estado().agregar_aparato(Aparato.crear("Freezer garage", frio=False))
     servicio.guardar()
     return TestClient(crear_app(servicio), follow_redirects=False), servicio
@@ -843,7 +843,7 @@ def test_la_pagina_de_equipos_renombra_y_quita_solo_si_esta_vacio(tmp_path):
 
 
 def test_no_se_puede_quitar_el_ultimo_equipo_ni_repetir_su_nombre(tmp_path):
-    servicio = ServicioHogar(repositorio_de(tmp_path), HOGAR_TEST)
+    servicio = SistemaHogar(repositorio_de(tmp_path), HOGAR_TEST)
     cliente = TestClient(crear_app(servicio), follow_redirects=False)
     aparato_id = servicio.get_estado().get_aparatos()[0].get_id()
 

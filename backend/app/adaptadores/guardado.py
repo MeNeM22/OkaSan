@@ -9,10 +9,10 @@ from __future__ import annotations
 
 import json
 
+from app.adaptadores.mapper import estado_a_datos
 from app.domain.errores import ObjetoInvalidoError
+from app.domain.hogar_id import es_id_valido
 from app.estado import Estado
-from app.hogares import es_id_valido
-from app.infraestructura.mapper import estado_a_datos
 
 SANGRIA = 2
 

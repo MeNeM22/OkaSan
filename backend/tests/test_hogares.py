@@ -2,13 +2,13 @@
 
 import pytest
 
-from app.hogares import (
-    es_id_valido,
+from app.adaptadores.identidad import (
     es_token_valido,
     generar_token,
     hash_token,
     token_desde_entrada,
 )
+from app.domain.hogar_id import es_id_valido
 
 
 def test_generar_token_da_tokens_distintos_y_validos():

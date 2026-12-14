@@ -5,15 +5,15 @@ from datetime import date
 
 import pytest
 
+from app.adaptadores.errores import ErrorDeDatosGuardados
+from app.adaptadores.mapper import VERSION_FORMATO, estado_a_datos
 from app.domain.aparato import Aparato
 from app.domain.comidas import Carne, Fruta, Pescado
 from app.domain.comidas.conservacion import MedioConservacion
 from app.domain.errores import ComidaEnUsoError, ObjetoInvalidoError
+from app.domain.puertos import RepositorioEstado
 from app.domain.tareas import EstadoTarea, Persona, Tarea
 from app.estado import Estado
-from app.infraestructura.errores import ErrorDeDatosGuardados
-from app.infraestructura.mapper import VERSION_FORMATO, estado_a_datos
-from app.puertos import RepositorioEstado
 from tests.ayudas import HOGAR_TEST, archivo_de, repositorio_de
 
 

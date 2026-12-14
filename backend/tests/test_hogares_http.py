@@ -3,15 +3,15 @@
 import pytest
 from fastapi.testclient import TestClient
 
-from app.adaptadores.http import crear_app_con_hogares
-from app.estado import Estado
-from app.hogares import (
-    NOMBRE_COOKIE,
+from app.adaptadores.identidad import (
     PARAMETRO_LINK,
     es_token_valido,
     generar_token,
     hash_token,
 )
+from app.controladores.sesion import NOMBRE_COOKIE
+from app.estado import Estado
+from app.programa import crear_app_con_hogares
 from tests.ayudas import cliente_web, repositorio_de
 
 

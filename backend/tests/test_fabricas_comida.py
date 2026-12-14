@@ -4,7 +4,7 @@ from datetime import date
 
 import pytest
 
-from app.adaptadores.fabricas_comida import fabricar_comida
+from app.adaptadores.mapper import comida_a_datos, datos_a_comida
 from app.domain.comidas import (
     Carne,
     Comida,
@@ -16,7 +16,7 @@ from app.domain.comidas import (
     Verdura,
 )
 from app.domain.comidas.catalogo import CAMPO_EXTRA_POR_TIPO, CLASES_POR_TIPO
-from app.infraestructura.mapper import comida_a_datos, datos_a_comida
+from app.domain.comidas.fabrica import fabricar_comida
 
 TIPOS_Y_CLASES = [
     (TipoComida.CARNE, Carne),

@@ -1,4 +1,4 @@
-"""Servicio de aplicación: punto de entrada para usar y guardar el hogar.
+"""Sistema de aplicación: punto de entrada para usar y guardar el hogar.
 
 Carga el estado al arrancar y guarda después de cada operación de cambio. La
 regla es que toda modificación pasa por aquí: el dominio sigue siendo mutable,
@@ -14,15 +14,15 @@ from app.domain.comidas.comida import Comida
 from app.domain.comidas.conservacion import MedioConservacion
 from app.domain.contenedor_comida import ContenedorComida
 from app.domain.errores import ObjetoInvalidoError, TareaNoEncontradaError
+from app.domain.hogar_id import es_id_valido
+from app.domain.puertos import RepositorioEstado
 from app.domain.tareas.persona import Persona
 from app.domain.tareas.tarea import EstadoTarea, Tarea
 from app.domain.vencimientos import ordenar_por_vencimiento
 from app.estado import Estado
-from app.hogares import es_id_valido
-from app.puertos import RepositorioEstado
 
 
-class ServicioHogar:
+class SistemaHogar:
     """Administra el estado del hogar y lo persiste después de cada cambio."""
 
     def __init__(self, repositorio: RepositorioEstado, hogar_id: str) -> None:
