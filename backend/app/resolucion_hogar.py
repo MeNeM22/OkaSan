@@ -13,16 +13,16 @@ from starlette.datastructures import Headers, MutableHeaders
 from starlette.responses import Response
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
-from app.hogares import (
-    NOMBRE_COOKIE,
+from app.adaptadores.identidad import (
     PARAMETRO_LINK,
-    RUTA_INICIO,
     es_token_valido,
     generar_token,
     hash_token,
 )
 from app.sistemas import SistemaHogar
 
+NOMBRE_COOKIE = "okasan_hogar"
+RUTA_INICIO = "/web"
 DURACION_COOKIE = 60 * 60 * 24 * 365  # un año
 RUTAS_SIN_HOGAR = ("/health", "/docs", "/openapi.json", "/redoc")
 RUTAS_WEB_PUBLICAS = ("/", RUTA_INICIO, f"{RUTA_INICIO}/nuevo", f"{RUTA_INICIO}/unirse")

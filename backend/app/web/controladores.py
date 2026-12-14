@@ -22,6 +22,12 @@ from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Resp
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
+from app.adaptadores.identidad import (
+    PARAMETRO_LINK,
+    generar_token,
+    hash_token,
+    token_desde_entrada,
+)
 from app.domain.aparato import LONGITUD_MAXIMA_NOMBRE, Aparato
 from app.domain.comidas import Comida, TipoComida, Unidad
 from app.domain.comidas.conservacion import MedioConservacion
@@ -31,15 +37,13 @@ from app.domain.fechas import parsear_fecha_iso
 from app.domain.medios import MEDIO_OPUESTO
 from app.domain.tareas import DIAS_PARA_PROXIMAS, EstadoTarea, Persona, Tarea
 from app.estado import Estado
-from app.hogares import (
-    PARAMETRO_LINK,
-    RUTA_INICIO,
-    generar_token,
-    hash_token,
-    token_desde_entrada,
-)
 from app.infraestructura.mapper import comida_a_datos, tarea_a_datos
-from app.resolucion_hogar import FaltaHogarError, link_del_hogar, servicio_del_hogar
+from app.resolucion_hogar import (
+    RUTA_INICIO,
+    FaltaHogarError,
+    link_del_hogar,
+    servicio_del_hogar,
+)
 from app.sistemas import SistemaHogar
 from app.voz.modelos import LONGITUD_MAXIMA_DE_FRASE
 from app.web.fechas_texto import fecha_limite_legible
