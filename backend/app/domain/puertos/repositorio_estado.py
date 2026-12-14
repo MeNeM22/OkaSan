@@ -1,7 +1,7 @@
 """Contratos entre el dominio y el mundo exterior.
 
 El dominio y la aplicación solo conocen estos contratos. El medio real (JSON
-hoy, Postgres mañana) se decide en la infraestructura y se conecta aquí.
+hoy, Postgres mañana) se decide en los adaptadores y se conecta aquí.
 """
 
 from __future__ import annotations

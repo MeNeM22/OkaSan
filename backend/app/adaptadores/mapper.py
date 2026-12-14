@@ -14,6 +14,7 @@ from __future__ import annotations
 from datetime import date
 from typing import Any
 
+from app.adaptadores.errores import ErrorDeDatosGuardados
 from app.domain.aparato import Aparato
 from app.domain.comidas import Comida, TipoComida, Unidad
 from app.domain.comidas.catalogo import CAMPO_EXTRA_POR_TIPO, CLASES_POR_TIPO
@@ -24,7 +25,6 @@ from app.domain.fechas import parsear_fecha_iso
 from app.domain.medios import NOMBRE_CONTENEDOR_POR_MEDIO
 from app.domain.tareas import EstadoTarea, ListaDeTareas, Persona, Tarea
 from app.estado import Estado
-from app.infraestructura.errores import ErrorDeDatosGuardados
 
 VERSION_FORMATO = 2
 VERSION_UN_SOLO_ESPACIO = 1

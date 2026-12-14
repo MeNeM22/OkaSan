@@ -28,6 +28,7 @@ from app.adaptadores.identidad import (
     hash_token,
     token_desde_entrada,
 )
+from app.adaptadores.mapper import comida_a_datos, tarea_a_datos
 from app.controladores.sesion import (
     RUTA_INICIO,
     FaltaHogarError,
@@ -43,7 +44,6 @@ from app.domain.fechas import parsear_fecha_iso
 from app.domain.medios import MEDIO_OPUESTO
 from app.domain.tareas import DIAS_PARA_PROXIMAS, EstadoTarea, Persona, Tarea
 from app.estado import Estado
-from app.infraestructura.mapper import comida_a_datos, tarea_a_datos
 from app.sistemas import SistemaHogar
 from app.voz.modelos import LONGITUD_MAXIMA_DE_FRASE
 from app.web.fechas_texto import fecha_limite_legible

@@ -7,11 +7,11 @@ from pathlib import Path
 
 from fastapi.testclient import TestClient
 
+from app.adaptadores.errores import ErrorDeDatosGuardados
 from app.adaptadores.http import crear_app
+from app.adaptadores.repositorio_json import RepositorioJson
 from app.domain.puertos import RepositorioEstado
 from app.estado import Estado
-from app.infraestructura.errores import ErrorDeDatosGuardados
-from app.infraestructura.repositorio_json import RepositorioJson
 from app.sistemas import SistemaHogar
 
 HOGAR_TEST = "a" * 64

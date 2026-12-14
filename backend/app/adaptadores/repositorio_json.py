@@ -11,10 +11,10 @@ import json
 from pathlib import Path
 from typing import Any
 
+from app.adaptadores.errores import ErrorDeDatosGuardados
+from app.adaptadores.guardado import documento_de, validar_estado, validar_hogar
+from app.adaptadores.mapper import datos_a_estado
 from app.estado import Estado
-from app.infraestructura.errores import ErrorDeDatosGuardados
-from app.infraestructura.guardado import documento_de, validar_estado, validar_hogar
-from app.infraestructura.mapper import datos_a_estado
 
 VARIABLE_RUTA_DATOS = "OKASAN_DATOS"
 RUTA_DATOS_POR_DEFECTO = "datos"

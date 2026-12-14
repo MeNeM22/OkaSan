@@ -8,15 +8,15 @@ from typing import Any, Self
 import psycopg
 import pytest
 
+from app.adaptadores import repositorio_supabase as modulo
+from app.adaptadores.errores import ErrorDeDatosGuardados
+from app.adaptadores.mapper import estado_a_datos
+from app.adaptadores.repositorio_json import RepositorioJson
+from app.adaptadores.repositorio_supabase import RepositorioSupabase
 from app.domain.comidas import Carne
 from app.domain.errores import ObjetoInvalidoError
 from app.domain.puertos import RepositorioEstado
 from app.estado import Estado
-from app.infraestructura import repositorio_supabase as modulo
-from app.infraestructura.errores import ErrorDeDatosGuardados
-from app.infraestructura.mapper import estado_a_datos
-from app.infraestructura.repositorio_json import RepositorioJson
-from app.infraestructura.repositorio_supabase import RepositorioSupabase
 from tests.ayudas import HOGAR_TEST
 
 

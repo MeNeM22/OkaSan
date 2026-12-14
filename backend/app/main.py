@@ -14,13 +14,13 @@ from pathlib import Path
 from dotenv import load_dotenv
 
 from app.adaptadores.http import crear_app_con_hogares
-from app.domain.puertos import RepositorioEstado
-from app.infraestructura.repositorio_json import (
+from app.adaptadores.repositorio_json import (
     RUTA_DATOS_POR_DEFECTO,
     VARIABLE_RUTA_DATOS,
     RepositorioJson,
 )
-from app.infraestructura.repositorio_supabase import RepositorioSupabase
+from app.adaptadores.repositorio_supabase import RepositorioSupabase
+from app.domain.puertos import RepositorioEstado
 
 VARIABLE_PERSISTENCIA = "OKASAN_PERSISTENCIA"
 VARIABLE_DATABASE_URL = "DATABASE_URL"

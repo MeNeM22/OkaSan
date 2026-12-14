@@ -5,8 +5,8 @@ from datetime import date
 
 import pytest
 
-from app.infraestructura.errores import ErrorDeDatosGuardados
-from app.infraestructura.mapper import VERSION_FORMATO
+from app.adaptadores.errores import ErrorDeDatosGuardados
+from app.adaptadores.mapper import VERSION_FORMATO
 from app.sistemas import SistemaHogar
 from tests.ayudas import (
     DIAS_POR_VENCIMIENTO,

@@ -1,4 +1,4 @@
-"""Errores de la infraestructura, separados de los errores del dominio."""
+"""Errores de los adaptadores de salida, separados de los del dominio."""
 
 
 class ErrorDeDatosGuardados(Exception):
