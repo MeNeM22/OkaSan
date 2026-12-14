@@ -7,7 +7,7 @@ import pytest
 
 from app.infraestructura.errores import ErrorDeDatosGuardados
 from app.infraestructura.mapper import VERSION_FORMATO
-from app.servicio_hogar import ServicioHogar
+from app.sistemas import SistemaHogar
 from tests.ayudas import (
     DIAS_POR_VENCIMIENTO,
     HOGAR_TEST,
@@ -64,7 +64,7 @@ def test_la_api_puede_elegir_el_equipo(tmp_path):
         "/web/aparatos/nueva",
         data={"nombre": "Freezer garage", "compartimiento": "freezer"},
     )
-    estado = ServicioHogar(repositorio, HOGAR_TEST).get_estado()
+    estado = SistemaHogar(repositorio, HOGAR_TEST).get_estado()
     cocina, garage = estado.get_aparatos()
 
     alta = cliente.post(
@@ -284,7 +284,7 @@ def test_un_archivo_roto_falla_al_arrancar(tmp_path):
     ruta.write_text(json.dumps({"version": 99}), encoding="utf-8")
 
     with pytest.raises(ErrorDeDatosGuardados, match="Versión de datos"):
-        ServicioHogar(repositorio_de(tmp_path), HOGAR_TEST)
+        SistemaHogar(repositorio_de(tmp_path), HOGAR_TEST)
 
 
 def test_un_fallo_al_guardar_devuelve_500():

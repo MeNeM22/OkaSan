@@ -12,7 +12,7 @@ from app.domain.puertos import RepositorioEstado
 from app.estado import Estado
 from app.infraestructura.errores import ErrorDeDatosGuardados
 from app.infraestructura.repositorio_json import RepositorioJson
-from app.servicio_hogar import ServicioHogar
+from app.sistemas import SistemaHogar
 
 HOGAR_TEST = "a" * 64
 
@@ -36,12 +36,12 @@ def repositorio_de(tmp_path: Path) -> RepositorioJson:
 
 
 def cliente_api(repositorio: RepositorioEstado) -> TestClient:
-    return TestClient(crear_app(ServicioHogar(repositorio, HOGAR_TEST)))
+    return TestClient(crear_app(SistemaHogar(repositorio, HOGAR_TEST)))
 
 
 def cliente_web(repositorio: RepositorioEstado) -> TestClient:
     return TestClient(
-        crear_app(ServicioHogar(repositorio, HOGAR_TEST)), follow_redirects=False
+        crear_app(SistemaHogar(repositorio, HOGAR_TEST)), follow_redirects=False
     )
 
 

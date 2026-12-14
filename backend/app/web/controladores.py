@@ -1,6 +1,6 @@
 """Controladores web: renderizan plantillas y llaman al servicio de aplicación.
 
-La web no conoce SQL ni el repositorio: solo usa `ServicioHogar`, igual que la
+La web no conoce SQL ni el repositorio: solo usa `SistemaHogar`, igual que la
 API. Las plantillas se arman en el servidor, así el navegador recibe HTML listo;
 el JavaScript es solo decoración y comodidad: muestra u oculta campos según el
 tipo de comida, anima contadores y deja arrastrar las tareas entre columnas
@@ -40,7 +40,7 @@ from app.hogares import (
 )
 from app.infraestructura.mapper import comida_a_datos, tarea_a_datos
 from app.resolucion_hogar import FaltaHogarError, link_del_hogar, servicio_del_hogar
-from app.servicio_hogar import ServicioHogar
+from app.sistemas import SistemaHogar
 from app.voz.modelos import LONGITUD_MAXIMA_DE_FRASE
 from app.web.fechas_texto import fecha_limite_legible
 
@@ -202,7 +202,7 @@ def registrar_web(app: FastAPI) -> None:
                 codigo,
             )
         repositorio = getattr(request.app.state, "repositorio", None)
-        if repositorio is not None and not ServicioHogar(
+        if repositorio is not None and not SistemaHogar(
             repositorio, hash_token(token)
         ).existe():
             return _pagina_bienvenida(

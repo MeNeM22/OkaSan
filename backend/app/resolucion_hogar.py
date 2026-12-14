@@ -21,7 +21,7 @@ from app.hogares import (
     generar_token,
     hash_token,
 )
-from app.servicio_hogar import ServicioHogar
+from app.sistemas import SistemaHogar
 
 DURACION_COOKIE = 60 * 60 * 24 * 365  # un año
 RUTAS_SIN_HOGAR = ("/health", "/docs", "/openapi.json", "/redoc")
@@ -80,12 +80,12 @@ def resolver_hogar(request: Request) -> None:
         # La bienvenida, crear y unirse no necesitan cargar un estado.
         return
 
-    request.state.servicio = ServicioHogar(
+    request.state.servicio = SistemaHogar(
         aplicacion.state.repositorio, hash_token(token)
     )
 
 
-def servicio_del_hogar(request: Request) -> ServicioHogar:
+def servicio_del_hogar(request: Request) -> SistemaHogar:
     """El servicio que dejó `resolver_hogar` para este pedido."""
     return request.state.servicio
 

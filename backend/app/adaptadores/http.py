@@ -37,7 +37,7 @@ from app.resolucion_hogar import (
     resolver_hogar,
     servicio_del_hogar,
 )
-from app.servicio_hogar import ServicioHogar
+from app.sistemas import SistemaHogar
 from app.voz.ia import AVISO_CUOTA, MOTIVO_CUOTA
 from app.voz.ia import interpretar as interpretar_dictado
 from app.voz.modelos import LONGITUD_MAXIMA_DE_FRASE, Propuesta
@@ -175,7 +175,7 @@ def _codigo_de_error(error: DominioError) -> int:
     return 400
 
 
-def crear_app(servicio: ServicioHogar) -> FastAPI:
+def crear_app(servicio: SistemaHogar) -> FastAPI:
     """Crea la aplicación con un hogar fijo. La usan los tests de las capas."""
     return _crear_app(servicio_fijo=servicio, repositorio=None)
 
@@ -187,7 +187,7 @@ def crear_app_con_hogares(repositorio: RepositorioEstado) -> FastAPI:
 
 def _crear_app(
     *,
-    servicio_fijo: ServicioHogar | None,
+    servicio_fijo: SistemaHogar | None,
     repositorio: RepositorioEstado | None,
 ) -> FastAPI:
     app = FastAPI(
