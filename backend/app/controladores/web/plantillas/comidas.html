@@ -7,19 +7,31 @@
   <a class="boton" href="/web/comidas/nueva">Agregar comida <span aria-hidden="true">＋</span></a>
 </div>
 
-{# Con todos los equipos a la vista, cada bloque ya dice su nombre: los chips
-   solo hacen falta para volver de un equipo filtrado. #}
-{% if aparato_activo %}
-<nav class="filtros aparecer" aria-label="Cambiar de equipo" style="--retraso: 0.04s">
-  {% if aparato_activo %}
-  <a class="filtro" href="/web/comidas">← Todos los equipos</a>
-  {% endif %} {% for equipo in equipos %}
+{# Con varios equipos, estos botones son el atajo: un toque y la página queda
+   con la heladera o el freezer elegido. Sin JavaScript son enlaces de siempre;
+   con JavaScript filtran en el acto, sin recargar. #}
+{% if equipos|length > 1 %}
+<nav
+  class="filtros filtros--equipos aparecer"
+  aria-label="Elegir equipo"
+  data-filtros-equipos
+  style="--retraso: 0.04s"
+>
+  <a
+    class="filtro {% if not aparato_activo %}activo{% endif %}"
+    href="/web/comidas"
+    data-equipo=""
+  >
+    Todas <span class="filtro__cuenta">{{ total_comidas }}</span>
+  </a>
+  {% for equipo in equipos %}
   <a
     class="filtro {% if equipo.activo %}activo{% endif %}"
     href="/web/comidas?aparato={{ equipo.id }}"
+    data-equipo="{{ equipo.id }}"
     {% if equipo.activo %}aria-current="page"{% endif %}
   >
-    {{ equipo.nombre }}
+    {{ equipo.nombre }} <span class="filtro__cuenta">{{ equipo.comidas }}</span>
   </a>
   {% endfor %}
 </nav>

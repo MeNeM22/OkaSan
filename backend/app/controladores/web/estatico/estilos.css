@@ -1107,6 +1107,32 @@ select:focus-visible {
   border-color: var(--primario);
 }
 
+/* Elegir heladera o freezer: botones con el nombre de cada equipo y cuántas
+   comidas tiene. Es el atajo para no recorrer todas las tablas. En el celular
+   pasan a dos filas en vez de esconderse en un carrusel: se ven todos. */
+.filtros--equipos {
+  flex-wrap: wrap;
+  padding-bottom: 0.2rem;
+}
+
+.filtros--equipos .filtro {
+  white-space: nowrap;
+}
+
+.filtro__cuenta {
+  margin-left: 0.3rem;
+  padding: 0.05rem 0.45rem;
+  border-radius: 999px;
+  background: var(--fondo-2);
+  color: var(--texto-suave);
+  font-size: 0.72rem;
+}
+
+.filtro.activo .filtro__cuenta {
+  background: rgba(255, 255, 255, 0.24);
+  color: inherit;
+}
+
 /* Progreso: "4 de 9" dice en un vistazo cuánto falta, sin abrir nada. */
 .tablero-progreso {
   display: flex;

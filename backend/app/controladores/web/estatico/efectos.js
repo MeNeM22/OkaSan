@@ -436,10 +436,11 @@ const crearFiltro = ({
   };
 
   const aplicarFiltro = () => {
-    let visibles = 0;
+    // Con varios equipos, los botones de arriba eligen uno y el resto se
+    // esconde. El buscador y los chips tienen que respetar esa elección.
+    const equipoActivo = document.body.dataset.equipo || "";
     elementos().forEach((elemento) => {
       elemento.hidden = !coincide(elemento);
-      if (!elemento.hidden) visibles += 1;
     });
 
     grupos().forEach((grupo) => {
@@ -455,19 +456,30 @@ const crearFiltro = ({
 
     // El encabezado de cada equipo suma sus paneles: no queda un número viejo
     // mientras se busca.
-    document.querySelectorAll(".grupo-equipo").forEach((grupoEquipo) => {
-      const contador = grupoEquipo.querySelector("[data-conteo-equipo]");
-      if (!contador) return;
-      const cantidad = grupoEquipo.querySelectorAll(
-        `${selectorElemento}:not([hidden])`
-      ).length;
-      const etiqueta = cantidad === 1 ? sustantivo.replace(/s$/, "") : sustantivo;
-      contador.textContent = `${cantidad} ${etiqueta}`;
-      // Al buscar, un equipo sin resultados no ocupa media pantalla. Sin
-      // búsqueda se queda a la vista, aunque esté vacío.
-      const filtrando = Boolean(buscador.value.trim()) || filtro !== "todas";
-      grupoEquipo.hidden = filtrando && cantidad === 0;
-    });
+    const filtrando = Boolean(buscador.value.trim()) || filtro !== "todas";
+    const bloques = document.querySelectorAll(".grupo-equipo");
+    let visibles = 0;
+
+    if (bloques.length) {
+      bloques.forEach((grupoEquipo) => {
+        const delEquipo =
+          !equipoActivo || grupoEquipo.dataset.grupo === equipoActivo;
+        const cantidad = grupoEquipo.querySelectorAll(
+          `${selectorElemento}:not([hidden])`
+        ).length;
+        grupoEquipo.hidden = !delEquipo || (filtrando && cantidad === 0);
+        if (!grupoEquipo.hidden) visibles += cantidad;
+
+        const contador = grupoEquipo.querySelector("[data-conteo-equipo]");
+        if (!contador) return;
+        const etiqueta = cantidad === 1 ? sustantivo.replace(/s$/, "") : sustantivo;
+        contador.textContent = `${cantidad} ${etiqueta}`;
+      });
+    } else {
+      elementos().forEach((elemento) => {
+        if (!elemento.hidden) visibles += 1;
+      });
+    }
 
     conteo.textContent =
       visibles === total ? `${total} ${sustantivo}` : `${visibles} de ${total} ${sustantivo}`;
@@ -487,6 +499,8 @@ const crearFiltro = ({
       aplicarFiltro();
     });
   });
+
+  return { aplicar: aplicarFiltro };
 };
 
 const filtrosTareas = document.getElementById("filtros-tareas");
@@ -512,8 +526,8 @@ if (tablero && filtrosTareas) {
 
 const filtrosComidas = document.getElementById("filtros-comidas");
 
-if (filtrosComidas) {
-  crearFiltro({
+const filtroComidas = filtrosComidas
+  ? crearFiltro({
     contenedor: filtrosComidas,
     buscador: document.getElementById("buscar-comida"),
     conteo: document.getElementById("conteo-comidas"),
@@ -528,6 +542,52 @@ if (filtrosComidas) {
       estimada: (fila) => fila.dataset.estimada === "1",
     },
     sustantivo: "comidas",
+  })
+  : null;
+
+// 5b. Los botones de equipo eligen una heladera o un freezer sin recargar.
+// Las filas ya están todas en la página; si el servidor mostró un solo
+// equipo, se deja navegar como siempre.
+const filtrosEquipos = document.querySelector("[data-filtros-equipos]");
+
+if (filtrosEquipos) {
+  const botones = Array.from(filtrosEquipos.querySelectorAll("[data-equipo]"));
+  const bloques = document.querySelectorAll(".grupo-equipo");
+  // «Todas» no tiene bloque: con todos los bloques a la vista se puede filtrar.
+  const completo = bloques.length === botones.length - 1;
+
+  const ocultarOtros = (equipo) => {
+    bloques.forEach((bloque) => {
+      bloque.hidden = Boolean(equipo) && bloque.dataset.grupo !== equipo;
+    });
+  };
+
+  botones.forEach((boton) => {
+    boton.addEventListener("click", (evento) => {
+      if (!completo) return;
+      if (evento.button !== 0) return;
+      if (evento.metaKey || evento.ctrlKey || evento.shiftKey || evento.altKey) return;
+      evento.preventDefault();
+
+      const equipo = boton.dataset.equipo || "";
+      document.body.dataset.equipo = equipo;
+      botones.forEach((otro) => {
+        const activo = otro === boton;
+        otro.classList.toggle("activo", activo);
+        if (activo) otro.setAttribute("aria-current", "page");
+        else otro.removeAttribute("aria-current");
+      });
+
+      if (filtroComidas) filtroComidas.aplicar();
+      else ocultarOtros(equipo);
+
+      // La dirección recuerda el equipo elegido: recargar no vuelve a mostrar
+      // todo y el enlace se puede compartir.
+      const url = new URL(window.location.href);
+      if (equipo) url.searchParams.set("aparato", equipo);
+      else url.searchParams.delete("aparato");
+      window.history.replaceState({}, "", url);
+    });
   });
 }
 

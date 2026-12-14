@@ -748,7 +748,9 @@ def test_elegir_un_equipo_muestra_solo_sus_compartimientos(tmp_path):
     assert f'data-aparato="{garage.get_id()}"' in pagina
     assert f'data-aparato="{cocina.get_id()}"' not in pagina
     assert "Freezer garage" in pagina
-    assert "← Todos los equipos" in pagina
+    # El botón «Todas» devuelve la página completa.
+    assert 'data-filtros-equipos' in pagina
+    assert 'href="/web/comidas"' in pagina
 
 
 def test_el_formulario_ofrece_cada_compartimiento_de_cada_equipo(tmp_path):

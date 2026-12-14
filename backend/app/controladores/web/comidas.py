@@ -229,10 +229,14 @@ def pagina_comidas(
         titulo = "Comidas"
         bajada = "Lo que hay en cada equipo, con lo que se vence primero arriba."
 
+    # Los botones de equipo muestran cuántas comidas tiene cada uno, para
+    # saber dónde está lo que se busca antes de entrar.
+    conteo_por_equipo = {grupo["id"]: grupo["comidas"] for grupo in grupos}
     equipos = [
         {
             "id": equipo.get_id(),
             "nombre": equipo.get_nombre(),
+            "comidas": conteo_por_equipo.get(equipo.get_id(), 0),
             "activo": equipo is aparato_activo,
         }
         for equipo in estado.get_aparatos()
