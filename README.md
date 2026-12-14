@@ -4,26 +4,27 @@ Aplicación de gestión del hogar: inventario de heladeras y tareas del hogar. S
 
 ## Estado actual
 
-Fase 1: **dominio + persistencia en JSON (o Supabase en producción) + servicio de aplicación + API HTTP + web con plantillas**. Las reglas viven en objetos Python, un repositorio guarda el estado, un servicio coordina carga y guardado, un adaptador HTTP expone todo y una web server-side muestra formularios; se prueba con pytest.
+Fase 1: **dominio + persistencia en JSON (o Supabase en producción) + sistema de aplicación + API HTTP + web con plantillas**. Las reglas viven en objetos Python, un repositorio guarda el estado, un sistema coordina carga y guardado, controladores HTTP y web exponen todo; se prueba con pytest.
 
 ```
 render.yaml                 # blueprint para Render
 backend/
   app/
     main.py                 # punto de entrada de uvicorn
+    programa.py             # composition root: repositorio, API y web
     estado.py               # foto del hogar: heladera, freezer y tareas
-    hogares.py              # token del link, hash y validación
-    resolucion_hogar.py     # elige el hogar de cada request y fija la cookie
-    puertos.py              # contrato de guardado, sin saber dónde se guarda
-    servicio_hogar.py       # carga al arrancar y guarda cada cambio
-    domain/
+    domain/                 # reglas del hogar, sin frameworks ni persistencia
       errores.py            # errores compartidos del dominio
       nombres.py            # normalizar_nombre(), regla compartida de búsqueda
       vencimientos.py       # días restantes y orden compartido
+      hogar_id.py           # validación del id persistido (hash del token)
+      puertos/
+        repositorio_estado.py # contrato de guardado
       comidas/              # la comida y sus tipos, separada de los contenedores
         comida.py
         tipo_comida.py
         conservacion.py     # plazos en heladera y freezer, con fuentes
+        fabrica.py          # única fábrica de comidas por tipo
         carne.py
         pescado.py
         fruta.py
@@ -37,18 +38,38 @@ backend/
         persona.py
         tarea.py
         lista_tareas.py
-    infraestructura/
-      mapper.py             # dominio <-> datos simples
+    sistemas/
+      sistema_hogar.py      # carga al arrancar y guarda cada cambio
+    adaptadores/            # implementaciones de entrada/salida
+      mapper.py             # dominio <-> datos simples para guardar
+      guardado.py           # validación y serialización común a los repositorios
       repositorio_json.py   # un archivo JSON por hogar
       repositorio_supabase.py # una fila por hogar en Postgres
+      identidad.py          # token del link, hash y validación
       errores.py            # errores de guardado, separados del dominio
-    adaptadores/
-      fabricas_comida.py    # única fábrica de comidas por tipo
-      http.py               # rutas FastAPI y traducción de errores
-    web/
-      controladores.py      # páginas HTML: formularios y renderizado
-      estatico/             # CSS y JS de la web
-      plantillas/           # layout, bienvenida, inicio, comidas, tareas y link inválido
+    controladores/          # entrada HTTP y web
+      sesion.py             # elige el hogar de cada request y fija la cookie
+      presentacion.py       # datos públicos que comparten API y web
+      api/
+        salud.py            # /health y /estado
+        comidas.py
+        tareas.py
+        voz.py
+        esquemas.py         # modelos de entrada
+        errores.py          # errores de dominio -> códigos HTTP
+        presentacion.py     # respuestas con dias_para_vencer
+      web/
+        inicio.py           # inicio y raíz del sitio
+        bienvenida.py       # crear hogar y unirse con un código
+        comidas.py
+        tareas.py
+        aparatos.py
+        formularios.py      # lectura de formularios
+        fechas_texto.py     # fechas legibles
+        presentacion.py     # etiquetas y vistas de plantilla
+        comun.py            # plantillas, estáticos y helpers de render
+        estatico/           # CSS y JS de la web
+        plantillas/         # layout, bienvenida, inicio, comidas, tareas y link inválido
   tests/
     test_nombres.py
     test_comida.py
@@ -62,10 +83,11 @@ backend/
     test_estado.py
     test_invariantes.py
     test_persistencia.py
-    test_servicio_hogar.py
+    test_sistema_hogar.py
     test_fabricas_comida.py
     test_http.py
     test_web.py
+    test_arranque.py        # app.main arranca con repositorio y resuelve hogar
     test_repositorio_supabase.py
     test_hogares.py         # token, validación y hash
     test_hogares_http.py    # bienvenida, link, cookie y aislamiento entre hogares
@@ -78,7 +100,7 @@ backend/
   .env.example              # plantilla de DATABASE_URL
 ```
 
-El dominio no importa frameworks ni persistencia. La aplicación solo conoce el puerto `RepositorioEstado`, que guarda **el estado de un hogar identificado por su hash**; JSON y Supabase son adaptadores intercambiables sin tocar las reglas. Los errores de dominio se traducen afuera, en los adaptadores HTTP y web.
+El dominio no importa frameworks ni persistencia. El sistema de aplicación solo conoce el puerto `RepositorioEstado`, que guarda **el estado de un hogar identificado por su hash**; JSON y Supabase son adaptadores intercambiables sin tocar las reglas. `app/programa.py` es el único lugar que arma la aplicación y elige el repositorio. Los errores de dominio se traducen afuera, en los controladores HTTP y web.
 
 ## Objetos siempre válidos
 
@@ -86,7 +108,7 @@ Ningún objeto se puede crear en un estado inválido: la validación vive en `__
 
 Cada problema tiene su error de dominio: `NombreInvalidoError`, `CantidadInvalidaError`, `FechaVencimientoInvalidaError`, `FechaEstimadaInvalidaError`, `DatoOpcionalInvalidoError`, `ObjetoInvalidoError`, `EstadoInvalidoError`, `FechaLimiteInvalidaError` y `ResponsableInvalidoError`, entre otros. `_tipo` y `_fecha_es_estimada` son derivados: no se pueden pasar al constructor para que nadie falsifique el tipo de una comida.
 
-Los contenedores exigen comidas reales, la lista exige tareas reales y `Estado` exige heladera, freezer y lista de tareas correctas. El servicio exige un repositorio que cumpla `RepositorioEstado`, un `hogar_id` válido (hash SHA-256 del token del link) y que `cargar(hogar_id)` devuelva un `Estado` o `None`. La fábrica de `app/adaptadores/fabricas_comida.py` es la única que decide qué clase concreta corresponde a cada `TipoComida`; la API y la web la usan por igual.
+Los contenedores exigen comidas reales, la lista exige tareas reales y `Estado` exige heladera, freezer y lista de tareas correctas. El sistema exige un repositorio que cumpla `RepositorioEstado`, un `hogar_id` válido (hash SHA-256 del token del link) y que `cargar(hogar_id)` devuelva un `Estado` o `None`. La fábrica de `app/domain/comidas/fabrica.py` es la única que decide qué clase concreta corresponde a cada `TipoComida`; la API y la web la usan por igual.
 
 ## Modelo: comida
 
@@ -223,21 +245,21 @@ La API usa las mismas reglas: acepta `?hogar=TOKEN` o la cookie. `/health` no ne
 
 Cada hogar guarda su estado completo junto: heladera, freezer y lista de tareas. Es una sola fuente de verdad **por hogar**: un archivo `datos/<hash>.json` en local, o una fila `jsonb` en Supabase cuando se define `OKASAN_PERSISTENCIA=supabase`.
 
-- `app/hogares.py` genera el token del link (`secrets.token_urlsafe(16)`) y lo convierte en un hash SHA-256. Ese hash es la clave de guardado: el token en claro nunca se persiste.
-- `app/puertos.py` define `RepositorioEstado` con `cargar(hogar_id)` y `guardar(estado, hogar_id)`. `cargar()` devuelve `None` si ese hogar todavía no tiene estado.
-- `app/infraestructura/repositorio_json.py` implementa ese contrato con **un archivo por hogar**, nombrado con el hash. Escribe un temporal y recién después reemplaza el original, para no dejar un JSON a medias si se corta la escritura.
-- `app/infraestructura/repositorio_supabase.py` implementa el mismo contrato con una tabla `estado` de **una fila por hogar** (columna `hogar`, única). Usa el pooler de transacciones con `prepare_threshold=None`, porque no admite prepared statements.
-- `app/infraestructura/mapper.py` convierte dominio ↔ datos. Guarda `nombre`, `fecha_vencimiento`, `cantidad`, `tipo`, `fecha_es_estimada` y, según la clase, `origen` o `temporada`. Las tareas guardan el responsable como su **nombre** porque `Persona` todavía no tiene identificador.
+- `app/adaptadores/identidad.py` genera el token del link (`secrets.token_urlsafe(16)`) y lo convierte en un hash SHA-256. Ese hash es la clave de guardado: el token en claro nunca se persiste. `app/domain/hogar_id.py` valida el id guardado.
+- `app/domain/puertos/repositorio_estado.py` define `RepositorioEstado` con `cargar(hogar_id)` y `guardar(estado, hogar_id)`. `cargar()` devuelve `None` si ese hogar todavía no tiene estado.
+- `app/adaptadores/repositorio_json.py` implementa ese contrato con **un archivo por hogar**, nombrado con el hash. Escribe un temporal y recién después reemplaza el original, para no dejar un JSON a medias si se corta la escritura.
+- `app/adaptadores/repositorio_supabase.py` implementa el mismo contrato con una tabla `estado` de **una fila por hogar** (columna `hogar`, única). Usa el pooler de transacciones con `prepare_threshold=None`, porque no admite prepared statements.
+- `app/adaptadores/mapper.py` convierte dominio ↔ datos. Guarda `nombre`, `fecha_vencimiento`, `cantidad`, `tipo`, `fecha_es_estimada` y, según la clase, `origen` o `temporada`. Las tareas guardan el responsable como su **nombre** porque `Persona` todavía no tiene identificador.
 - El puntero que tiene cada comida hacia su contenedor **no se guarda**: se reconstruye al cargar. Por eso `Comida.restaurar()` y `ContenedorComida.restaurar_comida()` respetan la fecha guardada en vez de volver a estimarla.
-- El JSON incluye `"version": 1`. Si cambia el formato, se sube ese número y se rechazan los archivos viejos con `ErrorDeDatosGuardados`, en vez de leerlos mal.
+- El JSON incluye `"version": 2`. Si cambia el formato, se sube ese número y se rechazan los archivos viejos con `ErrorDeDatosGuardados`, en vez de leerlos mal.
 
 Ejemplo:
 
 ```python
 from app.domain.comidas import Carne
 from app.estado import Estado
-from app.hogares import hash_token
-from app.infraestructura.repositorio_json import RepositorioJson
+from app.adaptadores.identidad import hash_token
+from app.adaptadores.repositorio_json import RepositorioJson
 
 hogar_id = hash_token("token-del-link")
 repositorio = RepositorioJson("datos")
@@ -249,20 +271,20 @@ otra_vez = repositorio.cargar(hogar_id)
 assert otra_vez.heladera.get_comida_por_nombre("bife de chorizo").get_cantidad() == 3
 ```
 
-## Servicio de aplicación
+## Sistema de aplicación
 
-`ServicioHogar` es el punto de entrada para usar el hogar. Se crea con un repositorio y el `hogar_id` que atiende, **carga su estado al arrancar** (o empieza vacío si no hay nada guardado) y **guarda automáticamente después de cada cambio**. Quien lo usa no tiene que acordarse de llamar a `guardar()`; la única excepción es la creación de un hogar vacío, que llama a `guardar()` a propósito. `existe()` indica si al cargarlo ya había un estado guardado. En la app se crea uno por request, nunca uno global compartido.
+`SistemaHogar` es el punto de entrada para usar el hogar. Se crea con un repositorio y el `hogar_id` que atiende, **carga su estado al arrancar** (o empieza vacío si no hay nada guardado) y **guarda automáticamente después de cada cambio**. Quien lo usa no tiene que acordarse de llamar a `guardar()`; la única excepción es la creación de un hogar vacío, que llama a `guardar()` a propósito. `existe()` indica si al cargarlo ya había un estado guardado. En la app se crea uno por request, nunca uno global compartido.
 
 ```python
+from app.adaptadores.identidad import hash_token
+from app.adaptadores.repositorio_json import RepositorioJson
 from app.domain.comidas import Carne
 from app.domain.comidas.conservacion import MedioConservacion
 from app.domain.tareas import Persona, Tarea
-from app.hogares import hash_token
-from app.infraestructura.repositorio_json import RepositorioJson
-from app.servicio_hogar import ServicioHogar
+from app.sistemas import SistemaHogar
 
 repositorio = RepositorioJson("datos")
-servicio = ServicioHogar(repositorio, hash_token("token-del-link"))
+servicio = SistemaHogar(repositorio, hash_token("token-del-link"))
 servicio.agregar_comida(
     Carne.crear(nombre="Bife de chorizo", cantidad=3),
     medio=MedioConservacion.REFRIGERADA,
@@ -271,25 +293,25 @@ servicio.agregar_tarea(
     Tarea.crear(nombre="Sacar la basura", responsable=Persona.crear(nombre="Ana"))
 )
 
-# Al crear otro servicio para el mismo hogar se lee lo guardado.
-otra_sesion = ServicioHogar(repositorio, hash_token("token-del-link"))
+# Al crear otro sistema para el mismo hogar se lee lo guardado.
+otra_sesion = SistemaHogar(repositorio, hash_token("token-del-link"))
 assert otra_sesion.get_tareas()[0].get_nombre() == "Sacar la basura"
 ```
 
 Operaciones que guardan: `agregar_comida`, `quitar_comida`, `mover_comida`, `agregar_tarea`, `quitar_tarea`, `marcar_como_hecha`, `cambiar_estado_tarea`, `asignar_responsable` y `quitar_responsable`. Las de lectura (`get_estado`, `get_comidas`, `get_tareas`) no guardan.
 
-La regla es que **toda modificación pasa por el servicio**. Si alguien toma una comida o tarea devuelta y la muta directamente (`comida.aumentar_cantidad(2)`, por ejemplo), el cambio queda solo en memoria hasta que se llame a una operación del servicio. Si una operación falla, no se guarda nada; si falla el guardado, el error se propaga (`ErrorDeDatosGuardados`).
+La regla es que **toda modificación pasa por el sistema**. Si alguien toma una comida o tarea devuelta y la muta directamente (`comida.aumentar_cantidad(2)`, por ejemplo), el cambio queda solo en memoria hasta que se llame a una operación del sistema. Si una operación falla, no se guarda nada; si falla el guardado, el error se propaga (`ErrorDeDatosGuardados`).
 
-## Adaptador HTTP
+## API HTTP
 
-`app/adaptadores/http.py` expone el servicio con FastAPI. `crear_app(servicio)` inyecta un hogar fijo (útil en los tests); `crear_app_con_hogares(repositorio)` es la app real y delega en `app/resolucion_hogar.py` para elegir el hogar de cada request. `app/main.py` elige el repositorio JSON o Supabase según `OKASAN_PERSISTENCIA`.
+`app/controladores/api/` expone el sistema con FastAPI, separado por área: salud y estado, comidas, tareas y voz. `app/programa.py` compone la aplicación: `crear_app(servicio)` inyecta un hogar fijo (útil en los tests); `crear_app_con_hogares(repositorio)` es la app real y usa `app/controladores/sesion.py` para elegir el hogar de cada request. `app/main.py` solo arranca uvicorn con el repositorio JSON o Supabase según `OKASAN_PERSISTENCIA`.
 
 Endpoints:
 
 | Método | Ruta | Qué hace |
 | --- | --- | --- |
 | `GET` | `/health` | Chequeo simple: devuelve `{"status": "ok"}` |
-| `GET` | `/estado` | Estado completo, con el mismo formato del JSON guardado |
+| `GET` | `/estado` | Vista plana del hogar: `version`, `heladera`, `freezer` y `tareas` |
 | `GET` | `/comidas?medio=refrigerada` | Comidas de un contenedor (`refrigerada` / `congelada`) |
 | `POST` | `/comidas` | Agrega una comida |
 | `POST` | `/comidas/mover` | Mueve una comida entre contenedores |
@@ -304,7 +326,7 @@ Endpoints:
 | `DELETE` | `/tareas/{nombre}/responsable` | Quita el responsable |
 | `DELETE` | `/tareas/{nombre}` | Quita la tarea |
 
-Las fechas se envían como `YYYY-MM-DD`. Los errores de dominio se traducen a `404` (no encontrado), `409` (conflicto: duplicado, en uso o tipo distinto) y `400` (resto); los datos inválidos del cuerpo dan `422` y un fallo al guardar da `500`. Si el archivo guardado está roto, el servicio falla al arrancar en vez de empezar vacío y sobrescribirlo.
+Las fechas se envían como `YYYY-MM-DD`. Los errores de dominio se traducen a `404` (no encontrado), `409` (conflicto: duplicado, en uso o tipo distinto) y `400` (resto); los datos inválidos del cuerpo dan `422` y un fallo al guardar da `500`. Si el archivo guardado está roto, el sistema falla al arrancar en vez de empezar vacío y sobrescribirlo.
 
 Ejemplo de comida:
 
@@ -316,11 +338,11 @@ Ejemplo de comida:
 
 La página sigue el patrón de vistas de Lima, pero con **Jinja2**, el equivalente de Handlebars en Python: `{{ variable }}`, `{% if %}`, `{% for %}` y `{% extends %}` en vez de `{{#if}}`, `{{#each}}` y `layout.hbs`. No hay npm ni build: FastAPI sirve el HTML ya armado.
 
-El diseño es propio, bajo el nombre **"casa cálida"**: fondo de lino con luces muy tenues, tarjetas claras, tipografía serif en los títulos y una paleta sobria (terracota para acciones, verde para la heladera y las tareas terminadas, azul apagado para el freezer, mostaza para "en curso"). Tiene **modo oscuro**: arranca siguiendo la preferencia del sistema, el botón ☾/☀ de la barra alterna los temas y la elección queda guardada en `localStorage`; `tema.js` se ejecuta antes que el CSS para que no haya parpadeo al cargar. Los efectos son deliberadamente tranquilos: apariciones escalonadas, botones con brillo y onda al apretarlos, badges con pulso y contadores que suben desde cero. La navegación entre páginas usa **View Transitions** cuando el navegador lo soporta: la barra superior queda fija y el contenido entra con un fundido y un desplazamiento mínimo; donde no hay soporte, la navegación es la de siempre. Todo está en `app/web/estatico/estilos.css`; las plantillas solo eligen clases. Las fuentes se piden a Google Fonts y, si no hay conexión, caen a fuentes del sistema. Se respeta `prefers-reduced-motion`: quien lo pide ve todo sin animaciones.
+El diseño es propio, bajo el nombre **"casa cálida"**: fondo de lino con luces muy tenues, tarjetas claras, tipografía serif en los títulos y una paleta sobria (terracota para acciones, verde para la heladera y las tareas terminadas, azul apagado para el freezer, mostaza para "en curso"). Tiene **modo oscuro**: arranca siguiendo la preferencia del sistema, el botón ☾/☀ de la barra alterna los temas y la elección queda guardada en `localStorage`; `tema.js` se ejecuta antes que el CSS para que no haya parpadeo al cargar. Los efectos son deliberadamente tranquilos: apariciones escalonadas, botones con brillo y onda al apretarlos, badges con pulso y contadores que suben desde cero. La navegación entre páginas usa **View Transitions** cuando el navegador lo soporta: la barra superior queda fija y el contenido entra con un fundido y un desplazamiento mínimo; donde no hay soporte, la navegación es la de siempre. Todo está en `app/controladores/web/estatico/estilos.css`; las plantillas solo eligen clases. Las fuentes se piden a Google Fonts y, si no hay conexión, caen a fuentes del sistema. Se respeta `prefers-reduced-motion`: quien lo pide ve todo sin animaciones.
 
 La página de comidas abre con una **portada simple**: un título, una breve explicación y dos botones, **Heladera** y **Freezer**, que llevan a `/web/comidas?medio=refrigerada` o `?medio=congelada`. Desde ahí se ve la lista de ese medio y se puede volver a elegir compartimiento con **← Elegir compartimiento**. No hay canvas, WebGL ni dependencias externas: la navegación es HTML normal, así que funciona igual con o sin JavaScript.
 
-La web **no toca el repositorio ni el dominio**: sus controladores llaman al mismo `ServicioHogar` que usa la API. Por eso una comida cargada en un formulario aparece en `GET /comidas` y una tarea creada por HTTP aparece en la página. Las rutas de la web están bajo `/web` para no pisar los endpoints JSON; `/` muestra el inicio. La primera vez que alguien entra sin link ni cookie ve la **bienvenida**, donde puede crear un hogar o unirse con el link/código que le pasaron. En la cabecera de las páginas con hogar aparece el link para compartir con un botón **Copiar link** y otro **Crear otro hogar**; si el link es inválido se muestra una página con la opción de crear uno nuevo.
+La web **no toca el repositorio ni el dominio**: sus controladores llaman al mismo `SistemaHogar` que usa la API. Por eso una comida cargada en un formulario aparece en `GET /comidas` y una tarea creada por HTTP aparece en la página. Las rutas de la web están bajo `/web` para no pisar los endpoints JSON; `/` muestra el inicio. La primera vez que alguien entra sin link ni cookie ve la **bienvenida**, donde puede crear un hogar o unirse con el link/código que le pasaron. En la cabecera de las páginas con hogar aparece el link para compartir con un botón **Copiar link** y otro **Crear otro hogar**; si el link es inválido se muestra una página con la opción de crear uno nuevo.
 
 | Método | Ruta | Qué hace |
 | --- | --- | --- |
