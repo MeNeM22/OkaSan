@@ -10,7 +10,7 @@ from app.adaptadores.identidad import (
     hash_token,
 )
 from app.controladores.sesion import NOMBRE_COOKIE
-from app.estado import Estado
+from app.domain.estado import Estado
 from app.programa import crear_app_con_hogares
 from tests.ayudas import cliente_web, repositorio_de
 

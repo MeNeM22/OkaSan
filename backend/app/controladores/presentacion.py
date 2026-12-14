@@ -12,9 +12,9 @@ from typing import Any
 
 from app.domain.comidas import Comida
 from app.domain.comidas.catalogo import CAMPO_EXTRA_POR_TIPO
+from app.domain.estado import Estado
 from app.domain.medios import NOMBRE_CONTENEDOR_POR_MEDIO
 from app.domain.tareas import Tarea
-from app.estado import Estado
 from app.voz.modelos import Propuesta
 
 # La API mantiene su propia versión: no tiene por qué moverse con el formato

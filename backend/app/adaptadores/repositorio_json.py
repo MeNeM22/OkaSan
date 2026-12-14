@@ -14,7 +14,7 @@ from typing import Any
 from app.adaptadores.errores import ErrorDeDatosGuardados
 from app.adaptadores.guardado import documento_de, validar_estado, validar_hogar
 from app.adaptadores.mapper import datos_a_estado
-from app.estado import Estado
+from app.domain.estado import Estado
 
 VARIABLE_RUTA_DATOS = "OKASAN_DATOS"
 RUTA_DATOS_POR_DEFECTO = "datos"

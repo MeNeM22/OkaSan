@@ -8,8 +8,8 @@ from app.adaptadores.errores import ErrorDeDatosGuardados
 from app.domain.comidas import Carne, Fruta
 from app.domain.comidas.conservacion import MedioConservacion
 from app.domain.errores import ObjetoInvalidoError, TareaYaExisteError
+from app.domain.estado import Estado
 from app.domain.tareas import EstadoTarea, Persona, Tarea
-from app.estado import Estado
 from app.sistemas import SistemaHogar
 from tests.ayudas import HOGAR_TEST, RepositorioQueFalla, archivo_de, repositorio_de
 

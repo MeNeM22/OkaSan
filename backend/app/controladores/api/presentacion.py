@@ -11,8 +11,8 @@ from app.controladores.presentacion import (
     tarea_a_datos,
 )
 from app.domain.comidas import Comida
+from app.domain.estado import Estado
 from app.domain.tareas import Tarea
-from app.estado import Estado
 from app.voz.modelos import Propuesta
 
 

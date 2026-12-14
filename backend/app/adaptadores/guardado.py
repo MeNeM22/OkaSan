@@ -11,8 +11,8 @@ import json
 
 from app.adaptadores.mapper import estado_a_datos
 from app.domain.errores import ObjetoInvalidoError
+from app.domain.estado import Estado
 from app.domain.hogar_id import es_id_valido
-from app.estado import Estado
 
 SANGRIA = 2
 

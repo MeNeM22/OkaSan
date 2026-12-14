@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from typing import Protocol, runtime_checkable
 
-from app.estado import Estado
+from app.domain.estado import Estado
 
 
 @runtime_checkable

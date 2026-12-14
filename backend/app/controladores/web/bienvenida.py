@@ -28,7 +28,7 @@ from app.controladores.web.formularios import (
 )
 from app.controladores.web.presentacion import COMPARTIMIENTOS_EQUIPO
 from app.domain.aparato import LONGITUD_MAXIMA_NOMBRE
-from app.estado import Estado
+from app.domain.estado import Estado
 from app.sistemas import SistemaHogar
 
 router = APIRouter()

@@ -9,8 +9,8 @@ from fastapi.testclient import TestClient
 
 from app.adaptadores.errores import ErrorDeDatosGuardados
 from app.adaptadores.repositorio_json import RepositorioJson
+from app.domain.estado import Estado
 from app.domain.puertos import RepositorioEstado
-from app.estado import Estado
 from app.programa import crear_app
 from app.sistemas import SistemaHogar
 

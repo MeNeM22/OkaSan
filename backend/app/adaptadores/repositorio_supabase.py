@@ -15,7 +15,7 @@ import psycopg
 from app.adaptadores.errores import ErrorDeDatosGuardados
 from app.adaptadores.guardado import documento_de, validar_estado, validar_hogar
 from app.adaptadores.mapper import datos_a_estado
-from app.estado import Estado
+from app.domain.estado import Estado
 
 
 class RepositorioSupabase:

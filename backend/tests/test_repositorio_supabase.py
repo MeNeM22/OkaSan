@@ -15,8 +15,8 @@ from app.adaptadores.repositorio_json import RepositorioJson
 from app.adaptadores.repositorio_supabase import RepositorioSupabase
 from app.domain.comidas import Carne
 from app.domain.errores import ObjetoInvalidoError
+from app.domain.estado import Estado
 from app.domain.puertos import RepositorioEstado
-from app.estado import Estado
 from tests.ayudas import HOGAR_TEST
 
 

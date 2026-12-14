@@ -9,8 +9,8 @@ from app.controladores.presentacion import comida_a_datos, tarea_a_datos
 from app.controladores.web.fechas_texto import fecha_limite_legible
 from app.domain.comidas import Comida, TipoComida, Unidad
 from app.domain.comidas.conservacion import MedioConservacion
+from app.domain.estado import Estado
 from app.domain.tareas import DIAS_PARA_PROXIMAS, EstadoTarea, Persona, Tarea
-from app.estado import Estado
 
 ETIQUETAS_TIPO: dict[TipoComida, str] = {
     TipoComida.FRUTA: "Fruta",

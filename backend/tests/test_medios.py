@@ -3,8 +3,8 @@
 import pytest
 
 from app.domain.comidas.conservacion import MedioConservacion
+from app.domain.estado import Estado
 from app.domain.medios import MEDIO_OPUESTO, NOMBRE_CONTENEDOR_POR_MEDIO
-from app.estado import Estado
 
 
 def test_las_tablas_cubren_todos_los_medios():

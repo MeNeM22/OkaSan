@@ -5,7 +5,7 @@ import pytest
 from app.domain.aparato import Aparato
 from app.domain.comidas.conservacion import MedioConservacion
 from app.domain.errores import ObjetoInvalidoError
-from app.estado import Estado
+from app.domain.estado import Estado
 
 
 def test_estado_por_defecto_tiene_un_aparato_con_frio_y_freezer():

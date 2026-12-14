@@ -12,9 +12,9 @@ from app.domain.aparato import Aparato
 from app.domain.comidas import Comida, TipoComida, Unidad
 from app.domain.comidas.conservacion import MedioConservacion
 from app.domain.comidas.fabrica import fabricar_comida
+from app.domain.estado import Estado
 from app.domain.fechas import parsear_fecha_iso
 from app.domain.tareas import EstadoTarea, Persona
-from app.estado import Estado
 
 
 def cantidad_de_equipos(texto: str) -> int | None:

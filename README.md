@@ -12,8 +12,8 @@ backend/
   app/
     main.py                 # punto de entrada de uvicorn
     programa.py             # composition root: repositorio, API y web
-    estado.py               # foto del hogar: heladera, freezer y tareas
     domain/                 # reglas del hogar, sin frameworks ni persistencia
+      estado.py             # foto del hogar: equipos, heladera, freezer y tareas
       errores.py            # errores compartidos del dominio
       nombres.py            # normalizar_nombre(), regla compartida de búsqueda
       vencimientos.py       # días restantes y orden compartido
@@ -257,7 +257,7 @@ Ejemplo:
 
 ```python
 from app.domain.comidas import Carne
-from app.estado import Estado
+from app.domain.estado import Estado
 from app.adaptadores.identidad import hash_token
 from app.adaptadores.repositorio_json import RepositorioJson
 

@@ -21,9 +21,9 @@ from app.domain.comidas.catalogo import CAMPO_EXTRA_POR_TIPO, CLASES_POR_TIPO
 from app.domain.comidas.conservacion import MedioConservacion
 from app.domain.contenedor_comida import ContenedorComida
 from app.domain.errores import DominioError
+from app.domain.estado import Estado
 from app.domain.fechas import parsear_fecha_iso
 from app.domain.tareas import EstadoTarea, ListaDeTareas, Persona, Tarea
-from app.estado import Estado
 
 VERSION_FORMATO = 2
 VERSION_UN_SOLO_ESPACIO = 1

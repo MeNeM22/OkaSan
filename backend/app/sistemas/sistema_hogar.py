@@ -14,12 +14,12 @@ from app.domain.comidas.comida import Comida
 from app.domain.comidas.conservacion import MedioConservacion
 from app.domain.contenedor_comida import ContenedorComida
 from app.domain.errores import ObjetoInvalidoError, TareaNoEncontradaError
+from app.domain.estado import Estado
 from app.domain.hogar_id import es_id_valido
 from app.domain.puertos import RepositorioEstado
 from app.domain.tareas.persona import Persona
 from app.domain.tareas.tarea import EstadoTarea, Tarea
 from app.domain.vencimientos import ordenar_por_vencimiento
-from app.estado import Estado
 
 
 class SistemaHogar:

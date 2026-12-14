@@ -11,9 +11,9 @@ from app.domain.aparato import Aparato
 from app.domain.comidas import Carne, Fruta, Pescado
 from app.domain.comidas.conservacion import MedioConservacion
 from app.domain.errores import ComidaEnUsoError, ObjetoInvalidoError
+from app.domain.estado import Estado
 from app.domain.puertos import RepositorioEstado
 from app.domain.tareas import EstadoTarea, Persona, Tarea
-from app.estado import Estado
 from tests.ayudas import HOGAR_TEST, archivo_de, repositorio_de
 
 
