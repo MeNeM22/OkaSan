@@ -4,7 +4,7 @@ from datetime import date, timedelta
 
 import pytest
 
-from app.web.fechas_texto import fecha_limite_legible
+from app.controladores.web.fechas_texto import fecha_limite_legible
 
 HOY = date(2026, 12, 7)  # lunes
 

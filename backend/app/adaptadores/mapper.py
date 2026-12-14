@@ -22,7 +22,6 @@ from app.domain.comidas.conservacion import MedioConservacion
 from app.domain.contenedor_comida import ContenedorComida
 from app.domain.errores import DominioError
 from app.domain.fechas import parsear_fecha_iso
-from app.domain.medios import NOMBRE_CONTENEDOR_POR_MEDIO
 from app.domain.tareas import EstadoTarea, ListaDeTareas, Persona, Tarea
 from app.estado import Estado
 
@@ -175,19 +174,6 @@ def estado_a_datos(estado: Estado) -> dict[str, Any]:
         "aparatos": [aparato_a_datos(aparato) for aparato in estado.get_aparatos()],
         "tareas": [tarea_a_datos(tarea) for tarea in estado.tareas.get_tareas()],
     }
-
-
-def estado_a_datos_por_medio(estado: Estado) -> dict[str, Any]:
-    """Forma plana de la API anterior: todas las comidas de cada medio.
-
-    La API todavía no elige aparato. Esta vista junta los compartimientos de
-    todos los aparatos para que ninguna comida quede fuera de la respuesta.
-    """
-    datos: dict[str, Any] = {"version": VERSION_FORMATO}
-    for medio, nombre in NOMBRE_CONTENEDOR_POR_MEDIO.items():
-        datos[nombre] = [comida_a_datos(comida) for comida in estado.get_comidas(medio)]
-    datos["tareas"] = [tarea_a_datos(tarea) for tarea in estado.tareas.get_tareas()]
-    return datos
 
 
 def _cargar_comidas(

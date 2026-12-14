@@ -6,10 +6,10 @@ from datetime import date, timedelta
 from fastapi.testclient import TestClient
 
 from app.adaptadores.http import crear_app
+from app.controladores.web.fechas_texto import fecha_limite_legible
 from app.domain.aparato import Aparato
 from app.domain.comidas.conservacion import MedioConservacion
 from app.sistemas import SistemaHogar
-from app.web.fechas_texto import fecha_limite_legible
 from tests.ayudas import (
     HOGAR_TEST,
     ORDEN_POR_VENCIMIENTO,
