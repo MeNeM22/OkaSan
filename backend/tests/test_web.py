@@ -798,6 +798,16 @@ def test_la_pagina_de_equipos_lista_y_agrega_otro(tmp_path):
     assert f'href="/web/comidas?aparato={cocina.get_id()}"' in pagina.text
     assert 'action="/web/aparatos/nueva"' in pagina.text
     assert 'data-confirmar="¿Quitar Freezer garage?"' in pagina.text
+    # El alta vive en una ventana: la página solo muestra el botón que la abre.
+    assert 'href="/web/aparatos?nuevo=1"' in pagina.text
+    assert "data-abrir-equipo" in pagina.text
+    assert 'role="dialog"' in pagina.text
+    ventana = pagina.text.split('id="equipo-panel"', 1)[1].split(">", 1)[0]
+    assert "hidden" in ventana
+    # Sin JavaScript, el mismo enlace deja la ventana abierta al cargar.
+    abierta = cliente.get("/web/aparatos?nuevo=1").text
+    ventana_abierta = abierta.split('id="equipo-panel"', 1)[1].split(">", 1)[0]
+    assert "hidden" not in ventana_abierta
 
     respuesta = cliente.post(
         "/web/aparatos/nueva",

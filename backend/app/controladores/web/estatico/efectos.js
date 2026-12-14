@@ -654,6 +654,63 @@ if (ventanaVoz && panelVoz) {
   });
 }
 
+// La ventana de «Agregar equipo» se abre sin recargar: el formulario ya está
+// en la página. Sin JavaScript, el enlace ?nuevo=1 la deja abierta igual.
+const abrirEquipo = document.querySelector("[data-abrir-equipo]");
+const ventanaEquipo = document.getElementById("equipo-panel");
+
+if (abrirEquipo && ventanaEquipo) {
+  const cerrarEquipo = document.getElementById("equipo-cerrar");
+  const campoNombre = ventanaEquipo.querySelector("input[name='nombre']");
+
+  const recordarEnLaUrl = (abierta) => {
+    const url = new URL(window.location.href);
+    if (abierta) url.searchParams.set("nuevo", "1");
+    else url.searchParams.delete("nuevo");
+    window.history.replaceState({}, "", url);
+  };
+
+  const mostrarVentana = () => {
+    ventanaEquipo.hidden = false;
+    document.documentElement.classList.add("ventana-abierta");
+    recordarEnLaUrl(true);
+    setTimeout(() => campoNombre?.focus({ preventScroll: true }), 80);
+  };
+
+  const ocultarVentana = () => {
+    ventanaEquipo.hidden = true;
+    document.documentElement.classList.remove("ventana-abierta");
+    recordarEnLaUrl(false);
+    abrirEquipo.focus({ preventScroll: true });
+  };
+
+  abrirEquipo.addEventListener("click", (evento) => {
+    if (evento.button !== 0) return;
+    if (evento.metaKey || evento.ctrlKey || evento.shiftKey || evento.altKey) return;
+    evento.preventDefault();
+    mostrarVentana();
+  });
+
+  if (cerrarEquipo) cerrarEquipo.addEventListener("click", ocultarVentana);
+
+  ventanaEquipo.addEventListener("click", (evento) => {
+    if (evento.target === ventanaEquipo) ocultarVentana();
+  });
+
+  document.addEventListener("keydown", (evento) => {
+    if (evento.key === "Escape" && !ventanaEquipo.hidden) ocultarVentana();
+  });
+
+  // Si el servidor la abrió por un error del formulario, la página de atrás
+  // ya nace trabada y el foco arranca en el campo.
+  if (!ventanaEquipo.hidden) {
+    document.documentElement.classList.add("ventana-abierta");
+    if (window.matchMedia("(pointer: fine)").matches) {
+      setTimeout(() => campoNombre?.focus({ preventScroll: true }), 80);
+    }
+  }
+}
+
 // Copiar el link del hogar. Si el navegador no da acceso al portapapeles,
 // se selecciona el texto para que se pueda copiar a mano.
 const botonCopiar = document.getElementById("copiar-link");

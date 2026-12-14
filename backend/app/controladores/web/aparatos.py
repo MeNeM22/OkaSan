@@ -27,8 +27,9 @@ router = APIRouter()
 
 
 @router.get("/aparatos", response_class=HTMLResponse)
-def ver_aparatos(request: Request) -> HTMLResponse:
-    return pagina_aparatos(request)
+def ver_aparatos(request: Request, nuevo: str | None = None) -> HTMLResponse:
+    # `?nuevo=1` deja la ventana abierta: es el camino sin JavaScript.
+    return pagina_aparatos(request, abrir_ventana=nuevo is not None)
 
 
 @router.post("/aparatos/nueva", response_class=HTMLResponse, response_model=None)
@@ -45,7 +46,7 @@ def agregar_aparato(
         )
     except ERRORES_FORMULARIO as error:
         return pagina_aparatos(
-            request, valores, str(error), CODIGO_FORMULARIO_INCORRECTO
+            request, valores, str(error), CODIGO_FORMULARIO_INCORRECTO, abrir_ventana=True
         )
     return redirigir(RUTA_APARATOS)
 
@@ -84,6 +85,7 @@ def pagina_aparatos(
     valores: dict[str, str] | None = None,
     error: str | None = None,
     codigo: int = CODIGO_OK,
+    abrir_ventana: bool = False,
 ) -> HTMLResponse:
     estado = servicio_del_hogar(request).get_estado()
     cantidad_equipos = len(estado.get_aparatos())
@@ -118,6 +120,7 @@ def pagina_aparatos(
             },
             "compartimientos": COMPARTIMIENTOS_EQUIPO,
             "longitud_maxima_nombre": LONGITUD_MAXIMA_NOMBRE,
+            "abrir_ventana": abrir_ventana,
             "error": error,
         },
         codigo,

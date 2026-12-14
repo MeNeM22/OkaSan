@@ -388,6 +388,13 @@ body {
   margin-bottom: 1.6rem;
 }
 
+/* Los botones de la cabecera van juntos, también cuando la pantalla es chica. */
+.cabecera__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
 .titulo {
   margin: 0;
   font-family: "Fraunces", Georgia, serif;
@@ -2139,6 +2146,90 @@ html[data-desliz] .aparecer {
   ::view-transition-new(*) {
     animation: none !important;
   }
+}
+
+/* Ventana de «Agregar equipo»: el mismo vidrio y la misma tarjeta que el
+   dictado, con su nombre propio para no mezclar las dos cosas. El formulario
+   vive acá adentro, así la página de equipos queda solo con la lista. */
+.ventana {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  padding: clamp(1rem, 4vw, 2.5rem);
+  overflow-y: auto;
+  background: rgba(246, 241, 232, 0.28);
+  background: color-mix(in srgb, var(--fondo) 34%, transparent);
+  -webkit-backdrop-filter: blur(2px) saturate(1.08);
+  backdrop-filter: blur(2px) saturate(1.08);
+}
+
+.ventana[hidden] {
+  display: none;
+}
+
+/* Con la ventana abierta la página de atrás no se mueve. */
+html.ventana-abierta {
+  overflow: hidden;
+}
+
+.ventana__caja {
+  position: relative;
+  display: grid;
+  gap: 12px;
+  width: min(480px, 100%);
+  padding: clamp(1.1rem, 3vw, 1.6rem);
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  border-radius: 22px;
+  background: rgba(255, 253, 249, 0.92);
+  background: color-mix(in srgb, var(--panel) 94%, transparent);
+  box-shadow: 0 30px 70px rgba(20, 15, 10, 0.32);
+  animation: ventana-voz 0.22s var(--curva);
+}
+
+:root[data-tema="oscuro"] .ventana__caja {
+  border-color: rgba(255, 255, 255, 0.12);
+}
+
+.ventana__cerrar {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--borde);
+  border-radius: 50%;
+  background: var(--panel);
+  color: var(--texto-suave);
+  font: inherit;
+  cursor: pointer;
+  transition: color 0.2s, border-color 0.2s;
+}
+
+.ventana__cerrar:hover,
+.ventana__cerrar:focus-visible {
+  color: var(--primario);
+  border-color: var(--primario);
+}
+
+.ventana__encabezado {
+  padding-right: 2.5rem;
+}
+
+.ventana__titulo {
+  margin: 0;
+  font-family: "Fraunces", Georgia, serif;
+  font-size: 1.3rem;
+  font-weight: 700;
+}
+
+.ventana__ayuda {
+  margin: 4px 0 0;
+  font-size: 0.88rem;
+  color: var(--texto-suave);
 }
 
 /* Voz: una frase se convierte en una propuesta que se confirma a mano.

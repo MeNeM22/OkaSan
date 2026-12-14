@@ -4,7 +4,12 @@
     <h1 class="titulo titulo--chico">Heladeras y freezers</h1>
     <p class="bajada">Cada equipo tiene un nombre. Así sabés dónde está cada comida, sin adivinar.</p>
   </div>
-  <a class="boton boton--suave" href="/web/comidas">Ver comidas</a>
+  <div class="cabecera__acciones">
+    <a class="boton" href="/web/aparatos?nuevo=1" data-abrir-equipo>
+      Agregar equipo <span aria-hidden="true">＋</span>
+    </a>
+    <a class="boton boton--suave" href="/web/comidas">Ver comidas</a>
+  </div>
 </div>
 
 <div class="equipos">
@@ -60,16 +65,34 @@
   {% endfor %}
 </div>
 
-<section class="panel panel--freezer aparecer" style="--retraso: 0.1s" aria-labelledby="agregar-equipo">
-  <div class="panel__cabecera">
-    <span class="panel__icono" aria-hidden="true">＋</span>
-    <div>
-      <h2 class="panel__titulo" id="agregar-equipo">Agregar otro equipo</h2>
-      <p class="panel__subtitulo">Poné un nombre y elegí qué tiene.</p>
-    </div>
-  </div>
+{# Agregar un equipo se hace en una ventana aparte: el formulario no ocupa
+   lugar en la página y no hay que bajar hasta el pie para encontrarlo. Sin
+   JavaScript, el enlace abre la página con la ventana ya puesta. #}
+<div
+  class="ventana"
+  id="equipo-panel"
+  role="dialog"
+  aria-modal="true"
+  aria-labelledby="equipo-titulo"
+  {% if not abrir_ventana %}hidden{% endif %}
+>
+  <section class="ventana__caja">
+    <button
+      type="button"
+      class="ventana__cerrar"
+      id="equipo-cerrar"
+      aria-label="Cerrar"
+    >
+      <span aria-hidden="true">✕</span>
+    </button>
 
-  <div class="panel__cuerpo">
+    <div class="ventana__encabezado">
+      <h2 class="ventana__titulo" id="equipo-titulo">Agregar equipo</h2>
+      <p class="ventana__ayuda">
+        Poné un nombre y elegí qué tiene. Así lo vas a ver cuando cargues una comida.
+      </p>
+    </div>
+
     <form class="formulario" method="post" action="/web/aparatos/nueva">
 {{ campo_texto('nombre', 'Nombre del equipo', valores.nombre, '      ', placeholder='Ej: Freezer garage', requerido=true, atributos_input='maxlength="' ~ longitud_maxima_nombre ~ '"', ayuda='Así lo vas a ver cuando cargues una comida.') }}
       <div class="campo">
@@ -92,8 +115,8 @@
         <button class="boton" type="submit">Agregar equipo <span aria-hidden="true">→</span></button>
       </div>
     </form>
-  </div>
-</section>
+  </section>
+</div>
 
 <p class="nota">
   <span class="punto" aria-hidden="true"></span> Un equipo puede ser solo frío, solo freezer o los dos.
