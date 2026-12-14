@@ -13,6 +13,11 @@ from fastapi import Depends, FastAPI, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
+from app.controladores.sesion import (
+    CookieDelHogar,
+    resolver_hogar,
+    servicio_del_hogar,
+)
 from app.domain.comidas import Comida, TipoComida, Unidad
 from app.domain.comidas.conservacion import MedioConservacion
 from app.domain.comidas.fabrica import fabricar_comida
@@ -31,11 +36,6 @@ from app.infraestructura.mapper import (
     comida_a_datos,
     estado_a_datos_por_medio,
     tarea_a_datos,
-)
-from app.resolucion_hogar import (
-    CookieDelHogar,
-    resolver_hogar,
-    servicio_del_hogar,
 )
 from app.sistemas import SistemaHogar
 from app.voz.ia import AVISO_CUOTA, MOTIVO_CUOTA
