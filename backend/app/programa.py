@@ -21,9 +21,9 @@ from app.adaptadores.repositorio_json import (
 from app.adaptadores.repositorio_supabase import RepositorioSupabase
 from app.controladores.api import registrar_api
 from app.controladores.sesion import CookieDelHogar, resolver_hogar
+from app.controladores.web import registrar_web
 from app.domain.puertos import RepositorioEstado
 from app.sistemas import SistemaHogar
-from app.web.controladores import registrar_web
 
 VARIABLE_PERSISTENCIA = "OKASAN_PERSISTENCIA"
 VARIABLE_DATABASE_URL = "DATABASE_URL"
