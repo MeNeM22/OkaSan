@@ -1,6 +1,6 @@
 """Tests del endpoint de voz: interpreta y devuelve propuestas sin guardar."""
 
-from app.adaptadores import http as adaptador_http
+from app.controladores.api import voz as adaptador_voz
 from app.domain.comidas.conservacion import MedioConservacion
 from app.domain.comidas.tipo_comida import TipoComida
 from app.voz.modelos import Accion, Propuesta
@@ -97,7 +97,7 @@ def test_el_endpoint_usa_el_modelo_cuando_responde(tmp_path, monkeypatch):
         tipo=TipoComida.LACTEO,
     )
     monkeypatch.setattr(
-        adaptador_http, "interpretar_dictado", lambda texto, *, hoy: ([propuesta], None)
+        adaptador_voz, "interpretar_dictado", lambda texto, *, hoy: ([propuesta], None)
     )
 
     respuesta = cliente_api(repositorio_de(tmp_path)).post(
@@ -111,7 +111,7 @@ def test_el_endpoint_usa_el_modelo_cuando_responde(tmp_path, monkeypatch):
 
 def test_el_endpoint_vuelve_a_las_reglas_si_el_modelo_falla(tmp_path, monkeypatch):
     monkeypatch.setattr(
-        adaptador_http, "interpretar_dictado", lambda texto, *, hoy: (None, "error")
+        adaptador_voz, "interpretar_dictado", lambda texto, *, hoy: (None, "error")
     )
 
     respuesta = cliente_api(repositorio_de(tmp_path)).post(
@@ -127,7 +127,7 @@ def test_el_endpoint_vuelve_a_las_reglas_si_el_modelo_falla(tmp_path, monkeypatc
 
 def test_el_endpoint_avisa_cuando_el_modelo_se_quedó_sin_cupo(tmp_path, monkeypatch):
     monkeypatch.setattr(
-        adaptador_http, "interpretar_dictado", lambda texto, *, hoy: (None, "cuota")
+        adaptador_voz, "interpretar_dictado", lambda texto, *, hoy: (None, "cuota")
     )
 
     respuesta = cliente_api(repositorio_de(tmp_path)).post(
