@@ -47,9 +47,6 @@
             <td>{{ comida.tipo_texto }}</td>
             <td>{{ comida.cantidad_texto }}</td>
             <td>
-              {% if comida.fecha_vencimiento %}
-                {{ comida.fecha_vencimiento }}
-              {% endif %}
               <span class="etiqueta {{ comida.vencimiento_clase }}">
                 {{ comida.vencimiento_texto }}
               </span>

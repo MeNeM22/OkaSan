@@ -638,8 +638,10 @@ select:focus-visible {
 
 /* Heladera y freezer se leen como una sola tabla: las columnas arrancan en el
    mismo lugar en los dos paneles, sin importar el largo de cada contenido. */
+/* Sin la fecha exacta, «Vencimiento» es una etiqueta corta: el ancho que
+   sobraba pasa al nombre y a las acciones. */
 .tabla th:nth-child(1) {
-  width: 25%;
+  width: 28%;
 }
 
 .tabla th:nth-child(2) {
@@ -1886,11 +1888,6 @@ select:focus-visible {
 
   .tabla td:nth-child(3)::before {
     content: "Cantidad: ";
-    color: var(--texto-suave);
-  }
-
-  .tabla td:nth-child(4)::before {
-    content: "Vence: ";
     color: var(--texto-suave);
   }
 
