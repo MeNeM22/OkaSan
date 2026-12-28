@@ -5,7 +5,7 @@ from datetime import date
 
 import pytest
 
-from app.adaptadores.errores import ErrorDeDatosGuardados
+from app.adaptadores.errores import ConflictoDeVersionError, ErrorDeDatosGuardados
 from app.adaptadores.mapper import VERSION_FORMATO, estado_a_datos
 from app.domain.aparato import Aparato
 from app.domain.comidas import Carne, Fruta, Pescado
@@ -25,7 +25,7 @@ def test_el_repositorio_no_guarda_objetos_que_no_sean_estado(tmp_path):
     ruta = archivo_de(tmp_path)
 
     with pytest.raises(ObjetoInvalidoError):
-        repositorio_de(tmp_path).guardar({"heladera": []}, HOGAR_TEST)
+        repositorio_de(tmp_path).guardar({"heladera": []}, HOGAR_TEST, 0)
 
     assert not ruta.exists()
 
@@ -53,10 +53,11 @@ def test_ida_y_vuelta_conserva_comidas_contenedores_y_tareas(tmp_path):
             fecha_limite=date(2026, 12, 1),
         )
     )
-    repositorio.guardar(estado, HOGAR_TEST)
+    assert repositorio.guardar(estado, HOGAR_TEST, 0) == 1
 
-    cargado = repositorio.cargar(HOGAR_TEST)
+    cargado, revision = repositorio.cargar(HOGAR_TEST)
 
+    assert revision == 1
     assert cargado is not None
     bife_guardado = cargado.heladera.get_comida_por_nombre("bife")
     assert isinstance(bife_guardado, Carne)
@@ -86,9 +87,9 @@ def test_la_fecha_estimada_no_se_recalcula_al_cargar(tmp_path):
     fruta = Fruta.crear(nombre="Manzanas", cantidad=1)
     estado.heladera.agregar_comida(fruta)
     fecha_guardada = fruta.get_fecha_vencimiento()
-    repositorio.guardar(estado, HOGAR_TEST)
+    repositorio.guardar(estado, HOGAR_TEST, 0)
 
-    cargado = repositorio.cargar(HOGAR_TEST)
+    cargado, _ = repositorio.cargar(HOGAR_TEST)
     fruta_cargada = cargado.heladera.get_comida_por_nombre("Manzanas")
 
     assert fruta_cargada.get_fecha_vencimiento() == fecha_guardada
@@ -99,9 +100,9 @@ def test_la_comida_cargada_vuelve_a_pertenecer_a_un_contenedor(tmp_path):
     repositorio = repositorio_de(tmp_path)
     estado = Estado()
     estado.heladera.agregar_comida(Carne.crear(nombre="Bife", cantidad=1))
-    repositorio.guardar(estado, HOGAR_TEST)
+    repositorio.guardar(estado, HOGAR_TEST, 0)
 
-    cargado = repositorio.cargar(HOGAR_TEST)
+    cargado, _ = repositorio.cargar(HOGAR_TEST)
     bife = cargado.heladera.get_comida_por_nombre("Bife")
 
     with pytest.raises(ComidaEnUsoError):
@@ -118,7 +119,7 @@ def test_el_json_no_guarda_el_contenedor_pero_si_los_datos_propios(tmp_path):
     estado = Estado()
     estado.heladera.agregar_comida(Carne.crear(nombre="Bife", cantidad=1))
     estado.freezer.agregar_comida(Pescado.crear(nombre="Merluza", cantidad=1, origen="mar"))
-    repositorio_de(tmp_path).guardar(estado, HOGAR_TEST)
+    repositorio_de(tmp_path).guardar(estado, HOGAR_TEST, 0)
 
     datos = json.loads(ruta.read_text(encoding="utf-8"))
     bife = datos["aparatos"][0]["refrigerada"][0]
@@ -132,11 +133,69 @@ def test_el_json_no_guarda_el_contenedor_pero_si_los_datos_propios(tmp_path):
     assert "contenedor" not in merluza
 
 
+def test_cada_guardado_sube_la_revision_del_json(tmp_path):
+    ruta = archivo_de(tmp_path)
+    repositorio = repositorio_de(tmp_path)
+
+    assert repositorio.guardar(Estado(), HOGAR_TEST, 0) == 1
+    assert json.loads(ruta.read_text(encoding="utf-8"))["revision"] == 1
+
+    estado, revision = repositorio.cargar(HOGAR_TEST)
+    assert revision == 1
+    assert repositorio.guardar(estado, HOGAR_TEST, revision) == 2
+    datos = json.loads(ruta.read_text(encoding="utf-8"))
+    assert datos["revision"] == 2
+    assert datos["version"] == VERSION_FORMATO
+    assert repositorio.cargar(HOGAR_TEST)[1] == 2
+
+
+def test_un_archivo_sin_revision_vale_cero(tmp_path):
+    ruta = archivo_de(tmp_path)
+    ruta.write_text(json.dumps(estado_a_datos(Estado())), encoding="utf-8")
+    repositorio = repositorio_de(tmp_path)
+
+    estado, revision = repositorio.cargar(HOGAR_TEST)
+
+    assert revision == 0
+    assert estado is not None
+    assert repositorio.guardar(estado, HOGAR_TEST, 0) == 1
+    datos = json.loads(ruta.read_text(encoding="utf-8"))
+    assert datos["revision"] == 1
+    assert datos["version"] == VERSION_FORMATO
+
+
+def test_una_revision_invalida_se_rechaza(tmp_path):
+    ruta = archivo_de(tmp_path)
+    datos = estado_a_datos(Estado())
+    datos["revision"] = "uno"
+    ruta.write_text(json.dumps(datos), encoding="utf-8")
+
+    with pytest.raises(ErrorDeDatosGuardados, match="revisión"):
+        repositorio_de(tmp_path).cargar(HOGAR_TEST)
+
+
+def test_guardar_con_una_revision_vieja_no_escribe(tmp_path):
+    ruta = archivo_de(tmp_path)
+    repositorio = repositorio_de(tmp_path)
+    repositorio.guardar(Estado(), HOGAR_TEST, 0)
+    contenido_antes = ruta.read_bytes()
+    estado = Estado()
+    estado.tareas.agregar_tarea(Tarea.crear(nombre="Barrer"))
+
+    with pytest.raises(ConflictoDeVersionError, match="Otra persona cambió el hogar"):
+        repositorio.guardar(estado, HOGAR_TEST, 0)
+
+    assert ruta.read_bytes() == contenido_antes
+    cargado, revision = repositorio.cargar(HOGAR_TEST)
+    assert revision == 1
+    assert cargado.tareas.get_tareas() == []
+
+
 def test_escritura_atomica_no_deja_archivos_temporales(tmp_path):
     ruta = archivo_de(tmp_path)
     repositorio = repositorio_de(tmp_path)
 
-    repositorio.guardar(Estado(), HOGAR_TEST)
+    repositorio.guardar(Estado(), HOGAR_TEST, 0)
 
     assert ruta.exists()
     assert list(tmp_path.glob("*.tmp")) == []
@@ -181,7 +240,7 @@ def test_comidas_equivalentes_en_el_json_se_fusionan_al_cargar(tmp_path):
     ]
     ruta.write_text(json.dumps(datos), encoding="utf-8")
 
-    estado = repositorio_de(tmp_path).cargar(HOGAR_TEST)
+    estado, _ = repositorio_de(tmp_path).cargar(HOGAR_TEST)
 
     comidas = estado.freezer.get_comidas()
     assert len(comidas) == 1
@@ -230,16 +289,18 @@ def test_cada_hogar_guarda_su_propio_estado(tmp_path):
     otro_hogar = "b" * 64
     estado = Estado()
     estado.heladera.agregar_comida(Carne.crear(nombre="Bife", cantidad=1))
-    repositorio.guardar(estado, HOGAR_TEST)
+    repositorio.guardar(estado, HOGAR_TEST, 0)
 
     assert repositorio.cargar(otro_hogar) is None
 
     otro_estado = Estado()
     otro_estado.heladera.agregar_comida(Carne.crear(nombre="Bife", cantidad=5))
-    repositorio.guardar(otro_estado, otro_hogar)
+    repositorio.guardar(otro_estado, otro_hogar, 0)
 
-    assert repositorio.cargar(HOGAR_TEST).heladera.get_comidas()[0].get_cantidad() == 1
-    assert repositorio.cargar(otro_hogar).heladera.get_comidas()[0].get_cantidad() == 5
+    guardado, _ = repositorio.cargar(HOGAR_TEST)
+    guardado_otro, _ = repositorio.cargar(otro_hogar)
+    assert guardado.heladera.get_comidas()[0].get_cantidad() == 1
+    assert guardado_otro.heladera.get_comidas()[0].get_cantidad() == 5
 
 
 def test_el_repositorio_rechaza_ids_de_hogar_invalidos(tmp_path):
@@ -248,7 +309,7 @@ def test_el_repositorio_rechaza_ids_de_hogar_invalidos(tmp_path):
     with pytest.raises(ObjetoInvalidoError):
         repositorio.cargar("../otro")
     with pytest.raises(ObjetoInvalidoError):
-        repositorio.guardar(Estado(), "../otro")
+        repositorio.guardar(Estado(), "../otro", 0)
 
 
 def test_ida_y_vuelta_con_dos_aparatos_conserva_nombre_id_y_compartimientos(tmp_path):
@@ -264,9 +325,9 @@ def test_ida_y_vuelta_con_dos_aparatos_conserva_nombre_id_y_compartimientos(tmp_
     garage.get_contenedor(MedioConservacion.CONGELADA).agregar_comida(
         Fruta.crear(nombre="Manzanas", cantidad=2)
     )
-    repositorio.guardar(estado, HOGAR_TEST)
+    repositorio.guardar(estado, HOGAR_TEST, 0)
 
-    cargado = repositorio.cargar(HOGAR_TEST)
+    cargado, _ = repositorio.cargar(HOGAR_TEST)
     cocina_cargada, garage_cargado = cargado.get_aparatos()
 
     assert [aparato.get_nombre() for aparato in cargado.get_aparatos()] == [
@@ -310,9 +371,10 @@ def test_los_datos_de_la_version_uno_se_migran_a_un_solo_aparato(tmp_path):
     }
     ruta.write_text(json.dumps(datos_viejos), encoding="utf-8")
 
-    estado = repositorio_de(tmp_path).cargar(HOGAR_TEST)
+    estado, revision = repositorio_de(tmp_path).cargar(HOGAR_TEST)
     [aparato] = estado.get_aparatos()
 
+    assert revision == 0
     assert aparato.get_nombre() == "Heladera"
     assert aparato.tiene(MedioConservacion.REFRIGERADA)
     assert aparato.tiene(MedioConservacion.CONGELADA)
@@ -347,10 +409,12 @@ def test_al_guardar_un_hogar_migrado_se_escribe_la_version_nueva(tmp_path):
         encoding="utf-8",
     )
 
-    repositorio.guardar(repositorio.cargar(HOGAR_TEST), HOGAR_TEST)
+    estado, revision = repositorio.cargar(HOGAR_TEST)
+    repositorio.guardar(estado, HOGAR_TEST, revision)
     datos = json.loads(ruta.read_text(encoding="utf-8"))
 
     assert datos["version"] == VERSION_FORMATO
+    assert datos["revision"] == 1
     assert datos["aparatos"][0]["nombre"] == "Heladera"
     assert "refrigerada" in datos["aparatos"][0]
     assert datos["aparatos"][0]["congelada"][0]["nombre"] == "Vacio"

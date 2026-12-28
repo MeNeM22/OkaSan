@@ -9,6 +9,7 @@ from fastapi import Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
 
+from app.adaptadores.errores import ConflictoDeVersionError
 from app.controladores.sesion import link_del_hogar
 from app.domain.errores import DominioError
 from app.voz.modelos import LONGITUD_MAXIMA_DE_FRASE
@@ -41,7 +42,7 @@ CODIGO_FORMULARIO_INCORRECTO = 400
 CODIGO_REDIRIGIR = 303
 CODIGO_OK = 200
 
-ERRORES_FORMULARIO = (DominioError, ValueError)
+ERRORES_FORMULARIO = (DominioError, ValueError, ConflictoDeVersionError)
 
 
 def redirigir(ruta: str) -> RedirectResponse:

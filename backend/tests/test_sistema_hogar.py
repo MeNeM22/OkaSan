@@ -18,7 +18,7 @@ def test_carga_el_estado_guardado_al_arrancar(tmp_path):
     repositorio = repositorio_de(tmp_path)
     estado = Estado()
     estado.heladera.agregar_comida(Carne.crear(nombre="Bife", cantidad=1))
-    repositorio.guardar(estado, HOGAR_TEST)
+    repositorio.guardar(estado, HOGAR_TEST, 0)
 
     servicio = SistemaHogar(repositorio, HOGAR_TEST)
 
@@ -63,13 +63,24 @@ def test_agregar_comida_guarda_automaticamente(tmp_path):
     repositorio = repositorio_de(tmp_path)
     servicio = SistemaHogar(repositorio, HOGAR_TEST)
 
-    servicio.agregar_comida(
-        Carne.crear(nombre="Bife", cantidad=2),
+    comida = servicio.agregar_comida(
+        lambda: Carne.crear(nombre="Bife", cantidad=2),
         medio=MedioConservacion.REFRIGERADA,
     )
 
-    guardada = repositorio.cargar(HOGAR_TEST).heladera.get_comida_por_nombre("Bife")
+    guardada = repositorio.cargar(HOGAR_TEST)[0].heladera.get_comida_por_nombre("Bife")
+    assert comida.get_cantidad() == 2
     assert guardada.get_cantidad() == 2
+
+
+def test_agregar_comida_exige_una_funcion_que_la_creen(tmp_path):
+    servicio = SistemaHogar(repositorio_de(tmp_path), HOGAR_TEST)
+
+    with pytest.raises(ObjetoInvalidoError):
+        servicio.agregar_comida(
+            Carne.crear(nombre="Bife", cantidad=1),
+            medio=MedioConservacion.REFRIGERADA,
+        )
 
 
 def test_los_datos_viejos_con_nombres_equivalentes_se_fusionan_al_guardar(tmp_path):
@@ -77,11 +88,11 @@ def test_los_datos_viejos_con_nombres_equivalentes_se_fusionan_al_guardar(tmp_pa
     estado = Estado()
     estado.freezer.restaurar_comida(Carne.crear(nombre="Vacio", cantidad=2))
     estado.freezer.restaurar_comida(Carne.crear(nombre="Va cio", cantidad=1))
-    repositorio.guardar(estado, HOGAR_TEST)
+    repositorio.guardar(estado, HOGAR_TEST, 0)
 
     servicio = SistemaHogar(repositorio, HOGAR_TEST)
     servicio.agregar_comida(
-        Carne.crear(nombre="Vacio", cantidad=1),
+        lambda: Carne.crear(nombre="Vacio", cantidad=1),
         medio=MedioConservacion.CONGELADA,
     )
 
@@ -94,7 +105,7 @@ def test_mover_y_quitar_comida_guardan(tmp_path):
     repositorio = repositorio_de(tmp_path)
     servicio = SistemaHogar(repositorio, HOGAR_TEST)
     servicio.agregar_comida(
-        Fruta.crear(nombre="Manzanas", cantidad=1),
+        lambda: Fruta.crear(nombre="Manzanas", cantidad=1),
         medio=MedioConservacion.REFRIGERADA,
     )
 
@@ -103,12 +114,12 @@ def test_mover_y_quitar_comida_guardan(tmp_path):
         desde=MedioConservacion.REFRIGERADA,
         hacia=MedioConservacion.CONGELADA,
     )
-    despues_de_mover = repositorio.cargar(HOGAR_TEST)
+    despues_de_mover = repositorio.cargar(HOGAR_TEST)[0]
     assert despues_de_mover.heladera.get_comidas() == []
     assert despues_de_mover.freezer.get_comida_por_nombre("Manzanas") is not None
 
     servicio.quitar_comida("Manzanas", medio=MedioConservacion.CONGELADA)
-    assert repositorio.cargar(HOGAR_TEST).freezer.get_comidas() == []
+    assert repositorio.cargar(HOGAR_TEST)[0].freezer.get_comidas() == []
 
 
 def test_cambios_de_estado_de_tarea_guardan(tmp_path):
@@ -118,18 +129,18 @@ def test_cambios_de_estado_de_tarea_guardan(tmp_path):
 
     servicio.cambiar_estado_tarea("barrer", "en_curso")
     assert (
-        repositorio.cargar(HOGAR_TEST).tareas.get_tarea_por_nombre("Barrer").get_estado()
+        repositorio.cargar(HOGAR_TEST)[0].tareas.get_tarea_por_nombre("Barrer").get_estado()
         is EstadoTarea.EN_CURSO
     )
 
     servicio.marcar_como_hecha("BARRER")
     assert (
-        repositorio.cargar(HOGAR_TEST).tareas.get_tarea_por_nombre("Barrer").get_estado()
+        repositorio.cargar(HOGAR_TEST)[0].tareas.get_tarea_por_nombre("Barrer").get_estado()
         is EstadoTarea.HECHA
     )
 
     servicio.quitar_tarea("Barrer")
-    assert repositorio.cargar(HOGAR_TEST).tareas.get_tareas() == []
+    assert repositorio.cargar(HOGAR_TEST)[0].tareas.get_tareas() == []
 
 
 def test_cambios_de_responsable_guardan(tmp_path):
@@ -139,11 +150,11 @@ def test_cambios_de_responsable_guardan(tmp_path):
     servicio.agregar_tarea(Tarea.crear(nombre="Barrer"))
 
     servicio.asignar_responsable("Barrer", ana)
-    guardada = repositorio.cargar(HOGAR_TEST).tareas.get_tarea_por_nombre("Barrer")
+    guardada = repositorio.cargar(HOGAR_TEST)[0].tareas.get_tarea_por_nombre("Barrer")
     assert guardada.get_responsable().get_nombre() == "Ana"
 
     servicio.quitar_responsable("Barrer")
-    guardada = repositorio.cargar(HOGAR_TEST).tareas.get_tarea_por_nombre("Barrer")
+    guardada = repositorio.cargar(HOGAR_TEST)[0].tareas.get_tarea_por_nombre("Barrer")
     assert guardada.get_responsable() is None
 
 
@@ -159,10 +170,14 @@ def test_editar_tarea_guarda_nombre_responsable_y_fecha(tmp_path):
         fecha_limite=date(2026, 12, 1),
     )
 
-    guardada = repositorio.cargar(HOGAR_TEST).tareas.get_tarea_por_nombre("Barrer el patio")
+    guardada = repositorio.cargar(HOGAR_TEST)[0].tareas.get_tarea_por_nombre(
+        "Barrer el patio"
+    )
     assert guardada.get_responsable().get_nombre() == "Ana"
     assert guardada.get_fecha_limite() == date(2026, 12, 1)
-    assert repositorio.cargar(HOGAR_TEST).tareas.get_tarea_por_nombre("Barrer") is None
+    assert (
+        repositorio.cargar(HOGAR_TEST)[0].tareas.get_tarea_por_nombre("Barrer") is None
+    )
 
     servicio.editar_tarea(
         "Barrer el patio",
@@ -171,7 +186,9 @@ def test_editar_tarea_guarda_nombre_responsable_y_fecha(tmp_path):
         fecha_limite=None,
     )
 
-    guardada = repositorio.cargar(HOGAR_TEST).tareas.get_tarea_por_nombre("Barrer el patio")
+    guardada = repositorio.cargar(HOGAR_TEST)[0].tareas.get_tarea_por_nombre(
+        "Barrer el patio"
+    )
     assert guardada.get_responsable() is None
     assert guardada.get_fecha_limite() is None
 
@@ -199,11 +216,23 @@ def test_el_servicio_exige_que_cargar_devuelva_un_estado():
         def cargar(self, hogar_id: str) -> object:
             return {"heladera": []}
 
-        def guardar(self, estado: Estado, hogar_id: str) -> None:
-            pass
+        def guardar(self, estado: Estado, hogar_id: str, version_esperada: int) -> int:
+            return version_esperada + 1
 
     with pytest.raises(ObjetoInvalidoError):
         SistemaHogar(RepositorioRaro(), HOGAR_TEST)
+
+
+def test_el_servicio_rechaza_una_version_invalida():
+    class RepositorioConVersionRara:
+        def cargar(self, hogar_id: str) -> object:
+            return Estado(), "uno"
+
+        def guardar(self, estado: Estado, hogar_id: str, version_esperada: int) -> int:
+            return version_esperada + 1
+
+    with pytest.raises(ObjetoInvalidoError):
+        SistemaHogar(RepositorioConVersionRara(), HOGAR_TEST)
 
 
 def test_un_fallo_al_guardar_se_propaga():
@@ -222,13 +251,15 @@ def test_dos_servicios_de_distintos_hogares_no_se_pisan(tmp_path):
     segundo = SistemaHogar(repositorio, otro_hogar)
 
     primero.agregar_comida(
-        Carne.crear(nombre="Bife", cantidad=1), medio=MedioConservacion.REFRIGERADA
+        lambda: Carne.crear(nombre="Bife", cantidad=1),
+        medio=MedioConservacion.REFRIGERADA,
     )
 
     assert segundo.get_comidas(MedioConservacion.REFRIGERADA) == []
 
     segundo.agregar_comida(
-        Carne.crear(nombre="Bife", cantidad=3), medio=MedioConservacion.REFRIGERADA
+        lambda: Carne.crear(nombre="Bife", cantidad=3),
+        medio=MedioConservacion.REFRIGERADA,
     )
 
     assert primero.get_comidas(MedioConservacion.REFRIGERADA)[0].get_cantidad() == 1

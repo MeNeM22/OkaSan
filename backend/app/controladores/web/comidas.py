@@ -17,7 +17,8 @@ from app.controladores.web.comun import (
     render,
 )
 from app.controladores.web.formularios import (
-    comida_del_formulario,
+    comida_desde_valores,
+    lugar_del_formulario,
     medio_desde_texto,
 )
 from app.controladores.web.presentacion import (
@@ -76,11 +77,11 @@ def agregar_comida(
     }
     servicio = servicio_del_hogar(request)
     try:
-        comida, aparato_id, medio_elegido = comida_del_formulario(
-            valores, servicio.get_estado()
-        )
+        aparato_id, medio_elegido = lugar_del_formulario(servicio.get_estado(), valores)
         servicio.agregar_comida(
-            comida, medio=medio_elegido, aparato_id=aparato_id
+            lambda: comida_desde_valores(valores),
+            medio=medio_elegido,
+            aparato_id=aparato_id,
         )
     except ERRORES_FORMULARIO as error:
         return pagina_comida_nueva(

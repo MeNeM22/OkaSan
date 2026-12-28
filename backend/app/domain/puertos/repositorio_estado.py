@@ -13,10 +13,18 @@ from app.domain.estado import Estado
 
 @runtime_checkable
 class RepositorioEstado(Protocol):
-    """Guarda y carga el estado de un hogar identificado por su hash."""
+    """Guarda y carga el estado de un hogar identificado por su hash.
 
-    def cargar(self, hogar_id: str) -> Estado | None:
-        """Devuelve el estado de ese hogar, o None si todavía no tiene uno."""
+    Cada estado guardado tiene una versión. Quien guarda dice cuál leyó; si
+    otro guardó antes, el guardado se rechaza con un error de conflicto y no
+    se escribe nada.
+    """
 
-    def guardar(self, estado: Estado, hogar_id: str) -> None:
-        """Guarda el estado de ese hogar, reemplazando al anterior."""
+    def cargar(self, hogar_id: str) -> tuple[Estado, int] | None:
+        """Devuelve el estado de ese hogar y su versión, o None si no tiene uno."""
+
+    def guardar(self, estado: Estado, hogar_id: str, version_esperada: int) -> int:
+        """Guarda si la versión guardada es la esperada y devuelve la nueva.
+
+        Si la versión no coincide, lanza un error de conflicto sin escribir.
+        """

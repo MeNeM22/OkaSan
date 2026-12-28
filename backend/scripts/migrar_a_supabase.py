@@ -50,7 +50,7 @@ def main() -> int:
 
     try:
         datos = json.loads(ruta.read_text(encoding="utf-8"))
-        repositorio.guardar(datos_a_estado(datos), hogar_id)
+        repositorio.guardar(datos_a_estado(datos), hogar_id, 0)
     except (ErrorDeDatosGuardados, OSError, json.JSONDecodeError) as exc:
         print(f"No se pudo migrar el estado: {exc}", file=sys.stderr)
         return 1

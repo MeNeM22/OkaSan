@@ -81,17 +81,15 @@ def compartimientos_desde_texto(texto: str) -> tuple[bool, bool]:
     raise ValueError("Elegí si el equipo tiene frío, freezer o los dos")
 
 
-def comida_del_formulario(
-    valores: dict[str, str], estado: Estado
-) -> tuple[Comida, str, MedioConservacion]:
+def comida_desde_valores(valores: dict[str, str]) -> Comida:
+    """Arma la comida con los datos del formulario, sin mirar el hogar."""
     tipo = tipo_desde_texto(valores["tipo"])
-    aparato_id, medio = lugar_del_formulario(estado, valores)
     try:
         cantidad = int(valores["cantidad"])
     except ValueError as error:
         raise ValueError("La cantidad debe ser un número entero") from error
 
-    comida = fabricar_comida(
+    return fabricar_comida(
         tipo,
         nombre=valores["nombre"],
         cantidad=cantidad,
@@ -100,6 +98,13 @@ def comida_del_formulario(
         origen=valores["origen"] or None,
         temporada=valores["temporada"] or None,
     )
+
+
+def comida_del_formulario(
+    valores: dict[str, str], estado: Estado
+) -> tuple[Comida, str, MedioConservacion]:
+    comida = comida_desde_valores(valores)
+    aparato_id, medio = lugar_del_formulario(estado, valores)
     return comida, aparato_id, medio
 
 

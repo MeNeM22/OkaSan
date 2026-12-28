@@ -9,7 +9,7 @@ import psycopg
 import pytest
 
 from app.adaptadores import repositorio_supabase as modulo
-from app.adaptadores.errores import ErrorDeDatosGuardados
+from app.adaptadores.errores import ConflictoDeVersionError, ErrorDeDatosGuardados
 from app.adaptadores.mapper import estado_a_datos
 from app.adaptadores.repositorio_json import RepositorioJson
 from app.adaptadores.repositorio_supabase import RepositorioSupabase
@@ -74,45 +74,94 @@ def test_sin_fila_no_hay_estado(monkeypatch):
     assert RepositorioSupabase("postgresql://ejemplo").cargar(HOGAR_TEST) is None
 
 
-def test_carga_el_estado_guardado(monkeypatch):
+def test_carga_el_estado_guardado_con_su_version(monkeypatch):
     datos = estado_a_datos(_estado_con_comida())
-    conexion = ConexionFalsa((datos,))
+    conexion = ConexionFalsa((datos, 7))
     monkeypatch.setattr(modulo.psycopg, "connect", _conectar(conexion))
 
-    cargado = RepositorioSupabase("postgresql://ejemplo").cargar(HOGAR_TEST)
+    cargado, version = RepositorioSupabase("postgresql://ejemplo").cargar(HOGAR_TEST)
 
+    assert version == 7
     assert cargado is not None
     assert cargado.heladera.get_comida_por_nombre("bife").get_cantidad() == 2
-    assert "SELECT datos FROM estado WHERE hogar = %s" in conexion.sentencias[0][0]
+    assert "SELECT datos, version FROM estado WHERE hogar = %s" in conexion.sentencias[0][0]
 
 
 def test_carga_datos_que_vienen_como_texto(monkeypatch):
     datos = json.dumps(estado_a_datos(_estado_con_comida()), ensure_ascii=False)
-    monkeypatch.setattr(modulo.psycopg, "connect", _conectar(ConexionFalsa((datos,))))
+    monkeypatch.setattr(modulo.psycopg, "connect", _conectar(ConexionFalsa((datos, 1))))
 
-    cargado = RepositorioSupabase("postgresql://ejemplo").cargar(HOGAR_TEST)
+    cargado, _ = RepositorioSupabase("postgresql://ejemplo").cargar(HOGAR_TEST)
 
     assert cargado is not None
     assert cargado.heladera.get_comida_por_nombre("bife") is not None
 
 
-def test_guarda_el_documento_completo_con_upsert(monkeypatch):
+def test_guarda_un_hogar_nuevo_con_insert_sin_pisar(monkeypatch):
     estado = _estado_con_comida()
-    conexion = ConexionFalsa()
+    conexion = ConexionFalsa((1,))
     monkeypatch.setattr(modulo.psycopg, "connect", _conectar(conexion))
 
-    RepositorioSupabase("postgresql://ejemplo").guardar(estado, HOGAR_TEST)
+    version = RepositorioSupabase("postgresql://ejemplo").guardar(
+        estado, HOGAR_TEST, 0
+    )
 
     sql, params = conexion.sentencias[0]
-    assert "ON CONFLICT (hogar) DO UPDATE" in sql
+    assert "INSERT INTO estado (hogar, datos) VALUES (%s, %s)" in sql
+    assert "ON CONFLICT (hogar) DO NOTHING" in sql
+    assert "RETURNING version" in sql
     assert conexion.opciones["prepare_threshold"] is None
     assert params[0] == HOGAR_TEST
     assert json.loads(params[1]) == estado_a_datos(estado)
+    assert version == 1
+
+
+def test_un_hogar_nuevo_que_ya_existe_no_se_pisa(monkeypatch):
+    conexion = ConexionFalsa()
+    monkeypatch.setattr(modulo.psycopg, "connect", _conectar(conexion))
+
+    with pytest.raises(ConflictoDeVersionError):
+        RepositorioSupabase("postgresql://ejemplo").guardar(Estado(), HOGAR_TEST, 0)
+
+    sql, _ = conexion.sentencias[0]
+    assert "ON CONFLICT (hogar) DO NOTHING" in sql
+
+
+def test_actualiza_comparando_hogar_y_version_en_una_sola_sentencia(monkeypatch):
+    estado = _estado_con_comida()
+    conexion = ConexionFalsa((4,))
+    monkeypatch.setattr(modulo.psycopg, "connect", _conectar(conexion))
+
+    version = RepositorioSupabase("postgresql://ejemplo").guardar(
+        estado, HOGAR_TEST, 3
+    )
+
+    sql, params = conexion.sentencias[0]
+    assert "UPDATE estado" in sql
+    assert "WHERE hogar = %s AND version = %s" in sql
+    assert "RETURNING version" in sql
+    assert "ON CONFLICT" not in sql
+    assert params[0] == json.dumps(estado_a_datos(estado), ensure_ascii=False)
+    assert params[1:] == (HOGAR_TEST, 3)
+    assert version == 4
+
+
+def test_si_otro_guardo_antes_hay_conflicto_y_no_devuelve_version(monkeypatch):
+    conexion = ConexionFalsa()
+    monkeypatch.setattr(modulo.psycopg, "connect", _conectar(conexion))
+
+    with pytest.raises(ConflictoDeVersionError, match="Otra persona cambió el hogar"):
+        RepositorioSupabase("postgresql://ejemplo").guardar(Estado(), HOGAR_TEST, 3)
+
+    sql, _ = conexion.sentencias[0]
+    assert "WHERE hogar = %s AND version = %s" in sql
 
 
 def test_rechaza_objetos_que_no_sean_estado():
     with pytest.raises(ObjetoInvalidoError, match="Solo se puede guardar"):
-        RepositorioSupabase("postgresql://ejemplo").guardar({"heladera": []}, HOGAR_TEST)
+        RepositorioSupabase("postgresql://ejemplo").guardar(
+            {"heladera": []}, HOGAR_TEST, 0
+        )
 
 
 def test_errores_de_la_base_se_tradicen(monkeypatch):
@@ -123,7 +172,7 @@ def test_errores_de_la_base_se_tradicen(monkeypatch):
     with pytest.raises(ErrorDeDatosGuardados, match="No se pudo leer"):
         repositorio.cargar(HOGAR_TEST)
     with pytest.raises(ErrorDeDatosGuardados, match="No se pudo guardar"):
-        repositorio.guardar(Estado(), HOGAR_TEST)
+        repositorio.guardar(Estado(), HOGAR_TEST, 0)
 
 
 def test_main_elige_supabase_cuando_se_pide(monkeypatch):

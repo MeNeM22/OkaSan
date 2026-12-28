@@ -20,10 +20,10 @@ HOGAR_TEST = "a" * 64
 class RepositorioQueFalla:
     """Repositorio que falla al guardar, para probar la traducción de errores."""
 
-    def cargar(self, hogar_id: str) -> Estado | None:
+    def cargar(self, hogar_id: str) -> tuple[Estado, int] | None:
         return None
 
-    def guardar(self, estado: Estado, hogar_id: str) -> None:
+    def guardar(self, estado: Estado, hogar_id: str, version_esperada: int) -> int:
         raise ErrorDeDatosGuardados("no se pudo guardar")
 
 

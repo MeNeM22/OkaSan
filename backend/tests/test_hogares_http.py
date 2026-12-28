@@ -23,6 +23,16 @@ def nombres_de(cliente: TestClient) -> list[str]:
     return [tarea["nombre"] for tarea in cliente.get("/tareas").json()]
 
 
+def _header_con_cookie(token: str) -> dict[str, str]:
+    return {"cookie": f"{NOMBRE_COOKIE}={token}"}
+
+
+def _se_borra_la_cookie(respuesta) -> bool:
+    return "okasan_hogar=" in respuesta.headers.get("set-cookie", "") and (
+        "age=0" in respuesta.headers.get("set-cookie", "").lower()
+    )
+
+
 def test_la_primera_visita_muestra_la_bienvenida_sin_crear_hogar(tmp_path):
     cliente = cliente_de(tmp_path)
 
@@ -75,11 +85,173 @@ def test_crear_hogar_fija_la_cookie_y_guarda_el_hogar_vacio(tmp_path):
     assert (tmp_path / f"{hash_token(token)}.json").exists()
 
 
-def test_la_api_sin_hogar_crea_su_identidad(tmp_path):
-    cliente = cliente_de(tmp_path)
+def test_la_api_sin_hogar_responde_401_y_no_crea_nada(tmp_path):
+    cliente = TestClient(
+        crear_app_con_hogares(repositorio_de(tmp_path)), follow_redirects=False
+    )
 
-    assert nombres_de(cliente) == []
+    lectura = cliente.get("/tareas")
+    alta = cliente.post("/tareas", json={"nombre": "Barrer"})
+    estado = cliente.get("/estado")
+
+    assert lectura.status_code == 401
+    assert alta.status_code == 401
+    assert estado.status_code == 401
+    assert "Falta el hogar" in lectura.json()["detail"]
+    assert cliente.cookies.get(NOMBRE_COOKIE) is None
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_la_voz_sin_hogar_responde_401_y_no_crea_nada(tmp_path):
+    cliente = TestClient(
+        crear_app_con_hogares(repositorio_de(tmp_path)), follow_redirects=False
+    )
+
+    respuesta = cliente.post(
+        "/voz/interpretar", json={"texto": "agregá dos yogures a la heladera"}
+    )
+
+    assert respuesta.status_code == 401
+    assert cliente.cookies.get(NOMBRE_COOKIE) is None
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_la_api_con_un_token_que_no_existe_responde_404(tmp_path):
+    cliente = TestClient(
+        crear_app_con_hogares(repositorio_de(tmp_path)), follow_redirects=False
+    )
+    token = generar_token()
+
+    tareas = cliente.get(f"/tareas?{PARAMETRO_LINK}={token}")
+    alta = cliente.post(
+        f"/tareas?{PARAMETRO_LINK}={token}", json={"nombre": "Barrer"}
+    )
+    voz = cliente.post(
+        f"/voz/interpretar?{PARAMETRO_LINK}={token}",
+        json={"texto": "agregá dos yogures a la heladera"},
+    )
+
+    assert tareas.status_code == 404
+    assert alta.status_code == 404
+    assert voz.status_code == 404
+    assert cliente.cookies.get(NOMBRE_COOKIE) is None
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_la_web_con_un_link_que_no_existe_da_404_con_la_pagina_de_link_invalido(tmp_path):
+    cliente = TestClient(
+        crear_app_con_hogares(repositorio_de(tmp_path)), follow_redirects=False
+    )
+    token = generar_token()
+
+    respuesta = cliente.get(f"/web?{PARAMETRO_LINK}={token}")
+    privada = cliente.get(f"/web/comidas?{PARAMETRO_LINK}={token}")
+
+    assert respuesta.status_code == 404
+    assert "text/html" in respuesta.headers["content-type"]
+    assert "Este link no abre ningún hogar" in respuesta.text
+    assert "No encontramos un hogar" in respuesta.text
+    assert privada.status_code == 404
+    assert "Este link no abre ningún hogar" in privada.text
+    assert cliente.cookies.get(NOMBRE_COOKIE) is None
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_la_voz_con_un_hogar_existente_ya_funciona(tmp_path):
+    cliente = cliente_de(tmp_path)
+    cliente.post("/web/nuevo")
+
+    respuesta = cliente.post(
+        "/voz/interpretar", json={"texto": "agregá dos yogures a la heladera"}
+    )
+
+    assert respuesta.status_code == 200
+    assert "propuestas" in respuesta.json()
+
+
+def test_una_cookie_inexistente_se_borra_y_muestra_la_bienvenida(tmp_path):
+    cliente = TestClient(
+        crear_app_con_hogares(repositorio_de(tmp_path)), follow_redirects=False
+    )
+    token_viejo = generar_token()
+
+    respuesta = cliente.get("/web", headers=_header_con_cookie(token_viejo))
+
+    assert respuesta.status_code == 200
+    assert "Bienvenido" in respuesta.text
+    assert _se_borra_la_cookie(respuesta)
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_una_cookie_inexistente_en_una_pagina_privada_vuelve_a_la_bienvenida(tmp_path):
+    cliente = TestClient(
+        crear_app_con_hogares(repositorio_de(tmp_path)), follow_redirects=False
+    )
+
+    respuesta = cliente.get(
+        "/web/comidas", headers=_header_con_cookie(generar_token())
+    )
+
+    assert respuesta.status_code == 303
+    assert respuesta.headers["location"] == "/web"
+    assert _se_borra_la_cookie(respuesta)
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_la_api_con_una_cookie_inexistente_responde_404_y_la_borra(tmp_path):
+    cliente = TestClient(
+        crear_app_con_hogares(repositorio_de(tmp_path)), follow_redirects=False
+    )
+
+    respuesta = cliente.get(
+        "/tareas", headers=_header_con_cookie(generar_token())
+    )
+
+    assert respuesta.status_code == 404
+    assert _se_borra_la_cookie(respuesta)
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_las_paginas_publicas_andan_aunque_la_cookie_sea_vieja(tmp_path):
+    repositorio = repositorio_de(tmp_path)
+    cliente = TestClient(crear_app_con_hogares(repositorio), follow_redirects=False)
+    cookie_vieja = _header_con_cookie(generar_token())
+
+    bienvenida = cliente.get("/web", headers=cookie_vieja)
+    nuevo = cliente.get("/web/nuevo", headers=cookie_vieja)
+
+    assert bienvenida.status_code == 200
+    assert "Bienvenido" in bienvenida.text
+    assert nuevo.status_code == 200
+    assert "¿Cuántos equipos" in nuevo.text
+
+    otro = TestClient(crear_app_con_hogares(repositorio))
+    otro.post("/web/nuevo")
+    otro.post("/tareas", json={"nombre": "Barrer"})
+    token = otro.cookies.get(NOMBRE_COOKIE)
+
+    unirse = cliente.post(
+        "/web/unirse", data={"codigo": token}, headers=cookie_vieja
+    )
+
+    assert unirse.status_code == 303
+    assert unirse.headers["location"] == "/web"
+    assert cliente.cookies.get(NOMBRE_COOKIE) == token
+
+    creado = cliente.post("/web/nuevo", headers=cookie_vieja)
+    assert creado.status_code == 303
     assert es_token_valido(cliente.cookies.get(NOMBRE_COOKIE))
+
+
+def test_las_rutas_publicas_siguen_abiertas_sin_hogar(tmp_path):
+    cliente = TestClient(
+        crear_app_con_hogares(repositorio_de(tmp_path)), follow_redirects=False
+    )
+
+    for ruta in ("/health", "/docs", "/redoc", "/openapi.json", "/web/estatico/estilos.css"):
+        assert cliente.get(ruta).status_code == 200, ruta
+
+    assert list(tmp_path.iterdir()) == []
 
 
 def test_unirse_con_el_codigo_abre_el_hogar_compartido(tmp_path):
@@ -128,6 +300,7 @@ def test_unirse_con_un_codigo_invalido_muestra_el_error(tmp_path, codigo):
     assert respuesta.status_code == 400
     assert "No reconozco ese código" in respuesta.text
     assert cliente.cookies.get(NOMBRE_COOKIE) is None
+    assert list(tmp_path.iterdir()) == []
 
 
 def test_unirse_con_un_codigo_valido_que_no_existe_muestra_el_error(tmp_path):
@@ -140,11 +313,13 @@ def test_unirse_con_un_codigo_valido_que_no_existe_muestra_el_error(tmp_path):
     assert respuesta.status_code == 400
     assert "No encontramos un hogar" in respuesta.text
     assert cliente.cookies.get(NOMBRE_COOKIE) is None
+    assert list(tmp_path.iterdir()) == []
 
 
 def test_el_link_compartido_abre_el_mismo_hogar_en_otro_navegador(tmp_path):
     repositorio = repositorio_de(tmp_path)
     primero = TestClient(crear_app_con_hogares(repositorio))
+    primero.post("/web/nuevo")
     primero.post("/tareas", json={"nombre": "Barrer"})
     token = primero.cookies.get(NOMBRE_COOKIE)
 
@@ -161,6 +336,8 @@ def test_dos_hogares_distintos_no_comparten_tareas(tmp_path):
     repositorio = repositorio_de(tmp_path)
     primero = TestClient(crear_app_con_hogares(repositorio))
     segundo = TestClient(crear_app_con_hogares(repositorio))
+    primero.post("/web/nuevo")
+    segundo.post("/web/nuevo")
     primero.post("/tareas", json={"nombre": "Solo uno"})
     segundo.post("/tareas", json={"nombre": "Solo dos"})
 
@@ -178,14 +355,17 @@ def test_un_link_invalido_da_error_y_no_crea_hogar(tmp_path):
     assert respuesta.status_code == 400
     assert "no es válido" in respuesta.json()["detail"]
     assert cliente.cookies.get(NOMBRE_COOKIE) is None
+    assert list(tmp_path.iterdir()) == []
 
 
 def test_el_link_gana_sobre_la_cookie_que_ya_tenia_el_navegador(tmp_path):
-    cliente = TestClient(
-        crear_app_con_hogares(repositorio_de(tmp_path)), follow_redirects=False
-    )
+    repositorio = repositorio_de(tmp_path)
+    cliente = TestClient(crear_app_con_hogares(repositorio), follow_redirects=False)
+    cliente.post("/web/nuevo")
     cliente.post("/tareas", json={"nombre": "Hogar viejo"})
-    token_nuevo = generar_token()
+    otro = TestClient(crear_app_con_hogares(repositorio), follow_redirects=False)
+    otro.post("/web/nuevo")
+    token_nuevo = otro.cookies.get(NOMBRE_COOKIE)
 
     cliente.get(f"/web?{PARAMETRO_LINK}={token_nuevo}")
 
@@ -195,12 +375,14 @@ def test_el_link_gana_sobre_la_cookie_que_ya_tenia_el_navegador(tmp_path):
 
 def test_la_api_tambien_acepta_el_hogar_por_link(tmp_path):
     repositorio = repositorio_de(tmp_path)
-    token = generar_token()
+    primero = TestClient(crear_app_con_hogares(repositorio))
+    primero.post("/web/nuevo")
+    token = primero.cookies.get(NOMBRE_COOKIE)
     cliente = TestClient(crear_app_con_hogares(repositorio))
     cliente.post(f"/tareas?{PARAMETRO_LINK}={token}", json={"nombre": "Del link"})
 
     otro = TestClient(crear_app_con_hogares(repositorio))
-    assert nombres_de(otro) == []
+    assert otro.get("/tareas").status_code == 401
     assert [
         tarea["nombre"]
         for tarea in otro.get(f"/tareas?{PARAMETRO_LINK}={token}").json()
@@ -213,12 +395,12 @@ def test_una_request_lee_el_estado_una_sola_vez(tmp_path):
             self.interno = repositorio_de(tmp_path)
             self.lecturas = 0
 
-        def cargar(self, hogar_id: str) -> Estado | None:
+        def cargar(self, hogar_id: str) -> tuple[Estado, int] | None:
             self.lecturas += 1
             return self.interno.cargar(hogar_id)
 
-        def guardar(self, estado: Estado, hogar_id: str) -> None:
-            self.interno.guardar(estado, hogar_id)
+        def guardar(self, estado: Estado, hogar_id: str, version_esperada: int) -> int:
+            return self.interno.guardar(estado, hogar_id, version_esperada)
 
     repositorio = RepositorioConConteo()
     cliente = TestClient(crear_app_con_hogares(repositorio))
@@ -247,6 +429,7 @@ def test_crear_otro_hogar_deja_el_anterior_intacto(tmp_path):
     primero = TestClient(
         crear_app_con_hogares(repositorio), follow_redirects=False
     )
+    primero.post("/web/nuevo")
     primero.post("/tareas", json={"nombre": "Tarea vieja"})
     token_viejo = primero.cookies.get(NOMBRE_COOKIE)
 

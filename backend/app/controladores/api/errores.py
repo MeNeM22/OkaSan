@@ -5,7 +5,7 @@ from __future__ import annotations
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
-from app.adaptadores.errores import ErrorDeDatosGuardados
+from app.adaptadores.errores import ConflictoDeVersionError, ErrorDeDatosGuardados
 from app.domain.errores import (
     ComidaEnUsoError,
     ComidaNoEncontradaError,
@@ -36,6 +36,12 @@ def registrar_manejo_de_errores(app: FastAPI) -> None:
             status_code=codigo_de_error(exc),
             content={"detalle": str(exc)},
         )
+
+    @app.exception_handler(ConflictoDeVersionError)
+    async def conflicto_de_version(
+        _request: Request, exc: ConflictoDeVersionError
+    ) -> JSONResponse:
+        return JSONResponse(status_code=409, content={"detalle": str(exc)})
 
     @app.exception_handler(ErrorDeDatosGuardados)
     async def error_de_guardado(

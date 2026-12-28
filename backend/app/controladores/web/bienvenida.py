@@ -71,7 +71,7 @@ async def crear_hogar(request: Request) -> HTMLResponse | RedirectResponse:
     token = generar_token()
     repositorio = getattr(request.app.state, "repositorio", None)
     if repositorio is not None:
-        repositorio.guardar(estado, hash_token(token))
+        repositorio.guardar(estado, hash_token(token), 0)
     request.state.token_para_cookie = token
     return redirigir(RUTA_INICIO)
 

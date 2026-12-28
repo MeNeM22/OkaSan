@@ -40,9 +40,8 @@ def listar_comidas(
 
 @router.post("/comidas", status_code=201)
 def agregar_comida(request: Request, entrada: ComidaEntrada) -> dict[str, Any]:
-    comida = _crear_comida(entrada)
-    servicio_del_hogar(request).agregar_comida(
-        comida, medio=entrada.medio, aparato_id=entrada.aparato
+    comida = servicio_del_hogar(request).agregar_comida(
+        lambda: _crear_comida(entrada), medio=entrada.medio, aparato_id=entrada.aparato
     )
     return comida_a_respuesta(comida)
 

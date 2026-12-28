@@ -27,7 +27,7 @@ def registrar_web(app: FastAPI) -> None:
     @app.exception_handler(HTTPException)
     async def error_de_link(request: Request, exc: HTTPException) -> Response:
         es_pagina = request.url.path == "/" or request.url.path.startswith("/web")
-        if exc.status_code == 400 and es_pagina:
+        if exc.status_code in (400, 404) and es_pagina:
             return PLANTILLAS.TemplateResponse(
                 request,
                 "hogar_invalido.html",
@@ -38,7 +38,7 @@ def registrar_web(app: FastAPI) -> None:
                     "sin_hogar": True,
                     "detalle": str(exc.detail),
                 },
-                status_code=400,
+                status_code=exc.status_code,
             )
         return await http_exception_handler(request, exc)
 

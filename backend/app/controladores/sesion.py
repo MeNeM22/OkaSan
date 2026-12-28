@@ -1,9 +1,11 @@
 """Elección del hogar que corresponde a cada request.
 
-El link manda; si no hay link se usa la cookie. Cuando no hay ninguna de las
-dos, una página web muestra la bienvenida y espera a que la persona cree un
-hogar o se una con un código. La cookie se fija en la respuesta para que los
-siguientes clics no tengan que arrastrar el token por la URL.
+El link manda; si no hay link se usa la cookie. La aplicación solo trabaja con
+hogares que existen: los hogares se crean únicamente desde /web/nuevo. Si el
+hogar pedido no existe, la API responde 404 y la web muestra la página de link
+no válido. Si no hay hogar, la API responde 401 y la web muestra la bienvenida.
+Una cookie que apunta a un hogar inexistente se borra para no dejar a la
+persona atrapada en un error.
 """
 
 from __future__ import annotations
@@ -16,7 +18,6 @@ from starlette.types import ASGIApp, Message, Receive, Scope, Send
 from app.adaptadores.identidad import (
     PARAMETRO_LINK,
     es_token_valido,
-    generar_token,
     hash_token,
 )
 from app.sistemas import SistemaHogar
@@ -26,6 +27,11 @@ RUTA_INICIO = "/web"
 DURACION_COOKIE = 60 * 60 * 24 * 365  # un año
 RUTAS_SIN_HOGAR = ("/health", "/docs", "/openapi.json", "/redoc")
 RUTAS_WEB_PUBLICAS = ("/", RUTA_INICIO, f"{RUTA_INICIO}/nuevo", f"{RUTA_INICIO}/unirse")
+MENSAJE_SIN_HOGAR = "Falta el hogar. Entrá con el link que te compartieron."
+MENSAJE_HOGAR_INEXISTENTE = (
+    "No encontramos un hogar con ese link. Revisalo o pedí uno nuevo."
+)
+MENSAJE_LINK_INVALIDO = "Este link de hogar no es válido. Pedí uno nuevo."
 
 
 class FaltaHogarError(Exception):
@@ -49,40 +55,54 @@ def resolver_hogar(request: Request) -> None:
         request.state.hogar_identificado = True
         return
 
-    token = request.query_params.get(PARAMETRO_LINK)
-    token_de_cookie = request.cookies.get(NOMBRE_COOKIE)
-    identificado = False
-    if token is not None:
-        if not es_token_valido(token):
-            raise HTTPException(
-                status_code=400,
-                detail="Este link de hogar no es válido. Pedí uno nuevo.",
-            )
-        if token != token_de_cookie:
-            request.state.token_para_cookie = token
-        identificado = True
-    elif token_de_cookie is not None and es_token_valido(token_de_cookie):
-        token = token_de_cookie
-        identificado = True
+    es_web = _es_ruta_web(ruta)
+    token_link = request.query_params.get(PARAMETRO_LINK)
+    token_cookie = request.cookies.get(NOMBRE_COOKIE)
+    viene_de_cookie = False
+
+    if token_link is not None:
+        if not es_token_valido(token_link):
+            raise HTTPException(status_code=400, detail=MENSAJE_LINK_INVALIDO)
+        token: str | None = token_link
+    elif token_cookie is not None and es_token_valido(token_cookie):
+        token = token_cookie
+        viene_de_cookie = True
     else:
-        token = generar_token()
-        # La API mantiene el comportamiento de antes: el primer llamado crea su
-        # propia identidad. La web espera a que la persona elija en la bienvenida.
-        if not _es_ruta_web(ruta):
-            request.state.token_para_cookie = token
+        token = None
+        if token_cookie is not None:
+            # La cookie con formato roto no sirve: se borra.
+            request.state.borrar_cookie = True
 
-    request.state.token_hogar = token
-    request.state.hogar_identificado = identificado
-
-    if not identificado and _es_ruta_web(ruta):
-        if ruta not in RUTAS_WEB_PUBLICAS:
-            raise FaltaHogarError()
-        # La bienvenida, crear y unirse no necesitan cargar un estado.
+    if token is None:
+        _sin_hogar(request, es_web)
         return
 
-    request.state.servicio = SistemaHogar(
-        aplicacion.state.repositorio, hash_token(token)
-    )
+    servicio = SistemaHogar(aplicacion.state.repositorio, hash_token(token))
+    if not servicio.existe():
+        if viene_de_cookie:
+            request.state.borrar_cookie = True
+            request.state.hogar_identificado = False
+            if es_web:
+                if ruta not in RUTAS_WEB_PUBLICAS:
+                    raise FaltaHogarError()
+                return
+        raise HTTPException(status_code=404, detail=MENSAJE_HOGAR_INEXISTENTE)
+
+    request.state.token_hogar = token
+    request.state.hogar_identificado = True
+    if token != token_cookie:
+        request.state.token_para_cookie = token
+    request.state.servicio = servicio
+
+
+def _sin_hogar(request: Request, es_web: bool) -> None:
+    """Sin token válido: la web muestra la bienvenida y la API responde 401."""
+    request.state.hogar_identificado = False
+    if es_web:
+        if request.url.path not in RUTAS_WEB_PUBLICAS:
+            raise FaltaHogarError()
+        return
+    raise HTTPException(status_code=401, detail=MENSAJE_SIN_HOGAR)
 
 
 def servicio_del_hogar(request: Request) -> SistemaHogar:
@@ -120,12 +140,13 @@ class CookieDelHogar:
 
         async def enviar(mensaje: Message) -> None:
             if mensaje["type"] == "http.response.start":
-                token: str | None = scope.setdefault("state", {}).get(
-                    "token_para_cookie"
-                )
+                estado = scope.setdefault("state", {})
+                token: str | None = estado.get("token_para_cookie")
+                cabeceras = MutableHeaders(scope=mensaje)
                 if token is not None:
-                    cabeceras = MutableHeaders(scope=mensaje)
                     cabeceras.append("set-cookie", _valor_cookie(scope, token))
+                elif estado.get("borrar_cookie"):
+                    cabeceras.append("set-cookie", _cookie_borrada(scope))
             await send(mensaje)
 
         await self.app(scope, receive, enviar)
@@ -137,6 +158,20 @@ def _valor_cookie(scope: Scope, token: str) -> str:
         key=NOMBRE_COOKIE,
         value=token,
         max_age=DURACION_COOKIE,
+        httponly=True,
+        samesite="lax",
+        secure=_es_https(scope),
+        path="/",
+    )
+    return respuesta.headers["set-cookie"]
+
+
+def _cookie_borrada(scope: Scope) -> str:
+    respuesta = Response()
+    respuesta.set_cookie(
+        key=NOMBRE_COOKIE,
+        value="",
+        max_age=0,
         httponly=True,
         samesite="lax",
         secure=_es_https(scope),
