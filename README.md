@@ -4,26 +4,17 @@
 
 OkaSan es una app para organizar la heladera y las tareas de una casa compartida. Reemplaza la hoja de cálculo y los mensajes sueltos: muestra qué comida hay, qué vence primero y qué falta hacer, desde el celular o la computadora.
 
-**Demo:** [PEGÁ ACÁ LA URL DE LA DEMO]
+**Demo:** [https://okasan.onrender.com](https://okasan.onrender.com)
 
-## Capturas
+## Métodos aplicados y decisiones de diseño
 
-| Computadora | Celular |
-| --- | --- |
-| ![Inicio en computadora](docs/capturas/inicio-escritorio.png) | ![Inicio en celular](docs/capturas/inicio-celular.png) |
-| ![Comidas en computadora](docs/capturas/comidas-escritorio.png) | ![Comidas en celular](docs/capturas/comidas-celular.png) |
+**POO: reglas encapsuladas en objetos válidos.** El dominio modela comidas, contenedores, tareas, personas y equipos como objetos que validan su estado al construirse y antes de cada mutación. Las comidas se organizan con herencia (`Carne`, `Pescado`, `Fruta`, `Verdura`, `Pasta`, `Lacteo`) y cada subclase define su tipo y sus plazos de conservación. Los errores son propios del dominio (`ComidaEnUsoError`, `EstadoInvalidoError`, entre otros) y la validación no depende de la API ni de la web. Esta decisión evita que una operación rechazada deje datos a medias, concentra las reglas en un solo lugar y permite sumar tipos de comida sin repartir condicionales por las capas externas.
 
-Las capturas usan un hogar de ejemplo y están en [`docs/capturas/`](docs/capturas/).
+**Arquitectura hexagonal y adaptadores.** El dominio no importa FastAPI, SQL ni variables de entorno. `SistemaHogar` coordina las operaciones y depende de un puerto de salida, `RepositorioEstado`, que define la carga y el guardado con control de versión. Dos adaptadores implementan ese contrato: archivos JSON para desarrollo local y Supabase/PostgreSQL para producción. `programa.py` es el punto de composición que elige el adaptador según el entorno. Los controladores web y de la API son adaptadores de entrada que comparten la misma lógica de aplicación, y un mapper traduce entre objetos del dominio y datos planos, reconstruyendo al cargar las referencias que no se persisten. El valor está en que las reglas se prueban sin base de datos ni servicios externos, y cambiar la persistencia no obliga a reescribir el dominio.
 
-## Qué se puede hacer
+**Guardado concurrente: concurrencia optimista.** Un hogar puede estar abierto en varios dispositivos al mismo tiempo. Por eso cada estado se guarda con una versión: el adaptador escribe solo si la versión esperada sigue siendo la actual; si otra persona guardó antes, `SistemaHogar` recarga el estado, vuelve a aplicar el cambio y reintenta hasta tres veces. Si el conflicto persiste, la API responde `409` y la web pide recargar sin sobrescribir. En JSON la revisión se protege con un candado; en Supabase, el `UPDATE` condicional y el `INSERT ... ON CONFLICT DO NOTHING` resuelven la comparación y la escritura en una sola sentencia. Esto evita pérdidas silenciosas de cambios, un problema real cuando dos personas usan el mismo link.
 
-- **Crear un hogar sin cuenta** y compartirlo con un link; admite varias heladeras y freezers con nombre propio.
-- **Guardar comidas** en frío o freezer, con fecha manual o estimada por tipo, búsqueda, filtros y aviso de lo vencido en el inicio.
-- **Organizar tareas** en un tablero de tres columnas (pendiente, en curso y hecha), con responsable, fecha límite y arrastre.
-- **Dictar acciones** por voz: la app propone qué hacer y pide confirmación antes de guardar. Sin clave de IA usa un intérprete de reglas.
-- **Usarla desde el celular o la computadora**, con modo claro y oscuro, sin instalar nada.
-
-## Arquitectura
+**TDD y pruebas automatizadas.** Cada regla nueva se implementó a partir de un test que fallaba y después se hizo pasar. La suite cubre dominio, persistencia con JSON real y Supabase simulado, conflictos de versión, sesión por hogar, API, web y voz. Son más de 450 tests, con 96 % de cobertura y `ruff` sin avisos. GitHub Actions ejecuta las mismas comprobaciones en cada push y pull request, y falla si la cobertura baja del 95 %, así que la calidad se verifica de forma continua. El valor es doble: permite refactorizar con seguridad y deja el comportamiento documentado en casos ejecutables.
 
 ```mermaid
 flowchart LR
@@ -42,13 +33,32 @@ flowchart LR
     P --> B[("Supabase / Postgres")]
 ```
 
-El detalle de las capas, el dominio y la web está en [docs/arquitectura.md](docs/arquitectura.md); las rutas y respuestas, en [docs/api.md](docs/api.md); y cómo levantarlo o desplegarlo, en [docs/despliegue.md](docs/despliegue.md).
-
 ## Tres decisiones técnicas
 
-- **Dominio sin frameworks ni base de datos.** Las reglas viven en `backend/app/domain/` y no importan FastAPI, SQL ni variables de entorno: se prueban rápido y se puede cambiar la persistencia sin tocarlas. Costo: hacen falta adaptadores y un mapper entre el dominio y los datos guardados.
-- **El link es la credencial.** Cada hogar es un token de 22 caracteres que se pasa por link; no hay registro ni contraseñas. Se guarda solo su hash, pero cualquiera con el link puede editar o borrar los datos de ese hogar: no hay roles ni recuperación.
-- **La IA propone, no guarda.** El dictado devuelve propuestas y la persona confirma cada una; un error del modelo no toca la heladera. Costo: un paso más de confirmación y dependencia de un servicio externo (Groq) y su cupo; si falla, se usan las reglas.
+- **Dominio sin frameworks ni base de datos.** Las reglas viven en `backend/app/domain/` y no dependen de FastAPI, SQL ni variables de entorno. Motivo: se pueden probar y cambiar sin infraestructura. Costo: hacen falta adaptadores y un mapper entre el dominio y los datos guardados.
+- **El link es la credencial.** Cada hogar es un token de 22 caracteres que se pasa por link; no hay registro ni contraseñas. Se guarda solo su hash, pero cualquiera con el link puede editar o borrar los datos de ese hogar. Motivo: compartir una casa no debería exigir crear cuentas. Costo: no hay roles ni recuperación del link.
+- **La IA propone, no guarda.** El dictado devuelve propuestas y la persona confirma cada una; un error del modelo no toca la heladera. Motivo: el lenguaje natural es ambiguo y la confirmación evita guardar una interpretación equivocada. Costo: un paso más de confirmación y dependencia de un servicio externo (Groq) y su cupo; si falla, se usan las reglas.
+
+## Qué se puede hacer
+
+- **Crear un hogar sin cuenta** y compartirlo con un link; admite varias heladeras y freezers con nombre propio.
+- **Guardar comidas** en frío o freezer, con fecha manual o estimada por tipo, búsqueda, filtros y aviso de lo vencido en el inicio.
+- **Organizar tareas** en un tablero de tres columnas (pendiente, en curso y hecha), con responsable, fecha límite y arrastre.
+- **Dictar acciones** por voz: la app propone qué hacer y pide confirmación antes de guardar. Sin clave de IA usa un intérprete de reglas.
+- **Usarla desde el celular o la computadora**, con modo claro y oscuro, sin instalar nada.
+
+## Capturas
+
+<p align="center">
+  <img src="docs/capturas/inicio-escritorio.png" alt="Inicio con el aviso de vencidos y las tarjetas de resumen" width="48%" />
+  <img src="docs/capturas/comidas-escritorio.png" alt="Comidas agrupadas por equipo, con filtros y búsqueda" width="48%" />
+</p>
+<p align="center">
+  <img src="docs/capturas/tareas-escritorio.png" alt="Tablero de tareas en tres columnas" width="48%" />
+  <img src="docs/capturas/equipos-escritorio.png" alt="Heladeras y freezers del hogar" width="48%" />
+</p>
+
+Capturas de escritorio de las cuatro secciones, con un hogar de ejemplo. El detalle de las capas, el dominio y la web está en [docs/arquitectura.md](docs/arquitectura.md); las rutas y respuestas, en [docs/api.md](docs/api.md); y cómo levantarlo o desplegarlo, en [docs/despliegue.md](docs/despliegue.md).
 
 ## Cómo correrlo
 
@@ -72,4 +82,4 @@ Abrí `http://127.0.0.1:8000/`. La API interactiva está en `/docs`. Para Supaba
 
 ## English summary
 
-OkaSan is a small household manager built with Python, FastAPI, Jinja and SQL. The domain has no framework or database dependencies; JSON files or Supabase store the state behind one port. A household is shared through an opaque link, and optimistic concurrency prevents lost saves when two people edit at once. The voice feature proposes actions and never saves without confirmation. The repository includes a Render blueprint, Supabase migrations and a GitHub Actions workflow.
+OkaSan is a household management app built with Python, FastAPI, Jinja and SQL. The codebase applies object-oriented domain modeling, a hexagonal architecture with interchangeable JSON and Supabase adapters, optimistic concurrency control, and a test-driven workflow backed by automated tests, coverage gating and continuous integration. Households are shared through an opaque link. The voice feature proposes actions and never persists them without confirmation. The repository includes migrations, a Render blueprint and a GitHub Actions workflow.
