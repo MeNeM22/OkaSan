@@ -649,15 +649,15 @@ select:focus-visible {
 }
 
 .tabla th:nth-child(3) {
-  width: 12%;
+  width: 11%;
 }
 
 .tabla th:nth-child(4) {
-  width: 21%;
+  width: 17%;
 }
 
 .tabla th:nth-child(5) {
-  width: 32%;
+  width: 34%;
 }
 
 .tabla th {
@@ -803,6 +803,102 @@ select:focus-visible {
   min-height: 260px;
 }
 
+/* Burbujas: una columna de tarjetas que sube despacio. Arriba se van y abajo
+   entran las que siguen, solo las más cerca de vencer. La lista se repite una
+   vez en el HTML para que el viaje no tenga corte. */
+.burbujas {
+  position: relative;
+  height: 260px;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(transparent, #000 9%, #000 91%, transparent);
+  mask-image: linear-gradient(transparent, #000 9%, #000 91%, transparent);
+}
+
+.burbujas__viaje {
+  display: flex;
+  flex-direction: column;
+  animation: burbujear 36s linear infinite;
+}
+
+/* Con el mouse encima se detiene: así se puede leer una tarjeta entera. */
+.burbujas:hover .burbujas__viaje {
+  animation-play-state: paused;
+}
+
+.burbujas__vuelta {
+  display: flex;
+  flex-direction: column;
+}
+
+/* -50% es exactamente una vuelta: la de arriba y la de abajo, sin salto. */
+@keyframes burbujear {
+  to { transform: translateY(-50%); }
+}
+
+/* Cada tarjeta baja un poco respecto de la anterior: la columna no queda
+   derecha como una lista. */
+.burbujas .tarjeta-flotante {
+  margin-bottom: 0.65rem;
+  animation: none;
+}
+
+.burbujas .tarjeta-flotante:nth-child(even) {
+  margin-left: 1.6rem;
+}
+
+/* Las tarjetas de siempre: quietas y flotando, para cuando no hay nada por
+   vencer. */
+.tarjeta-flotante {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  max-width: 300px;
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--borde);
+  border-radius: 16px;
+  background: var(--panel);
+  box-shadow: var(--sombra);
+}
+
+.hero__visual > .tarjeta-flotante {
+  position: absolute;
+  animation: subir 7s ease-in-out infinite;
+}
+
+.tarjeta-flotante > span:last-child {
+  min-width: 0;
+}
+
+.tarjeta-flotante strong {
+  display: block;
+  overflow: hidden;
+  font-family: "Fraunces", Georgia, serif;
+  font-size: 1.05rem;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.tarjeta-flotante small {
+  display: block;
+  overflow: hidden;
+  color: var(--texto-suave);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* El tiempo que falta se tiñe cuando apura. */
+.tarjeta-flotante .etiqueta--vencida { color: var(--coral); font-weight: 800; }
+.tarjeta-flotante .etiqueta--hoy { color: var(--mostaza); font-weight: 800; }
+
+.tarjeta-flotante--heladera { border-left: 3px solid var(--verde); }
+.tarjeta-flotante--freezer { border-left: 3px solid var(--azul); }
+.tarjeta-flotante--tareas { border-left: 3px solid var(--primario); }
+
+.tarjeta-flotante--p1 { top: 8%; right: 4%; }
+.tarjeta-flotante--p2 { top: 42%; left: 2%; animation-delay: -2s; }
+.tarjeta-flotante--p3 { bottom: 4%; right: 12%; animation-delay: -4s; }
+
+
 /* Acceso: bienvenida para crear un hogar o unirse al de otra persona. */
 .acceso {
   display: grid;
@@ -934,33 +1030,6 @@ select:focus-visible {
   color: var(--texto-suave);
   font-size: 0.8rem;
 }
-
-.tarjeta-flotante {
-  position: absolute;
-  display: flex;
-  align-items: center;
-  gap: 0.8rem;
-  padding: 0.85rem 1rem;
-  border: 1px solid var(--borde);
-  border-radius: 16px;
-  background: var(--panel);
-  box-shadow: var(--sombra);
-  animation: subir 7s ease-in-out infinite;
-}
-
-.tarjeta-flotante strong {
-  display: block;
-  font-family: "Fraunces", Georgia, serif;
-  font-size: 1.05rem;
-}
-
-.tarjeta-flotante small {
-  color: var(--texto-suave);
-}
-
-.tarjeta-flotante--heladera { top: 8%; right: 4%; border-left: 3px solid var(--verde); }
-.tarjeta-flotante--freezer { top: 42%; left: 2%; animation-delay: -2s; border-left: 3px solid var(--azul); }
-.tarjeta-flotante--tareas { bottom: 4%; right: 12%; animation-delay: -4s; border-left: 3px solid var(--primario); }
 
 .metricas {
   display: grid;
@@ -1767,7 +1836,11 @@ select:focus-visible {
   }
 
   .hero__visual {
-    min-height: 220px;
+    min-height: 0;
+  }
+
+  .tarjeta-flotante {
+    animation: none;
   }
 
   .acceso {
@@ -2017,6 +2090,45 @@ select:focus-visible {
      una fila filtrada tiene que desaparecer igual. */
   .tabla tr[hidden] {
     display: none;
+  }
+}
+
+/* En el celular no hay burbujas: las tarjetas se apilan, sin animación, y se
+   muestran solo las tres más cercanas. Así se leen quietas y no se mueven
+   mientras alguien toca la pantalla. */
+@media (max-width: 760px) {
+  .burbujas {
+    height: auto;
+    overflow: visible;
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+
+  .burbujas__viaje {
+    animation: none;
+  }
+
+  .burbujas__copia {
+    display: none;
+  }
+
+  .burbujas__vuelta .tarjeta-flotante:nth-child(n + 4) {
+    display: none;
+  }
+
+  .burbujas .tarjeta-flotante:nth-child(even) {
+    margin-left: 0;
+  }
+
+  .hero__visual {
+    display: grid;
+    gap: 0.5rem;
+  }
+
+  .hero__visual > .tarjeta-flotante {
+    position: static;
+    animation: none;
+    max-width: none;
   }
 }
 

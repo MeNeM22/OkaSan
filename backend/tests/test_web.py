@@ -79,6 +79,37 @@ def test_inicio_muestra_resumen_y_navegacion_activa(tmp_path):
     assert 'class="enlace activo" href="/web/comidas"' in cliente.get("/web/comidas").text
 
 
+def test_el_inicio_muestra_lo_que_vence_primero(tmp_path):
+    cliente = cliente_web(repositorio_de(tmp_path))
+    comida = _comida("Yogur")
+    comida["fecha_vencimiento"] = (date.today() + timedelta(days=2)).isoformat()
+    assert cliente.post("/web/comidas/nueva", data=comida).status_code == 303
+    assert cliente.post(
+        "/web/tareas/nueva",
+        data={"nombre": "Lavar", "fecha_limite": (date.today() + timedelta(days=5)).isoformat()},
+    ).status_code == 303
+
+    inicio = cliente.get("/web").text
+
+    assert "tarjeta-flotante" in inicio
+    assert "Vence en 2 días" in inicio
+    # La comida vence antes que la tarea, así que va primero.
+    assert inicio.index("Yogur") < inicio.index("Lavar")
+
+
+def test_la_lista_de_comidas_no_repite_la_fecha_exacta(tmp_path):
+    cliente = cliente_web(repositorio_de(tmp_path))
+    fecha = date.today() + timedelta(days=2)
+    comida = _comida("Yogur")
+    comida["fecha_vencimiento"] = fecha.isoformat()
+    assert cliente.post("/web/comidas/nueva", data=comida).status_code == 303
+
+    texto = cliente.get("/web/comidas").text
+
+    assert fecha.isoformat() not in texto
+    assert "Vence en 2 días" in texto
+
+
 def test_estilos_y_efectos_se_sirven(tmp_path):
     cliente = cliente_web(repositorio_de(tmp_path))
 
