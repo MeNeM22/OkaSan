@@ -1,13 +1,14 @@
 """Tests de las páginas HTML: formularios, renderizado y uso del servicio."""
 
 import re
-from datetime import date, timedelta
+from datetime import timedelta
 
 from fastapi.testclient import TestClient
 
 from app.controladores.web.fechas_texto import fecha_limite_legible
 from app.domain.aparato import Aparato
 from app.domain.comidas.conservacion import MedioConservacion
+from app.domain.fechas import hoy
 from app.programa import crear_app
 from app.sistemas import SistemaHogar
 from tests.ayudas import (
@@ -82,11 +83,11 @@ def test_inicio_muestra_resumen_y_navegacion_activa(tmp_path):
 def test_el_inicio_muestra_lo_que_vence_primero(tmp_path):
     cliente = cliente_web(repositorio_de(tmp_path))
     comida = _comida("Yogur")
-    comida["fecha_vencimiento"] = (date.today() + timedelta(days=2)).isoformat()
+    comida["fecha_vencimiento"] = (hoy() + timedelta(days=2)).isoformat()
     assert cliente.post("/web/comidas/nueva", data=comida).status_code == 303
     assert cliente.post(
         "/web/tareas/nueva",
-        data={"nombre": "Lavar", "fecha_limite": (date.today() + timedelta(days=5)).isoformat()},
+        data={"nombre": "Lavar", "fecha_limite": (hoy() + timedelta(days=5)).isoformat()},
     ).status_code == 303
 
     inicio = cliente.get("/web").text
@@ -99,7 +100,7 @@ def test_el_inicio_muestra_lo_que_vence_primero(tmp_path):
 
 def test_la_lista_de_comidas_no_repite_la_fecha_exacta(tmp_path):
     cliente = cliente_web(repositorio_de(tmp_path))
-    fecha = date.today() + timedelta(days=2)
+    fecha = hoy() + timedelta(days=2)
     comida = _comida("Yogur")
     comida["fecha_vencimiento"] = fecha.isoformat()
     assert cliente.post("/web/comidas/nueva", data=comida).status_code == 303
@@ -108,6 +109,79 @@ def test_la_lista_de_comidas_no_repite_la_fecha_exacta(tmp_path):
 
     assert fecha.isoformat() not in texto
     assert "Vence en 2 días" in texto
+
+
+def test_el_inicio_avisa_comida_vencida_en_la_heladera(tmp_path):
+    cliente = cliente_web(repositorio_de(tmp_path))
+    datos = _comida("Yogur")
+    datos["fecha_vencimiento"] = (hoy() - timedelta(days=1)).isoformat()
+    assert cliente.post("/web/comidas/nueva", data=datos).status_code == 303
+
+    inicio = cliente.get("/web").text
+
+    assert "Todo al día" not in inicio
+    assert '<a class="pill__aviso" href="/web/comidas">1 comida vencida</a>' in inicio
+    assert 'data-valor="1"' in inicio
+
+
+def test_el_inicio_cuenta_la_comida_vencida_del_freezer_de_otro_equipo(tmp_path):
+    cliente, servicio = _cliente_con_freezer_extra(tmp_path)
+    garage = servicio.get_estado().get_aparatos()[1]
+    datos = _comida("Helado", medio="congelada")
+    datos["fecha_vencimiento"] = (hoy() - timedelta(days=2)).isoformat()
+    datos["lugar"] = f"{garage.get_id()}:congelada"
+    assert cliente.post("/web/comidas/nueva", data=datos).status_code == 303
+
+    inicio = cliente.get("/web").text
+
+    assert "Todo al día" not in inicio
+    assert "1 comida vencida" in inicio
+
+
+def test_una_comida_que_vence_hoy_no_cuenta_como_vencida(tmp_path):
+    cliente = cliente_web(repositorio_de(tmp_path))
+    datos = _comida("Yogur")
+    datos["fecha_vencimiento"] = hoy().isoformat()
+    assert cliente.post("/web/comidas/nueva", data=datos).status_code == 303
+
+    inicio = cliente.get("/web").text
+
+    assert "Todo al día" in inicio
+    assert "comida vencida" not in inicio
+
+
+def test_sin_nada_vencido_el_inicio_sigue_al_dia(tmp_path):
+    cliente = cliente_web(repositorio_de(tmp_path))
+    datos = _comida("Yogur")
+    datos["fecha_vencimiento"] = (hoy() + timedelta(days=3)).isoformat()
+    cliente.post("/web/comidas/nueva", data=datos)
+    cliente.post(
+        "/web/tareas/nueva",
+        data={"nombre": "Lavar", "fecha_limite": (hoy() + timedelta(days=2)).isoformat()},
+    )
+
+    inicio = cliente.get("/web").text
+
+    assert "Todo al día" in inicio
+
+
+def test_el_inicio_dice_cuantas_comidas_y_tareas_vencieron(tmp_path):
+    cliente = cliente_web(repositorio_de(tmp_path))
+    datos = _comida("Yogur")
+    datos["fecha_vencimiento"] = (hoy() - timedelta(days=1)).isoformat()
+    cliente.post("/web/comidas/nueva", data=datos)
+    for nombre in ("Lavar", "Barrer"):
+        cliente.post(
+            "/web/tareas/nueva",
+            data={"nombre": nombre, "fecha_limite": (hoy() - timedelta(days=1)).isoformat()},
+        )
+
+    inicio = cliente.get("/web").text
+    texto = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", inicio))
+
+    assert 'href="/web/comidas">1 comida</a>' in inicio
+    assert 'href="/web/tareas">2 tareas vencidas</a>' in inicio
+    assert "1 comida y 2 tareas vencidas" in texto
 
 
 def test_estilos_y_efectos_se_sirven(tmp_path):
@@ -489,14 +563,14 @@ def test_el_tablero_muestra_progreso_y_avatares(tmp_path):
 
 def test_el_tablero_se_puede_buscar_y_filtrar(tmp_path):
     cliente = cliente_web(repositorio_de(tmp_path))
-    hoy = date.today()
+    dia = hoy()
     cliente.post(
         "/web/tareas/nueva",
-        data={"nombre": "Lavar", "responsable": "Ana", "fecha_limite": hoy.isoformat()},
+        data={"nombre": "Lavar", "responsable": "Ana", "fecha_limite": dia.isoformat()},
     )
     cliente.post(
         "/web/tareas/nueva",
-        data={"nombre": "Barrer", "fecha_limite": (hoy - timedelta(days=3)).isoformat()},
+        data={"nombre": "Barrer", "fecha_limite": (dia - timedelta(days=3)).isoformat()},
     )
 
     pagina = cliente.get("/web/tareas").text
@@ -620,7 +694,7 @@ def test_el_tablero_recibe_el_error_en_json(tmp_path):
 
 def test_la_web_muestra_vencimientos_y_ordena_las_comidas(tmp_path):
     cliente = cliente_web(repositorio_de(tmp_path))
-    for nombre, fecha in fechas_de_vencimiento(date.today()):
+    for nombre, fecha in fechas_de_vencimiento(hoy()):
         datos = _comida(nombre)
         datos["tipo"] = "otro"
         if fecha is not None:
@@ -637,12 +711,12 @@ def test_la_web_muestra_vencimientos_y_ordena_las_comidas(tmp_path):
 
 def test_la_web_muestra_vencimientos_y_ordena_las_tareas(tmp_path):
     cliente = cliente_web(repositorio_de(tmp_path))
-    hoy = date.today()
+    dia = hoy()
     casos = (("Lejana", 20), ("Vencida", -1), ("Hoy", 0), ("SinFecha", None), ("HechaVieja", -5))
     for nombre, dias in casos:
         cuerpo = {"nombre": nombre}
         if dias is not None:
-            cuerpo["fecha_limite"] = (hoy + timedelta(days=dias)).isoformat()
+            cuerpo["fecha_limite"] = (dia + timedelta(days=dias)).isoformat()
         assert cliente.post("/tareas", json=cuerpo).status_code == 201
     assert cliente.patch(
         "/tareas/HechaVieja/estado", json={"estado": "hecha"}
@@ -650,7 +724,7 @@ def test_la_web_muestra_vencimientos_y_ordena_las_tareas(tmp_path):
 
     texto = cliente.get("/web/tareas").text
 
-    for etiqueta in ("Vencida", ">Hoy<", fecha_limite_legible(hoy + timedelta(days=20)), "Sin fecha"):
+    for etiqueta in ("Vencida", ">Hoy<", fecha_limite_legible(dia + timedelta(days=20)), "Sin fecha"):
         assert etiqueta in texto
     posiciones = [
         texto.index(f'data-nombre="{nombre}"') for nombre in ("Vencida", "Hoy", "Lejana", "SinFecha")

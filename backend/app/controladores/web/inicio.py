@@ -48,7 +48,8 @@ def pagina_inicio(request: Request) -> HTMLResponse | RedirectResponse:
         "heladera": estado.total_comidas(MedioConservacion.REFRIGERADA),
         "freezer": estado.total_comidas(MedioConservacion.CONGELADA),
         "pendientes": len(servicio.get_tareas_pendientes()),
-        "vencidas": len(servicio.get_tareas_vencidas()),
+        "tareas_vencidas": len(servicio.get_tareas_vencidas()),
+        "comidas_vencidas": len(servicio.get_comidas_vencidas()),
     }
     return render(
         request,
@@ -81,9 +82,7 @@ def agenda_del_hogar(servicio: Any) -> list[dict[str, str]]:
                 filas.append(
                     _fila(
                         tipo="comida",
-                        icono=(
-                            "🥬" if medio is MedioConservacion.REFRIGERADA else "❄️"
-                        ),
+                        icono=("🥬" if medio is MedioConservacion.REFRIGERADA else "❄️"),
                         clase=(
                             "heladera"
                             if medio is MedioConservacion.REFRIGERADA

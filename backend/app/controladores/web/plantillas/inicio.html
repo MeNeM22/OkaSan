@@ -1,9 +1,18 @@
 {% extends "layout.html" %} {% block contenido %}
 <section class="hero">
   <div class="aparecer">
+    {% set hay_vencidas = conteo.comidas_vencidas or conteo.tareas_vencidas %}
     <span class="pill">
-      <span class="punto {% if conteo.vencidas %}punto--alerta{% endif %}" aria-hidden="true"></span>
-      {% if conteo.vencidas %}{{ conteo.vencidas }} tareas vencidas{% else %}Todo al día{% endif %}
+      <span class="punto {% if hay_vencidas %}punto--alerta{% endif %}" aria-hidden="true"></span>
+      {% if hay_vencidas %}
+        {% if conteo.comidas_vencidas %}
+        <a class="pill__aviso" href="/web/comidas">{{ conteo.comidas_vencidas }} comida{% if conteo.comidas_vencidas != 1 %}s{% endif %}{% if not conteo.tareas_vencidas %} vencida{% if conteo.comidas_vencidas != 1 %}s{% endif %}{% endif %}</a>
+        {% endif %}
+        {% if conteo.comidas_vencidas and conteo.tareas_vencidas %} y {% endif %}
+        {% if conteo.tareas_vencidas %}
+        <a class="pill__aviso" href="/web/tareas">{{ conteo.tareas_vencidas }} tarea{% if conteo.tareas_vencidas != 1 %}s{% endif %} vencida{% if conteo.tareas_vencidas != 1 %}s{% endif %}</a>
+        {% endif %}
+      {% else %}Todo al día{% endif %}
       · <span id="hoy"></span>
     </span>
     <h1 class="titulo">Tu casa, <span class="titulo__degrade">bien ordenada.</span></h1>
@@ -71,8 +80,12 @@
     <span class="metrica__numero" data-valor="{{ conteo.pendientes }}">0</span>
     <span class="metrica__etiqueta">Tareas pendientes</span>
   </a>
+  <a class="metrica metrica--vencidas" href="/web/comidas">
+    <span class="metrica__numero" data-valor="{{ conteo.comidas_vencidas }}">0</span>
+    <span class="metrica__etiqueta">Comidas vencidas</span>
+  </a>
   <a class="metrica metrica--vencidas" href="/web/tareas">
-    <span class="metrica__numero" data-valor="{{ conteo.vencidas }}">0</span>
+    <span class="metrica__numero" data-valor="{{ conteo.tareas_vencidas }}">0</span>
     <span class="metrica__etiqueta">Tareas vencidas</span>
   </a>
 </section>

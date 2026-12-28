@@ -1,12 +1,12 @@
 """Tests del adaptador HTTP: rutas, traducción de errores y persistencia."""
 
 import json
-from datetime import date
 
 import pytest
 
 from app.adaptadores.errores import ErrorDeDatosGuardados
 from app.adaptadores.mapper import VERSION_FORMATO
+from app.domain.fechas import hoy
 from app.sistemas import SistemaHogar
 from tests.ayudas import (
     DIAS_POR_VENCIMIENTO,
@@ -210,6 +210,36 @@ def test_comida_inexistente_devuelve_404(tmp_path):
     assert "detalle" in respuesta.json()
 
 
+def test_mover_con_otra_unidad_devuelve_409_y_conserva_la_heladera(tmp_path):
+    cliente = cliente_api(repositorio_de(tmp_path))
+    cliente.post(
+        "/comidas",
+        json={"nombre": "Bife", "cantidad": 3, "medio": "refrigerada", "tipo": "carne"},
+    )
+    cliente.post(
+        "/comidas",
+        json={
+            "nombre": "Bife",
+            "cantidad": 500,
+            "unidad": "gramos",
+            "medio": "congelada",
+            "tipo": "carne",
+        },
+    )
+
+    respuesta = cliente.post(
+        "/comidas/mover",
+        json={"nombre": "Bife", "desde": "refrigerada", "hacia": "congelada"},
+    )
+
+    assert respuesta.status_code == 409
+    assert "otra unidad" in respuesta.json()["detalle"]
+    heladera = cliente.get("/comidas", params={"medio": "refrigerada"}).json()
+    assert [comida["cantidad"] for comida in heladera] == [3]
+    freezer = cliente.get("/comidas", params={"medio": "congelada"}).json()
+    assert [comida["cantidad"] for comida in freezer] == [500]
+
+
 def test_tipo_distinto_con_el_mismo_nombre_devuelve_409(tmp_path):
     cliente = cliente_api(repositorio_de(tmp_path))
     cliente.post(
@@ -298,7 +328,7 @@ def test_un_fallo_al_guardar_devuelve_500():
 
 def test_la_api_ordena_comidas_y_muestra_los_dias_para_vencer(tmp_path):
     cliente = cliente_api(repositorio_de(tmp_path))
-    for nombre, fecha in fechas_de_vencimiento(date.today()):
+    for nombre, fecha in fechas_de_vencimiento(hoy()):
         cuerpo = {"nombre": nombre, "cantidad": 1, "medio": "refrigerada", "tipo": "otro"}
         if fecha is not None:
             cuerpo["fecha_vencimiento"] = fecha.isoformat()
@@ -312,7 +342,7 @@ def test_la_api_ordena_comidas_y_muestra_los_dias_para_vencer(tmp_path):
 
 def test_la_api_ordena_tareas_y_muestra_los_dias_para_vencer(tmp_path):
     cliente = cliente_api(repositorio_de(tmp_path))
-    for nombre, fecha in fechas_de_vencimiento(date.today()):
+    for nombre, fecha in fechas_de_vencimiento(hoy()):
         cuerpo = {"nombre": nombre}
         if fecha is not None:
             cuerpo["fecha_limite"] = fecha.isoformat()

@@ -82,6 +82,20 @@ class SistemaHogar:
         self._guardar()
         return aparato
 
+    def get_comidas_vencidas(self, fecha_actual: date | None = None) -> list[Comida]:
+        """Comidas ya vencidas, de todos los equipos y los dos medios.
+
+        La regla es `Comida.esta_vencida()`: la web no la repite.
+        """
+        vencidas = [
+            comida
+            for aparato in self._estado.get_aparatos()
+            for medio in aparato.get_medios()
+            for comida in aparato.get_contenedor(medio).get_comidas()
+            if comida.esta_vencida(fecha_actual)
+        ]
+        return ordenar_por_vencimiento(vencidas, lambda comida: comida.get_fecha_vencimiento())
+
     def get_tareas(self) -> list[Tarea]:
         """Devuelve la copia de la lista de tareas."""
         return self._estado.tareas.get_tareas()

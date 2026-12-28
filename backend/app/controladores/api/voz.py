@@ -2,13 +2,13 @@
 
 from __future__ import annotations
 
-from datetime import date
 from typing import Any
 
 from fastapi import APIRouter
 
 from app.controladores.api.esquemas import VozEntrada
 from app.controladores.api.presentacion import propuesta_a_respuesta
+from app.domain.fechas import hoy as hoy_en_argentina
 from app.voz.ia import AVISO_CUOTA, MOTIVO_CUOTA
 from app.voz.ia import interpretar as interpretar_dictado
 from app.voz.parser import interpretar as interpretar_comando
@@ -24,7 +24,7 @@ router = APIRouter()
 @router.post("/voz/interpretar")
 def interpretar_voz(entrada: VozEntrada) -> dict[str, Any]:
     """Interpreta una frase y devuelve qué haría; no guarda nada."""
-    hoy = entrada.hoy if entrada.hoy is not None else date.today()
+    hoy = entrada.hoy if entrada.hoy is not None else hoy_en_argentina()
     propuestas, motivo = interpretar_dictado(entrada.texto, hoy=hoy)
     motor = "ia"
     aviso = None

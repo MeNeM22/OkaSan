@@ -34,6 +34,18 @@ def _validar_cantidad(cantidad: int, mensaje: str) -> None:
         raise CantidadInvalidaError(mensaje)
 
 
+def se_pueden_combinar(una: Comida, otra: Comida) -> bool:
+    """Única regla de «se pueden combinar»: nombre, tipo y unidad.
+
+    La usan la validación previa al mover y `combinar_con`, así no se separan.
+    """
+    return (
+        mismo_nombre(una.get_nombre(), otra.get_nombre())
+        and una.get_tipo() is otra.get_tipo()
+        and una.get_unidad() is otra.get_unidad()
+    )
+
+
 def validar_texto_opcional(valor: object, mensaje: str) -> None:
     """Acepta solo texto o None para los datos extra de una comida."""
     if valor is not None and not isinstance(valor, str):
@@ -171,11 +183,7 @@ class Comida:
 
     def combinar_con(self, otra: Comida) -> None:
         """Suma otra comida igual y conserva la fecha de vencimiento más próxima."""
-        if (
-            not mismo_nombre(self.get_nombre(), otra.get_nombre())
-            or self.get_tipo() is not otra.get_tipo()
-            or self.get_unidad() is not otra.get_unidad()
-        ):
+        if not se_pueden_combinar(self, otra):
             raise ComidasDistintasError(
                 "Solo se puede combinar comida del mismo nombre y tipo, con la misma unidad"
             )

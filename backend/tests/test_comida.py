@@ -19,6 +19,7 @@ from app.domain.errores import (
     FechaVencimientoInvalidaError,
     NombreInvalidoError,
 )
+from app.domain.fechas import hoy
 
 
 def test_crear_comida_expone_sus_datos_con_getters():
@@ -66,7 +67,7 @@ def test_no_se_puede_restaurar_comida_con_fecha_estimada_invalida():
 def test_el_vencimiento_se_estima_segun_el_tipo_cuando_no_se_pasa():
     fruta = Fruta.crear(nombre="Manzanas", cantidad=3)
 
-    assert fruta.get_fecha_vencimiento() == date.today() + timedelta(days=7)
+    assert fruta.get_fecha_vencimiento() == hoy() + timedelta(days=7)
     assert fruta.get_fecha_es_estimada() is True
     assert fruta.get_dias_conservacion_recomendados() == 7
 

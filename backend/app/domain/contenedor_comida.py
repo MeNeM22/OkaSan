@@ -5,7 +5,7 @@ from __future__ import annotations
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
 
-from app.domain.comidas.comida import Comida
+from app.domain.comidas.comida import Comida, se_pueden_combinar
 from app.domain.comidas.conservacion import MedioConservacion
 from app.domain.errores import (
     ComidaEnUsoError,
@@ -90,6 +90,10 @@ class ContenedorComida(ABC):
         if not isinstance(destino, ContenedorComida):
             raise ObjetoInvalidoError("El destino debe ser un contenedor de comida")
         comida = self._buscar_comida_o_fallar(nombre)
+        # Mover a donde ya está no cambia nada: sacarla y volver a guardarla
+        # podía dejarla afuera si algo fallaba en el medio.
+        if destino is self:
+            return comida
         destino._validar_agregado(comida)
         self._quitar_por_identidad(comida)
 
@@ -104,8 +108,14 @@ class ContenedorComida(ABC):
 
     def _validar_agregado(self, comida: Comida) -> None:
         existente = self.get_comida_por_nombre(comida.get_nombre())
-        if existente is not None and existente.get_tipo() is not comida.get_tipo():
-            raise ComidasDistintasError("Ya hay comida con ese nombre pero de otro tipo")
+        if existente is None or existente is comida or se_pueden_combinar(existente, comida):
+            return
+        if existente.get_unidad() is not comida.get_unidad():
+            raise ComidasDistintasError(
+                f"Ya hay «{existente.get_nombre()}» en el destino con otra unidad: "
+                f"{existente.get_unidad().value} no es lo mismo que {comida.get_unidad().value}"
+            )
+        raise ComidasDistintasError("Ya hay comida con ese nombre pero de otro tipo")
 
     def _buscar_comida_o_fallar(self, nombre: str) -> Comida:
         comida = self.get_comida_por_nombre(nombre)

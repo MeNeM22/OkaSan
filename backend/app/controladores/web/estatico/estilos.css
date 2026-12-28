@@ -432,11 +432,20 @@ body {
 }
 
 .pill {
+  flex-wrap: wrap;
   gap: 0.5rem;
   padding: 0.4rem 0.8rem;
   font-size: 0.76rem;
   letter-spacing: 0.03em;
   text-transform: uppercase;
+}
+
+/* Cada aviso lleva a su lista: el de comidas a comidas y el de tareas a tareas. */
+.pill__aviso {
+  color: inherit;
+  font-weight: 800;
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }
 
 .punto {
@@ -1837,6 +1846,21 @@ select:focus-visible {
 
   .hero__visual {
     min-height: 0;
+  }
+
+  /* Cinco tarjetas de números en una columna eran una pantalla entera: de a
+     dos por fila se leen de un vistazo en un celular de 390 px. */
+  .metricas {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.6rem;
+  }
+
+  .metrica {
+    padding: 0.9rem 1rem;
+  }
+
+  .metrica__numero {
+    font-size: 1.9rem;
   }
 
   .tarjeta-flotante {

@@ -3,12 +3,26 @@
 from __future__ import annotations
 
 from collections.abc import Callable
-from datetime import date
+from datetime import UTC, date, datetime
+from zoneinfo import ZoneInfo
+
+# OkaSan se usa en Argentina: «hoy» no puede depender de la zona del servidor.
+ZONA_HORARIA = ZoneInfo("America/Argentina/Buenos_Aires")
+
+
+def _ahora() -> datetime:
+    """Instante actual en UTC. Los tests lo reemplazan para fijar el reloj."""
+    return datetime.now(UTC)
+
+
+def hoy() -> date:
+    """La fecha de hoy en Argentina, aunque el servidor esté en UTC."""
+    return _ahora().astimezone(ZONA_HORARIA).date()
 
 
 def fecha_o_hoy(fecha: date | None) -> date:
-    """La fecha recibida o, si no hay, hoy."""
-    return fecha if fecha is not None else date.today()
+    """La fecha recibida o, si no hay, hoy en Argentina."""
+    return fecha if fecha is not None else hoy()
 
 
 def parsear_fecha_iso(texto: str, fabrica_error: Callable[[str], Exception]) -> date | None:

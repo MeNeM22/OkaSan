@@ -1,5 +1,7 @@
 # OkaSan
 
+[![Tests](https://github.com/MeNeM22/OkaSan/actions/workflows/tests.yml/badge.svg)](https://github.com/MeNeM22/OkaSan/actions/workflows/tests.yml)
+
 Aplicación de gestión del hogar: inventario de heladeras y tareas del hogar. Se construye por partes, empezando por el dominio.
 
 ## Estado actual

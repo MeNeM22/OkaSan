@@ -11,6 +11,7 @@ from app.domain.comidas import (
     TipoComida,
     estimar_vencimiento,
 )
+from app.domain.comidas.unidad import Unidad
 from app.domain.errores import (
     ComidaEnUsoError,
     ComidaNoEncontradaError,
@@ -172,6 +173,40 @@ def test_mover_no_pierde_la_comida_si_el_tipo_choca_en_el_destino():
 
     assert len(heladera.get_comidas()) == 1
     assert len(freezer.get_comidas()) == 1
+
+
+def test_mover_con_otra_unidad_no_pierde_la_comida():
+    heladera = Heladera()
+    freezer = Freezer()
+    bife = Carne.crear(nombre="Bife", cantidad=3)
+    heladera.agregar_comida(bife)
+    freezer.agregar_comida(
+        Carne.crear(nombre="Bife", cantidad=500, unidad=Unidad.GRAMOS)
+    )
+
+    with pytest.raises(ComidasDistintasError, match="otra unidad"):
+        heladera.mover_comida("Bife", freezer)
+
+    assert heladera.get_comida_por_nombre("Bife") is bife
+    assert bife.get_cantidad() == 3
+    assert freezer.get_comida_por_nombre("Bife").get_cantidad() == 500
+
+    # Después del rechazo, la comida todavía se puede mover a otro lado.
+    otro_destino = Freezer()
+    heladera.mover_comida("Bife", otro_destino)
+
+    assert heladera.get_comidas() == []
+    assert otro_destino.get_comida_por_nombre("Bife") is bife
+
+
+def test_mover_al_mismo_contenedor_no_pierde_la_comida():
+    heladera = Heladera()
+    bife = Carne.crear(nombre="Bife", cantidad=2)
+    heladera.agregar_comida(bife)
+
+    assert heladera.mover_comida("Bife", heladera) is bife
+    assert heladera.get_comidas() == [bife]
+    assert bife.get_cantidad() == 2
 
 
 def test_mover_comida_inexistente():
