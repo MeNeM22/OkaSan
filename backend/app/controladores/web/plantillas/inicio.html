@@ -26,34 +26,67 @@
     </div>
   </div>
 
-  {# Próximos vencimientos: una lista fija con lo que se vence primero, sea
-     comida o tarea. Cada fila lleva a su sección; ya no hay tarjetas que se
-     mueven solas ni se recortan. #}
+  {# Burbujas: lo que está más cerca de vencer sube de a una y abajo siguen las
+     demás. Se repite la lista una vez para que el viaje no tenga corte. Cada
+     tarjeta es un enlace: al pasar el mouse la columna se pausa y al apretar
+     lleva a la heladera o freezer donde está la comida, o al tablero. #}
   {% if not hogar_vacio %}
-  <aside class="proximos aparecer" style="--retraso: 0.12s" aria-labelledby="proximos-titulo">
-    <h2 class="proximos__titulo" id="proximos-titulo">Próximos vencimientos</h2>
+  <div class="hero__visual aparecer" style="--retraso: 0.12s">
     {% if tarjetas %}
-    <ul class="proximos__lista">
-      {% for tarjeta in tarjetas %}
-      <li>
-        <a class="proximo proximo--{{ tarjeta.clase }}" href="{{ tarjeta.url }}">
-          <span class="proximo__icono" aria-hidden="true">{{ tarjeta.icono }}</span>
-          <span class="proximo__texto">
-            <strong>{{ tarjeta.nombre }}</strong>
-            <small>
-              <span class="proximo__cuando {{ tarjeta.vencimiento_clase }}">{{ tarjeta.vencimiento_texto }}</span>
-              · {{ tarjeta.detalle }}
-            </small>
-          </span>
-          <span class="proximo__flecha" aria-hidden="true">→</span>
-        </a>
-      </li>
-      {% endfor %}
-    </ul>
+    <nav class="burbujas" aria-label="Próximos vencimientos">
+      <div class="burbujas__viaje">
+        {% for vuelta in range(2) %}
+        <div class="burbujas__vuelta{% if vuelta %} burbujas__copia{% endif %}"{% if vuelta %} aria-hidden="true"{% endif %}>
+          {% for tarjeta in tarjetas %}
+          <a
+            class="tarjeta-flotante tarjeta-flotante--{{ tarjeta.clase }}"
+            href="{{ tarjeta.url }}"
+            {% if vuelta %}tabindex="-1"{% endif %}
+          >
+            <span class="tarjeta-flotante__icono" aria-hidden="true">{{ tarjeta.icono }}</span>
+            <span class="tarjeta-flotante__texto">
+              <strong>{{ tarjeta.nombre }}</strong>
+              <small>
+                <span class="tarjeta-flotante__cuando {{ tarjeta.vencimiento_clase }}">{{ tarjeta.vencimiento_texto }}</span>
+                · {{ tarjeta.detalle }}
+              </small>
+            </span>
+            <span class="tarjeta-flotante__flecha" aria-hidden="true">→</span>
+          </a>
+          {% endfor %}
+        </div>
+        {% endfor %}
+      </div>
+    </nav>
     {% else %}
-    <p class="proximos__vacio">No hay nada por vencer.</p>
+    <nav class="burbujas burbujas--quietas" aria-label="Secciones del hogar">
+      <a class="tarjeta-flotante tarjeta-flotante--heladera" href="/web/comidas">
+        <span class="tarjeta-flotante__icono" aria-hidden="true">🥬</span>
+        <span class="tarjeta-flotante__texto">
+          <strong>Heladera</strong>
+          <small>siempre a la vista</small>
+        </span>
+        <span class="tarjeta-flotante__flecha" aria-hidden="true">→</span>
+      </a>
+      <a class="tarjeta-flotante tarjeta-flotante--freezer" href="/web/comidas">
+        <span class="tarjeta-flotante__icono" aria-hidden="true">❄️</span>
+        <span class="tarjeta-flotante__texto">
+          <strong>Freezer</strong>
+          <small>sin sorpresas</small>
+        </span>
+        <span class="tarjeta-flotante__flecha" aria-hidden="true">→</span>
+      </a>
+      <a class="tarjeta-flotante tarjeta-flotante--tareas" href="/web/tareas">
+        <span class="tarjeta-flotante__icono" aria-hidden="true">✦</span>
+        <span class="tarjeta-flotante__texto">
+          <strong>Tareas</strong>
+          <small>cada una en su lugar</small>
+        </span>
+        <span class="tarjeta-flotante__flecha" aria-hidden="true">→</span>
+      </a>
+    </nav>
     {% endif %}
-  </aside>
+  </div>
   {% endif %}
 </section>
 

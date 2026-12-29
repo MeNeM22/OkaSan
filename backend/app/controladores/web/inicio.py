@@ -16,8 +16,8 @@ from app.domain.comidas.conservacion import MedioConservacion
 
 router = APIRouter()
 
-# Cuántos vencimientos entran en la lista de próximos del inicio.
-TARJETAS = 4
+# Cuántas cosas por vencer entran en la columna de burbujas del inicio.
+TARJETAS = 6
 
 
 @router.get("", response_class=HTMLResponse)
@@ -68,10 +68,10 @@ def pagina_inicio(request: Request) -> HTMLResponse | RedirectResponse:
 
 
 def agenda_del_hogar(servicio: Any) -> list[dict[str, str]]:
-    """Lo que vence primero, sea comida o tarea, para la lista del inicio.
+    """Lo que vence primero, sea comida o tarea, para las burbujas del inicio.
 
-    Lo que hay que comer o hacer antes de que se pase, con el enlace a la
-    sección donde se resuelve.
+    Lo que hay que comer o hacer antes de que se pase. Cada tarjeta lleva a
+    donde está: la comida a su heladera o freezer y la tarea al tablero.
     """
     filas: list[dict[str, str]] = []
 
@@ -95,6 +95,10 @@ def agenda_del_hogar(servicio: Any) -> list[dict[str, str]]:
                         nombre=comida.get_nombre(),
                         detalle=aparato.get_nombre(),
                         dias=dias,
+                        url=(
+                            f"{RUTA_COMIDAS}?aparato={aparato.get_id()}"
+                            f"#lugar-{aparato.get_id()}-{medio.value}"
+                        ),
                     )
                 )
 
@@ -123,8 +127,8 @@ def agenda_del_hogar(servicio: Any) -> list[dict[str, str]]:
 def _mas_cercanas(filas: list[dict[str, str]]) -> list[dict[str, str]]:
     """Las que están más cerca de vencer, con al menos una comida y una tarea.
 
-    Sin la mezcla, toda la lista podía ser de tareas y el inicio no mostraba
-    ninguna comida, aunque hubiera una por vencer.
+    Sin la mezcla, todas las burbujas podían ser tareas y el inicio no
+    mostraba ninguna comida, aunque hubiera una por vencer.
     """
     elegidas: list[dict[str, str]] = []
     for tipo in ("comida", "tarea"):
@@ -142,11 +146,11 @@ def _mas_cercanas(filas: list[dict[str, str]]) -> list[dict[str, str]]:
 
 
 def _fila(
-    *, tipo: str, icono: str, clase: str, nombre: str, detalle: str, dias: int
+    *, tipo: str, icono: str, clase: str, nombre: str, detalle: str, dias: int, url: str = ""
 ) -> dict[str, str]:
     return {
         "tipo": tipo,
-        "url": RUTA_COMIDAS if tipo == "comida" else RUTA_TAREAS,
+        "url": url or (RUTA_COMIDAS if tipo == "comida" else RUTA_TAREAS),
         "icono": icono,
         "clase": clase,
         "nombre": nombre,

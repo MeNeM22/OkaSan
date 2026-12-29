@@ -93,13 +93,59 @@ def test_el_inicio_muestra_lo_que_vence_primero(tmp_path):
 
     inicio = cliente.get("/web").text
 
-    assert 'class="proximo proximo--heladera"' in inicio
-    assert 'class="proximo proximo--tareas"' in inicio
+    assert 'class="tarjeta-flotante tarjeta-flotante--heladera"' in inicio
+    assert 'class="tarjeta-flotante tarjeta-flotante--tareas"' in inicio
     assert 'href="/web/comidas"' in inicio
     assert 'href="/web/tareas"' in inicio
     assert "Vence en 2 días" in inicio
     # La comida vence antes que la tarea, así que va primero.
     assert inicio.index("Yogur") < inicio.index("Lavar")
+
+
+def test_las_burbujas_son_enlaces_y_la_copia_no_se_enfoca(tmp_path):
+    cliente = cliente_web(repositorio_de(tmp_path))
+    comida = _comida("Yogur")
+    comida["fecha_vencimiento"] = (hoy() + timedelta(days=2)).isoformat()
+    assert cliente.post("/web/comidas/nueva", data=comida).status_code == 303
+    assert cliente.post(
+        "/web/tareas/nueva",
+        data={"nombre": "Lavar", "fecha_limite": (hoy() + timedelta(days=5)).isoformat()},
+    ).status_code == 303
+
+    inicio = cliente.get("/web").text
+    estilos = cliente.get("/web/estatico/estilos.css").text
+
+    assert '<nav class="burbujas" aria-label="Próximos vencimientos">' in inicio
+    assert inicio.count('class="burbujas__vuelta') == 2
+    # La copia que repite la lista queda fuera del orden del teclado.
+    copia = inicio.split('class="burbujas__vuelta burbujas__copia"', 1)[1].split("</div>", 1)[0]
+    assert copia.count('tabindex="-1"') == 2
+    original = inicio.split('class="burbujas__vuelta"', 1)[1].split("</div>", 1)[0]
+    assert "tabindex" not in original
+    # Al pasar el mouse o al entrar con el teclado, la columna se pausa.
+    assert ".burbujas:hover .burbujas__viaje" in estilos
+    assert ".burbujas:focus-within .burbujas__viaje" in estilos
+    assert "animation-play-state: paused" in estilos
+    # La comida lleva a su heladera y compartimiento; la tarea, al tablero.
+    destino = re.search(
+        r'href="(/web/comidas\?aparato=[A-Za-z0-9_-]+#lugar-[A-Za-z0-9_-]+-refrigerada)"',
+        original,
+    )
+    assert destino is not None
+    assert 'href="/web/tareas"' in original
+    assert cliente.get(destino.group(1).split("#", 1)[0]).status_code == 200
+
+
+def test_sin_vencimientos_las_burbujas_llevan_a_las_secciones(tmp_path):
+    cliente = cliente_web(repositorio_de(tmp_path))
+    # Una tarea sin fecha no aparece en las burbujas, pero el hogar no está vacío.
+    assert cliente.post("/web/tareas/nueva", data={"nombre": "Pasear al perro"}).status_code == 303
+
+    inicio = cliente.get("/web").text
+
+    assert 'class="burbujas burbujas--quietas"' in inicio
+    assert 'class="tarjeta-flotante tarjeta-flotante--heladera" href="/web/comidas"' in inicio
+    assert 'class="tarjeta-flotante tarjeta-flotante--tareas" href="/web/tareas"' in inicio
 
 
 def test_la_lista_de_comidas_no_repite_la_fecha_exacta(tmp_path):
