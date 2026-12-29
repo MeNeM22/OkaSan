@@ -370,8 +370,7 @@ body {
 }
 
 .principal {
-  /* El pie deja lugar para la burbuja del dictado. */
-  padding: 2.2rem 0 6rem;
+  padding: 2.2rem 0 3rem;
 }
 
 .aparecer {
@@ -807,105 +806,187 @@ select:focus-visible {
   margin-top: 1.5rem;
 }
 
-.hero__visual {
-  position: relative;
-  min-height: 260px;
-}
-
-/* Burbujas: una columna de tarjetas que sube despacio. Arriba se van y abajo
-   entran las que siguen, solo las más cerca de vencer. La lista se repite una
-   vez en el HTML para que el viaje no tenga corte. */
-.burbujas {
-  position: relative;
-  height: 260px;
-  overflow: hidden;
-  -webkit-mask-image: linear-gradient(transparent, #000 9%, #000 91%, transparent);
-  mask-image: linear-gradient(transparent, #000 9%, #000 91%, transparent);
-}
-
-.burbujas__viaje {
-  display: flex;
-  flex-direction: column;
-  animation: burbujear 36s linear infinite;
-}
-
-/* Con el mouse encima se detiene: así se puede leer una tarjeta entera. */
-.burbujas:hover .burbujas__viaje {
-  animation-play-state: paused;
-}
-
-.burbujas__vuelta {
-  display: flex;
-  flex-direction: column;
-}
-
-/* -50% es exactamente una vuelta: la de arriba y la de abajo, sin salto. */
-@keyframes burbujear {
-  to { transform: translateY(-50%); }
-}
-
-/* Cada tarjeta baja un poco respecto de la anterior: la columna no queda
-   derecha como una lista. */
-.burbujas .tarjeta-flotante {
-  margin-bottom: 0.65rem;
-  animation: none;
-}
-
-.burbujas .tarjeta-flotante:nth-child(even) {
-  margin-left: 1.6rem;
-}
-
-/* Las tarjetas de siempre: quietas y flotando, para cuando no hay nada por
-   vencer. */
-.tarjeta-flotante {
-  display: flex;
-  align-items: center;
-  gap: 0.8rem;
-  max-width: 300px;
-  padding: 0.85rem 1rem;
+/* Próximos vencimientos: una lista fija y clicable, en vez de tarjetas que
+   suben solas y se recortan. Cada fila lleva a su sección. */
+.proximos {
+  display: grid;
+  gap: 0.7rem;
+  padding: 1rem;
   border: 1px solid var(--borde);
-  border-radius: 16px;
+  border-radius: var(--radio);
   background: var(--panel);
   box-shadow: var(--sombra);
 }
 
-.hero__visual > .tarjeta-flotante {
-  position: absolute;
-  animation: subir 7s ease-in-out infinite;
-}
-
-.tarjeta-flotante > span:last-child {
-  min-width: 0;
-}
-
-.tarjeta-flotante strong {
-  display: block;
-  overflow: hidden;
+.proximos__titulo {
+  margin: 0;
   font-family: "Fraunces", Georgia, serif;
   font-size: 1.05rem;
+  font-weight: 700;
+}
+
+.proximos__lista {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.proximo {
+  --acento: var(--primario);
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.7rem 0.8rem;
+  border: 1px solid var(--borde);
+  border-left: 3px solid var(--acento);
+  border-radius: 12px;
+  background: var(--fondo-alto);
+  color: var(--texto);
+  text-decoration: none;
+  transition: border-color 0.2s, background 0.2s, transform 0.2s var(--curva);
+}
+
+.proximo:hover {
+  background: var(--campo);
+  border-color: var(--acento);
+  transform: translateX(2px);
+}
+
+.proximo__icono {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  flex: 0 0 auto;
+  border-radius: 10px;
+  background: var(--fondo-2);
+  font-size: 1rem;
+}
+
+.proximo__texto {
+  display: grid;
+  gap: 0.1rem;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.proximo__texto strong {
+  overflow: hidden;
+  font-size: 0.95rem;
+  font-weight: 800;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
 
-.tarjeta-flotante small {
-  display: block;
+.proximo__texto small {
   overflow: hidden;
   color: var(--texto-suave);
+  font-size: 0.8rem;
   white-space: nowrap;
   text-overflow: ellipsis;
+}
+
+.proximo__cuando {
+  color: var(--texto-suave);
+  font-weight: 700;
 }
 
 /* El tiempo que falta se tiñe cuando apura. */
-.tarjeta-flotante .etiqueta--vencida { color: var(--coral); font-weight: 800; }
-.tarjeta-flotante .etiqueta--hoy { color: var(--mostaza); font-weight: 800; }
+.proximo__cuando.etiqueta--vencida { color: var(--coral); font-weight: 800; }
+.proximo__cuando.etiqueta--hoy { color: var(--mostaza); font-weight: 800; }
 
-.tarjeta-flotante--heladera { border-left: 3px solid var(--verde); }
-.tarjeta-flotante--freezer { border-left: 3px solid var(--azul); }
-.tarjeta-flotante--tareas { border-left: 3px solid var(--primario); }
+.proximo__flecha {
+  flex: 0 0 auto;
+  color: var(--texto-suave);
+  font-weight: 800;
+}
 
-.tarjeta-flotante--p1 { top: 8%; right: 4%; }
-.tarjeta-flotante--p2 { top: 42%; left: 2%; animation-delay: -2s; }
-.tarjeta-flotante--p3 { bottom: 4%; right: 12%; animation-delay: -4s; }
+.proximo--heladera { --acento: var(--verde); }
+.proximo--freezer { --acento: var(--azul); }
+.proximo--tareas { --acento: var(--primario); }
+
+.proximos__vacio {
+  margin: 0;
+  padding: 0.9rem;
+  border: 1px dashed var(--borde);
+  border-radius: 12px;
+  color: var(--texto-suave);
+  font-size: 0.88rem;
+  text-align: center;
+}
+
+/* Guía del hogar vacío: tres pasos con su botón, para que la primera vez no
+   sea una pantalla con ceros. */
+.guia {
+  display: grid;
+  gap: 0.9rem;
+  padding: 1.2rem;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio);
+  background: var(--panel);
+  box-shadow: var(--sombra);
+}
+
+.guia__titulo {
+  margin: 0;
+  font-family: "Fraunces", Georgia, serif;
+  font-size: 1.3rem;
+  font-weight: 700;
+}
+
+.guia__pasos {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.8rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: paso;
+}
+
+.guia__paso {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 1rem;
+  border: 1px solid var(--borde);
+  border-radius: 14px;
+  background: var(--fondo-alto);
+  counter-increment: paso;
+}
+
+.guia__paso::before {
+  content: counter(paso);
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--activo-fondo);
+  color: var(--primario-oscuro);
+  font-size: 0.85rem;
+  font-weight: 800;
+}
+
+.guia__paso h3 {
+  margin: 0.2rem 0 0;
+  font-size: 0.98rem;
+  font-weight: 800;
+}
+
+.guia__paso p {
+  flex: 1 1 auto;
+  margin: 0 0 0.5rem;
+  color: var(--texto-suave);
+  font-size: 0.86rem;
+  line-height: 1.5;
+}
+
+.guia__paso .boton {
+  align-self: flex-start;
+}
 
 
 /* Acceso: bienvenida para crear un hogar o unirse al de otra persona. */
@@ -1844,11 +1925,7 @@ select:focus-visible {
     padding-top: 0.8rem;
   }
 
-  .hero__visual {
-    min-height: 0;
-  }
-
-  /* Cinco tarjetas de números en una columna eran una pantalla entera: de a
+  /* Tres tarjetas de números en una columna eran una pantalla entera: de a
      dos por fila se leen de un vistazo en un celular de 390 px. */
   .metricas {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1861,10 +1938,6 @@ select:focus-visible {
 
   .metrica__numero {
     font-size: 1.9rem;
-  }
-
-  .tarjeta-flotante {
-    animation: none;
   }
 
   .acceso {
@@ -1921,13 +1994,8 @@ select:focus-visible {
     width: auto;
   }
 
-  /* La burbuja queda bien al alcance del pulgar y la ventana usa casi todo el
-     ancho, desplazándose por dentro si el contenido no entra. */
-  .barra-voz {
-    right: 0.9rem;
-    bottom: max(0.9rem, env(safe-area-inset-bottom));
-  }
-
+  /* La ventana usa casi todo el ancho y se desplaza por dentro si el
+     contenido no entra. */
   .barra-voz__panel {
     padding: 0.7rem;
   }
@@ -2066,12 +2134,10 @@ select:focus-visible {
   }
 
   /* Una sola fila: el nombre se recorta antes de empujar la cuenta y el
-     botón a otra línea, que es lo que dejaba el encabezado partido. El
-     margen derecho guarda la esquina de la burbuja del dictado. */
+     botón a otra línea, que es lo que dejaba el encabezado partido. */
   .grupo-equipo__cabecera {
     flex-wrap: nowrap;
     gap: 0.6rem;
-    padding-right: 3.5rem;
   }
 
   .grupo-equipo__cabecera > div:first-child {
@@ -2117,42 +2183,22 @@ select:focus-visible {
   }
 }
 
-/* En el celular no hay burbujas: las tarjetas se apilan, sin animación, y se
-   muestran solo las tres más cercanas. Así se leen quietas y no se mueven
-   mientras alguien toca la pantalla. */
+/* En el celular la guía se lee en una columna y los botones ocupan el ancho. */
 @media (max-width: 760px) {
-  .burbujas {
-    height: auto;
-    overflow: visible;
-    -webkit-mask-image: none;
-    mask-image: none;
+  .proximos {
+    padding: 0.85rem;
   }
 
-  .burbujas__viaje {
-    animation: none;
+  .guia {
+    padding: 1rem;
   }
 
-  .burbujas__copia {
-    display: none;
+  .guia__pasos {
+    grid-template-columns: 1fr;
   }
 
-  .burbujas__vuelta .tarjeta-flotante:nth-child(n + 4) {
-    display: none;
-  }
-
-  .burbujas .tarjeta-flotante:nth-child(even) {
-    margin-left: 0;
-  }
-
-  .hero__visual {
-    display: grid;
-    gap: 0.5rem;
-  }
-
-  .hero__visual > .tarjeta-flotante {
-    position: static;
-    animation: none;
-    max-width: none;
+  .guia__paso .boton {
+    align-self: stretch;
   }
 }
 
@@ -2380,13 +2426,10 @@ html.dictando {
   gap: 0.5rem;
 }
 
-/* El dictado vive al pie de la ventana: se ve siempre y queda a mano del
-   pulgar, en vez de esconderse entre los botones de la barra. */
+/* Dictar vive en la barra, junto a Compartir y el tema: así no tapa tarjetas,
+   notas ni campos en el celular. */
 .barra-voz {
-  position: fixed;
-  right: max(1rem, env(safe-area-inset-right));
-  bottom: max(1rem, env(safe-area-inset-bottom));
-  z-index: 30;
+  position: relative;
 }
 
 .compartir__boton {
@@ -2417,57 +2460,36 @@ html.dictando {
   border-color: var(--primario);
 }
 
-/* La burbuja: redonda, con el color de la marca y un halo que la hace notoria
-   sin tapar la página. */
+/* El botón de dictar se ve como los demás de la barra, con el color de la
+   marca para que sea fácil de encontrar. */
 .barra-voz__boton {
   position: relative;
   display: inline-flex;
   align-items: center;
-  gap: 0.55rem;
-  padding: 0.55rem 1.1rem 0.55rem 0.55rem;
+  gap: 0.4rem;
+  padding: 0.5rem 0.8rem;
   border: 0;
   border-radius: 999px;
   background: var(--primario);
   color: var(--texto-inverso);
   font: inherit;
-  font-size: 0.95rem;
-  font-weight: 800;
+  font-size: 0.82rem;
+  font-weight: 700;
   cursor: pointer;
   list-style: none;
   user-select: none;
-  box-shadow: var(--sombra-boton-hover);
   transition: transform 0.2s var(--curva), background 0.2s;
 }
 
 .barra-voz__boton:hover,
 .barra-voz[open] .barra-voz__boton {
   background: var(--primario-oscuro);
-  transform: translateY(-2px);
-}
-
-.barra-voz__boton::after {
-  content: "";
-  position: absolute;
-  inset: -5px;
-  border: 2px solid var(--primario);
-  border-radius: inherit;
-  opacity: 0.35;
-  animation: halo-burbuja 3.2s ease-in-out infinite;
-  pointer-events: none;
-}
-
-@keyframes halo-burbuja {
-  50% { transform: scale(1.09); opacity: 0; }
+  transform: translateY(-1px);
 }
 
 .barra-voz__icono {
-  display: grid;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.18);
-  font-size: 1.1rem;
+  font-size: 1rem;
+  line-height: 1;
 }
 
 /* La ventana cubre la página con un vidrio suave: un desenfoque leve y un
@@ -2916,12 +2938,11 @@ html.dictando {
   text-transform: uppercase;
 }
 
-/* En el celular el dictado queda en un círculo con el micrófono: con el texto
-   medía 115px y tapaba la cuenta de cada equipo al pasar por el pie de la
-   pantalla. Va al final para que gane sobre las medidas de la burbuja. */
+/* En el celular el dictado queda con el ícono solo, para que entren los tres
+   botones de la barra. El nombre accesible sigue en el summary. */
 @media (max-width: 760px) {
   .barra-voz__boton {
-    padding: 0.45rem;
+    padding: 0.5rem 0.65rem;
     gap: 0;
   }
 

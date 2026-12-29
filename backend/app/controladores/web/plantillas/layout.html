@@ -28,13 +28,13 @@
         <nav class="navegacion" aria-label="Navegación principal">
           <a class="enlace {% if seccion == 'inicio' %}activo{% endif %}" href="/web">Inicio</a>
           <a class="enlace {% if seccion == 'comidas' %}activo{% endif %}" href="/web/comidas">Comidas</a>
-          <a class="enlace {% if seccion == 'aparatos' %}activo{% endif %}" href="/web/aparatos">Equipos</a>
+          <a class="enlace {% if seccion == 'aparatos' %}activo{% endif %}" href="/web/aparatos">Heladeras</a>
           <a class="enlace {% if seccion == 'tareas' %}activo{% endif %}" href="/web/tareas">Tareas</a>
         </nav>
         {% endif %}
         <div class="barra__acciones">
           {% if link_hogar %}
-          <details class="compartir">
+          <details class="compartir" id="compartir-hogar">
             <summary class="compartir__boton">
               <span aria-hidden="true">🔗</span>
               <span class="compartir__texto">Compartir</span>
@@ -42,7 +42,7 @@
             <div class="compartir__panel">
               <p class="compartir__titulo">Link de este hogar</p>
               <p class="compartir__ayuda">
-                Compartilo con quienes viven con vos: quien lo abre ve esta misma nevera y estas
+                Compartilo con quienes viven con vos: quien lo abre ve esta misma heladera y estas
                 tareas.
               </p>
               <input
@@ -59,6 +59,18 @@
                 <a class="boton boton--suave boton--chico" href="/web/nuevo">Crear otro hogar</a>
               </div>
             </div>
+          </details>
+          {% endif %}
+          {% if not sin_hogar %}
+          <details class="barra-voz">
+            <summary
+              class="barra-voz__boton"
+              title="Dictar una frase"
+              aria-label="Dictar una frase"
+            >
+              <span class="barra-voz__icono" aria-hidden="true">🎙</span>
+              <span class="barra-voz__texto">Dictar</span>
+            </summary>
           </details>
           {% endif %}
           <button
@@ -96,18 +108,6 @@
 
     <footer class="pie contenedor">OkaSan · todo lo de casa, en un solo lugar</footer>
 
-    {% if not sin_hogar %}
-    <details class="barra-voz">
-      <summary
-        class="barra-voz__boton"
-        title="Dictar una frase"
-        aria-label="Dictar una frase"
-      >
-        <span class="barra-voz__icono" aria-hidden="true">🎙</span>
-        <span class="barra-voz__texto">Dictar</span>
-      </summary>
-    </details>
-    {% endif %}
 
     <script src="/web/estatico/formularios.js?v={{ version_estaticos }}"></script>
     <script src="/web/estatico/efectos.js?v={{ version_estaticos }}"></script>

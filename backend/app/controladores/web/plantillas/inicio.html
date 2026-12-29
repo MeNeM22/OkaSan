@@ -26,67 +26,74 @@
     </div>
   </div>
 
-  {# Burbujas: las cosas más cerca de vencer suben de a una y abajo siguen las
-     demás. Se repite la lista una vez para que el viaje no tenga corte. Si no
-     hay nada por vencer, quedan las tres tarjetas de siempre. #}
-  <div class="hero__visual aparecer" style="--retraso: 0.12s">
+  {# Próximos vencimientos: una lista fija con lo que se vence primero, sea
+     comida o tarea. Cada fila lleva a su sección; ya no hay tarjetas que se
+     mueven solas ni se recortan. #}
+  {% if not hogar_vacio %}
+  <aside class="proximos aparecer" style="--retraso: 0.12s" aria-labelledby="proximos-titulo">
+    <h2 class="proximos__titulo" id="proximos-titulo">Próximos vencimientos</h2>
     {% if tarjetas %}
-    <div class="burbujas" aria-label="Lo que está más cerca de vencer">
-      <div class="burbujas__viaje">
-        {% for vuelta in range(2) %}
-        <div class="burbujas__vuelta{% if vuelta %} burbujas__copia{% endif %}"{% if vuelta %} aria-hidden="true"{% endif %}>
-          {% for tarjeta in tarjetas %}
-          <div class="tarjeta-flotante tarjeta-flotante--{{ tarjeta.clase }}">
-            <span aria-hidden="true">{{ tarjeta.icono }}</span>
-            <span>
-              <strong>{{ tarjeta.nombre }}</strong>
-              <small class="tarjeta-flotante__cuando {{ tarjeta.vencimiento_clase }}">
-                {{ tarjeta.vencimiento_texto }} · {{ tarjeta.detalle }}
-              </small>
-            </span>
-          </div>
-          {% endfor %}
-        </div>
-        {% endfor %}
-      </div>
-    </div>
+    <ul class="proximos__lista">
+      {% for tarjeta in tarjetas %}
+      <li>
+        <a class="proximo proximo--{{ tarjeta.clase }}" href="{{ tarjeta.url }}">
+          <span class="proximo__icono" aria-hidden="true">{{ tarjeta.icono }}</span>
+          <span class="proximo__texto">
+            <strong>{{ tarjeta.nombre }}</strong>
+            <small>
+              <span class="proximo__cuando {{ tarjeta.vencimiento_clase }}">{{ tarjeta.vencimiento_texto }}</span>
+              · {{ tarjeta.detalle }}
+            </small>
+          </span>
+          <span class="proximo__flecha" aria-hidden="true">→</span>
+        </a>
+      </li>
+      {% endfor %}
+    </ul>
     {% else %}
-    <div class="tarjeta-flotante tarjeta-flotante--heladera tarjeta-flotante--p1">
-      <span aria-hidden="true">🥬</span>
-      <span><strong>Heladera</strong><small>siempre a la vista</small></span>
-    </div>
-    <div class="tarjeta-flotante tarjeta-flotante--freezer tarjeta-flotante--p2">
-      <span aria-hidden="true">❄️</span>
-      <span><strong>Freezer</strong><small>sin sorpresas</small></span>
-    </div>
-    <div class="tarjeta-flotante tarjeta-flotante--tareas tarjeta-flotante--p3">
-      <span aria-hidden="true">✨</span>
-      <span><strong>Tareas</strong><small>cada una en su lugar</small></span>
-    </div>
+    <p class="proximos__vacio">No hay nada por vencer.</p>
     {% endif %}
-  </div>
+  </aside>
+  {% endif %}
 </section>
 
+{% if hogar_vacio %}
+<section class="guia aparecer" style="--retraso: 0.12s" aria-labelledby="guia-titulo">
+  <h2 class="guia__titulo" id="guia-titulo">Empezá por acá</h2>
+  <ol class="guia__pasos">
+    <li class="guia__paso">
+      <h3>Cargá tu primera comida</h3>
+      <p>Anotá qué hay en la heladera o el freezer y cuándo vence. Si no ponés fecha, se estima sola.</p>
+      <a class="boton boton--chico" href="/web/comidas/nueva">Agregar comida</a>
+    </li>
+    <li class="guia__paso">
+      <h3>Sumá una tarea</h3>
+      <p>Lo que falta hacer en casa, con responsable y fecha si querés. Después la movés por el tablero.</p>
+      <a class="boton boton--chico" href="/web/tareas/nueva">Crear tarea</a>
+    </li>
+    <li class="guia__paso">
+      <h3>Invitá a quienes viven con vos</h3>
+      <p>Compartí el link del hogar y todos ven las mismas comidas y tareas.</p>
+      <button type="button" class="boton boton--suave boton--chico" data-abrir-compartir>
+        Compartir link
+      </button>
+    </li>
+  </ol>
+</section>
+{% else %}
 <section class="metricas aparecer" style="--retraso: 0.2s" aria-label="Resumen del hogar">
   <a class="metrica metrica--heladera" href="/web/comidas">
     <span class="metrica__numero" data-valor="{{ conteo.heladera }}">0</span>
-    <span class="metrica__etiqueta">Comidas en frío</span>
+    <span class="metrica__etiqueta">En la heladera</span>
   </a>
   <a class="metrica metrica--freezer" href="/web/comidas">
     <span class="metrica__numero" data-valor="{{ conteo.freezer }}">0</span>
-    <span class="metrica__etiqueta">Comidas en freezer</span>
+    <span class="metrica__etiqueta">En el freezer</span>
   </a>
   <a class="metrica metrica--pendientes" href="/web/tareas">
     <span class="metrica__numero" data-valor="{{ conteo.pendientes }}">0</span>
     <span class="metrica__etiqueta">Tareas pendientes</span>
   </a>
-  <a class="metrica metrica--vencidas" href="/web/comidas">
-    <span class="metrica__numero" data-valor="{{ conteo.comidas_vencidas }}">0</span>
-    <span class="metrica__etiqueta">Comidas vencidas</span>
-  </a>
-  <a class="metrica metrica--vencidas" href="/web/tareas">
-    <span class="metrica__numero" data-valor="{{ conteo.tareas_vencidas }}">0</span>
-    <span class="metrica__etiqueta">Tareas vencidas</span>
-  </a>
 </section>
+{% endif %}
 {% endblock %}

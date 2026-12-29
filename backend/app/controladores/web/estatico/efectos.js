@@ -616,6 +616,17 @@ if (panelCompartir) {
       panelCompartir.open = false;
     }
   });
+
+  // La guía del inicio vacío abre el mismo panel de la barra y deja el foco
+  // en el link, listo para copiar.
+  document.querySelectorAll("[data-abrir-compartir]").forEach((boton) => {
+    boton.addEventListener("click", () => {
+      panelCompartir.open = true;
+      panelCompartir.querySelector("summary")?.focus({ preventScroll: true });
+      const campo = panelCompartir.querySelector("#link-hogar");
+      campo?.scrollIntoView({ block: "nearest" });
+    });
+  });
 }
 
 // El dictado se abre como una ventana centrada: el encabezado queda desenfocado,

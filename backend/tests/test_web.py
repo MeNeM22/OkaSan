@@ -5,6 +5,7 @@ from datetime import timedelta
 
 from fastapi.testclient import TestClient
 
+from app.controladores.web.comun import RUTA_PLANTILLAS
 from app.controladores.web.fechas_texto import fecha_limite_legible
 from app.domain.aparato import Aparato
 from app.domain.comidas.conservacion import MedioConservacion
@@ -92,7 +93,10 @@ def test_el_inicio_muestra_lo_que_vence_primero(tmp_path):
 
     inicio = cliente.get("/web").text
 
-    assert "tarjeta-flotante" in inicio
+    assert 'class="proximo proximo--heladera"' in inicio
+    assert 'class="proximo proximo--tareas"' in inicio
+    assert 'href="/web/comidas"' in inicio
+    assert 'href="/web/tareas"' in inicio
     assert "Vence en 2 días" in inicio
     # La comida vence antes que la tarea, así que va primero.
     assert inicio.index("Yogur") < inicio.index("Lavar")
@@ -182,6 +186,54 @@ def test_el_inicio_dice_cuantas_comidas_y_tareas_vencieron(tmp_path):
     assert 'href="/web/comidas">1 comida</a>' in inicio
     assert 'href="/web/tareas">2 tareas vencidas</a>' in inicio
     assert "1 comida y 2 tareas vencidas" in texto
+
+
+def test_el_inicio_vacio_guias_los_primeros_pasos(tmp_path):
+    cliente = cliente_web(repositorio_de(tmp_path))
+
+    inicio = cliente.get("/web").text
+
+    assert "Empezá por acá" in inicio
+    assert 'href="/web/comidas/nueva"' in inicio
+    assert 'href="/web/tareas/nueva"' in inicio
+    assert "data-abrir-compartir" in inicio
+    assert 'class="metricas' not in inicio
+    assert "Próximos vencimientos" not in inicio
+
+    cliente.post("/web/comidas/nueva", data=_comida())
+    con_comida = cliente.get("/web").text
+    assert "Empezá por acá" not in con_comida
+    assert "Próximos vencimientos" in con_comida
+
+
+def test_el_inicio_resume_en_tres_tarjetas_y_sin_repetir_vencidas(tmp_path):
+    cliente = cliente_web(repositorio_de(tmp_path))
+    datos = _comida("Yogur")
+    datos["fecha_vencimiento"] = (hoy() - timedelta(days=1)).isoformat()
+    cliente.post("/web/comidas/nueva", data=datos)
+
+    inicio = cliente.get("/web").text
+
+    assert "En la heladera" in inicio
+    assert "En el freezer" in inicio
+    assert "Tareas pendientes" in inicio
+    assert "Comidas en frío" not in inicio
+    assert "Comidas vencidas" not in inicio
+    assert "Tareas vencidas" not in inicio
+    assert inicio.count('class="metrica ') == 3
+
+
+def test_la_barra_dice_heladeras_y_comparte_la_heladera(tmp_path):
+    cliente = cliente_web(repositorio_de(tmp_path))
+    inicio = cliente.get("/web").text
+
+    assert 'href="/web/aparatos">Heladeras</a>' in inicio
+    assert ">Equipos</a>" not in inicio
+    # El panel de compartir solo se muestra cuando hay link del hogar; el texto
+    # vive en la plantilla y tiene que decir «heladera» como el resto.
+    plantilla = (RUTA_PLANTILLAS / "layout.html").read_text(encoding="utf-8")
+    assert "esta misma heladera" in plantilla
+    assert "nevera" not in plantilla
 
 
 def test_estilos_y_efectos_se_sirven(tmp_path):
@@ -761,10 +813,10 @@ def test_el_inicio_permite_dictar_desde_la_barra(tmp_path):
     assert 'data-voz-ejemplo="Guardá carne picada en el freezer"' in texto
     # El panel de la barra es el único bloque de voz: dos copias romperían los ids.
     assert texto.count('id="voz"') == 1
-    # La burbuja va al pie de la ventana: fuera del encabezado y después del
-    # contenido, así queda a la vista sin moverse con la barra.
-    assert texto.index("</header>") < texto.index('class="barra-voz"')
-    assert texto.index("</main>") < texto.index('class="barra-voz"')
+    # El botón de dictar vive en la barra superior, junto a Compartir y el tema,
+    # para que no tape tarjetas ni campos en el celular.
+    assert texto.index('<header class="barra">') < texto.index('class="barra-voz"')
+    assert texto.index('class="barra-voz"') < texto.index("</header>")
 
 
 def test_al_parar_el_dictado_la_frase_se_interpreta_una_sola_vez(tmp_path):

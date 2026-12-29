@@ -10,14 +10,14 @@ from fastapi.responses import HTMLResponse, RedirectResponse
 from app.adaptadores.identidad import PARAMETRO_LINK
 from app.controladores.sesion import RUTA_INICIO, servicio_del_hogar
 from app.controladores.web.bienvenida import pagina_bienvenida
-from app.controladores.web.comun import redirigir, render
+from app.controladores.web.comun import RUTA_COMIDAS, RUTA_TAREAS, redirigir, render
 from app.controladores.web.presentacion import etiqueta_vencimiento
 from app.domain.comidas.conservacion import MedioConservacion
 
 router = APIRouter()
 
-# Cuántas cosas por vencer entran en la columna de burbujas del inicio.
-TARJETAS = 6
+# Cuántos vencimientos entran en la lista de próximos del inicio.
+TARJETAS = 4
 
 
 @router.get("", response_class=HTMLResponse)
@@ -44,6 +44,9 @@ def pagina_inicio(request: Request) -> HTMLResponse | RedirectResponse:
 
     servicio = servicio_del_hogar(request)
     estado = servicio.get_estado()
+    comidas_totales = estado.total_comidas(MedioConservacion.REFRIGERADA) + estado.total_comidas(
+        MedioConservacion.CONGELADA
+    )
     conteo = {
         "heladera": estado.total_comidas(MedioConservacion.REFRIGERADA),
         "freezer": estado.total_comidas(MedioConservacion.CONGELADA),
@@ -59,15 +62,16 @@ def pagina_inicio(request: Request) -> HTMLResponse | RedirectResponse:
             "seccion": "inicio",
             "conteo": conteo,
             "tarjetas": agenda_del_hogar(servicio),
+            "hogar_vacio": comidas_totales == 0 and not servicio.get_tareas(),
         },
     )
 
 
 def agenda_del_hogar(servicio: Any) -> list[dict[str, str]]:
-    """Lo que vence primero, sea comida o tarea, para las tarjetas del inicio.
+    """Lo que vence primero, sea comida o tarea, para la lista del inicio.
 
-    El diseño de siempre, pero con datos reales: lo que hay que comer o hacer
-    antes de que se pase.
+    Lo que hay que comer o hacer antes de que se pase, con el enlace a la
+    sección donde se resuelve.
     """
     filas: list[dict[str, str]] = []
 
@@ -119,8 +123,8 @@ def agenda_del_hogar(servicio: Any) -> list[dict[str, str]]:
 def _mas_cercanas(filas: list[dict[str, str]]) -> list[dict[str, str]]:
     """Las que están más cerca de vencer, con al menos una comida y una tarea.
 
-    Sin la mezcla, todas las burbujas podían ser tareas y el inicio no
-    mostraba ninguna comida, aunque hubiera una por vencer.
+    Sin la mezcla, toda la lista podía ser de tareas y el inicio no mostraba
+    ninguna comida, aunque hubiera una por vencer.
     """
     elegidas: list[dict[str, str]] = []
     for tipo in ("comida", "tarea"):
@@ -142,6 +146,7 @@ def _fila(
 ) -> dict[str, str]:
     return {
         "tipo": tipo,
+        "url": RUTA_COMIDAS if tipo == "comida" else RUTA_TAREAS,
         "icono": icono,
         "clase": clase,
         "nombre": nombre,
