@@ -100,14 +100,6 @@ def comida_desde_valores(valores: dict[str, str]) -> Comida:
     )
 
 
-def comida_del_formulario(
-    valores: dict[str, str], estado: Estado
-) -> tuple[Comida, str, MedioConservacion]:
-    comida = comida_desde_valores(valores)
-    aparato_id, medio = lugar_del_formulario(estado, valores)
-    return comida, aparato_id, medio
-
-
 def lugar_del_formulario(
     estado: Estado, valores: dict[str, str]
 ) -> tuple[str, MedioConservacion]:

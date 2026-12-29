@@ -25,7 +25,7 @@ backend/
       fechas.py               # hoy() en hora de Argentina y parseo de fechas ISO
       hogar_id.py             # validación del id persistido (hash del token)
       puertos/
-        repositorio_estado.py # contrato de guardado con versión
+        repositorio_estado.py # contrato de guardado con versión y ConflictoDeVersionError
       comidas/                # comida y sus tipos
         comida.py             # reglas de Comida y se_pueden_combinar()
         tipo_comida.py
@@ -44,7 +44,7 @@ backend/
       repositorio_json.py     # un archivo JSON por hogar
       repositorio_supabase.py # una fila por hogar en Postgres
       identidad.py            # token del link, hash y validación
-      errores.py              # errores de guardado, separados del dominio
+      errores.py              # ErrorDeDatosGuardados y reexport del conflicto
     controladores/            # entrada HTTP y web
       sesion.py               # elige el hogar de cada request y maneja la cookie
       presentacion.py         # datos públicos que comparten API y web
@@ -54,7 +54,7 @@ backend/
         fechas_texto.py       # fechas legibles
         presentacion.py       # etiquetas y vistas de plantilla
         comun.py              # plantillas, estáticos y helpers de render
-        estatico/             # tema.js, efectos.js, formularios.js y estilos.css
+        estatico/             # tema.js, efectos.js y estilos.css
         plantillas/           # layout, bienvenida, inicio, comidas, tareas, etc.
     voz/                      # intérprete de reglas y modelo de lenguaje opcional
       modelos.py              # Propuesta y acciones posibles
@@ -220,7 +220,7 @@ La API usa las mismas reglas: acepta `?hogar=TOKEN` o la cookie, pero el hogar t
 Cada hogar guarda su estado completo junto: aparatos con sus compartimientos, comidas y lista de tareas. Es una sola fuente de verdad **por hogar**: un archivo en la carpeta `datos/` (`datos/<hash>.json`, o la que indique `OKASAN_DATOS`) en local, o una fila `jsonb` en Supabase cuando se define `OKASAN_PERSISTENCIA=supabase`.
 
 - `app/adaptadores/identidad.py` genera el token del link (`secrets.token_urlsafe(16)`) y lo convierte en un hash SHA-256. Ese hash es la clave de guardado. `app/domain/hogar_id.py` valida el id guardado.
-- `app/domain/puertos/repositorio_estado.py` define `RepositorioEstado` con `cargar(hogar_id)`, que devuelve `(estado, versión)` o `None`, y `guardar(estado, hogar_id, versión_esperada)`, que devuelve la versión nueva o lanza `ConflictoDeVersionError` sin escribir si otro guardó antes.
+- `app/domain/puertos/repositorio_estado.py` define `RepositorioEstado` con `cargar(hogar_id)`, que devuelve `(estado, versión)` o `None`, y `guardar(estado, hogar_id, versión_esperada)`, que devuelve la versión nueva o lanza `ConflictoDeVersionError` sin escribir si otro guardó antes. El error de conflicto vive junto al puerto y `app/adaptadores/errores.py` lo reexporta.
 - `app/adaptadores/repositorio_json.py` implementa ese contrato con **un archivo por hogar**, nombrado con el hash. Compara la `revision` guardada con la esperada y escribe bajo un candado; un archivo viejo sin `revision` vale `0`. Escribe un temporal y recién después reemplaza el original, para no dejar un JSON a medias si se corta la escritura.
 - `app/adaptadores/repositorio_supabase.py` implementa el mismo contrato con una tabla `estado` de **una fila por hogar** (columna `hogar`, única). Compara y escribe en una sola sentencia: `UPDATE ... WHERE hogar = ... AND version = ...`; para un hogar nuevo hace `INSERT ... ON CONFLICT (hogar) DO NOTHING`. Usa el pooler de transacciones con `prepare_threshold=None`, porque no admite prepared statements.
 - `app/adaptadores/mapper.py` convierte dominio ↔ datos. Guarda `nombre`, `fecha_vencimiento`, `cantidad`, `unidad`, `tipo`, `fecha_es_estimada` y, según la clase, `origen` o `temporada`. Las tareas guardan el responsable como su **nombre** porque `Persona` todavía no tiene identificador.
@@ -250,7 +250,7 @@ Dos personas con el mismo link ven el mismo estado. Si guardan al mismo tiempo, 
 
 ## Sistema de aplicación
 
-`SistemaHogar` es el punto de entrada para usar el hogar. Se crea con un repositorio y el `hogar_id` que atiende, **carga su estado al arrancar** (o empieza vacío si no hay nada guardado) y **guarda automáticamente después de cada cambio**. Quien lo usa no tiene que acordarse de llamar a `guardar()`; la única excepción es la creación de un hogar vacío o una mutación externa directa, que llaman a `guardar()` a propósito. `existe()` indica si al cargarlo ya había un estado guardado. En la app se crea uno por request, nunca uno global compartido.
+`SistemaHogar` es el punto de entrada para usar el hogar. Se crea con un repositorio y el `hogar_id` que atiende, **carga su estado al arrancar** (o empieza vacío si no hay nada guardado) y **guarda automáticamente después de cada cambio**. Quien lo usa no tiene que acordarse de llamar a `guardar()`; la única excepción es una mutación externa directa, que llama a `guardar()` a propósito. El alta del hogar también pasa por el sistema: `crear_hogar(aparatos)` valida los equipos iniciales y los guarda una sola vez. `existe()` indica si al cargarlo ya había un estado guardado. En la app se crea uno por request, nunca uno global compartido.
 
 ```python
 from app.adaptadores.identidad import hash_token
@@ -283,11 +283,11 @@ Ante un conflicto de versión, `SistemaHogar` recarga el estado, vuelve a aplica
 
 ## Web con plantillas
 
-La web usa **Jinja2** y no tiene npm ni paso de build: FastAPI sirve el HTML ya armado. Los controladores de la web no tocan el repositorio ni el dominio directamente: llaman al mismo `SistemaHogar` que usa la API. Por eso una comida cargada en un formulario aparece en `GET /comidas` y una tarea creada por HTTP aparece en la página. Las rutas de la web están bajo `/web`; `/` muestra el inicio.
+La web usa **Jinja2** y no tiene npm ni paso de build: FastAPI sirve el HTML ya armado. Los controladores de la web no leen ni guardan el estado por su cuenta: los cambios y las consultas pasan por el mismo `SistemaHogar` que usa la API; solo arman objetos del dominio con los datos de los formularios. Por eso una comida cargada en un formulario aparece en `GET /comidas` y una tarea creada por HTTP aparece en la página. Las rutas de la web están bajo `/web`; `/` muestra el inicio.
 
 El diseño es propio, bajo el nombre **"casa cálida"**: fondo de lino con luces muy tenues, tarjetas claras, tipografía serif en los títulos y una paleta sobria (terracota para acciones, verde para la heladera y las tareas terminadas, azul apagado para el freezer, mostaza para "en curso"). Tiene **modo oscuro**: arranca siguiendo la preferencia del sistema, el botón ☾/☀ de la barra alterna los temas y la elección queda guardada en `localStorage`; `tema.js` se ejecuta antes que el CSS para que no haya parpadeo al cargar. Los efectos son deliberadamente tranquilos: apariciones escalonadas, botones con brillo y onda al apretarlos, badges con pulso y contadores que suben desde cero. La navegación entre páginas usa **View Transitions** cuando el navegador lo soporta (con deslizamiento lateral entre áreas y con el dedo en pantallas táctiles); donde no hay soporte, la navegación es la de siempre. Las fuentes se piden a Google Fonts y, si no hay conexión, caen a fuentes del sistema. Se respeta `prefers-reduced-motion`: quien lo pide ve todo sin animaciones.
 
-- **Inicio** (`/web`): saludo con la fecha de hoy y el aviso de lo vencido («1 comida y 2 tareas vencidas» o «Todo al día»), con enlaces a comidas y tareas. Las burbujas muestran lo que está más cerca de vencer (comidas y tareas, al menos una de cada tipo), suben despacio en una columna con la lista repetida para que el viaje no tenga corte y se detienen al pasar el mouse; en el celular se apilan sin animación. Si no hay nada con fecha, quedan las tres tarjetas de siempre. Las cinco tarjetas de números muestran comidas en frío, comidas en freezer, tareas pendientes, comidas vencidas y tareas vencidas; en un celular de 390 px se ven en dos columnas.
+- **Inicio** (`/web`): saludo con la fecha de hoy y el aviso de lo vencido («1 comida y 2 tareas vencidas» o «Todo al día»), con enlaces a comidas y tareas. Las burbujas muestran lo que está más cerca de vencer (comidas y tareas, al menos una de cada tipo), suben despacio en una columna con la lista repetida para que el viaje no tenga corte y se detienen al pasar el mouse; en el celular se apilan sin animación. Si no hay nada con fecha, quedan las tres tarjetas de siempre. Las tres tarjetas de números muestran comidas en frío, comidas en freezer y tareas pendientes; lo vencido se avisa en la barra («1 comida y 2 tareas vencidas» o «Todo al día»).
 - **Comidas** (`/web/comidas`): todo el inventario agrupado por equipo, con su nombre, tipo de compartimientos y botón propio para agregar. Adentro de cada equipo hay un panel por compartimiento (Frío / Freezer) con tabla en computadora y tarjetas en el celular. Se puede buscar por nombre o tipo, filtrar por estado (Todas, Vencidas, Vence pronto, Fecha estimada) y filtrar por equipo sin recargar. Cada fila muestra el vencimiento en días (no la fecha exacta) y acciones para mover o quitar; los contadores se actualizan en el navegador. `?medio=refrigerada|congelada` y `?aparato=ID` también filtran del lado del servidor.
 - **Equipos** (`/web/aparatos`): lista de heladeras y freezers con sus compartimientos y cantidad de comidas. El botón **Agregar equipo** abre una ventana con los campos y el botón de guardar a la vista; `?nuevo=1` la deja abierta sin JavaScript. Se puede renombrar y quitar un equipo vacío (nunca el último).
 - **Tareas** (`/web/tareas`): tablero de tres columnas —Pendiente, En curso y Hecha—, con búsqueda, filtros, barra de progreso y tarjetas con responsable y fecha. Cada tarjeta se **arrastra** a otra columna para cambiar de estado (también con ← y → desde el teclado). Asignar o quitar responsable, editar y quitar están en el desplegable **Detalles**.
@@ -295,7 +295,7 @@ El diseño es propio, bajo el nombre **"casa cálida"**: fondo de lino con luces
 
 Los formularios siguen el patrón POST → redirección (`303`) → GET, así al recargar la página no se repite el alta. Si los datos están mal o el dominio rechaza la operación, se vuelve a mostrar la misma página con el mensaje y código `400`, sin guardar nada. Si otro guardado cambió el hogar y el reintento no alcanza, el mensaje es «Otra persona cambió el hogar. Recargá la página y probá de nuevo.». La excepción es mover una tarjeta del tablero con JavaScript: va por `fetch` al mismo endpoint `/web/tareas/estado` con la cabecera `X-OkaSan-Tablero: 1` y recibe JSON (`200` con el estado guardado, `400` con el detalle del error) en vez de una redirección; si falla la red, queda el formulario invisible como respaldo.
 
-Hay tres scripts chicos: `tema.js` elige el tema antes del CSS; `formularios.js` hace que **Enter pase al siguiente campo vacío** en vez de enviar el formulario; y `efectos.js` concentra el dictado, el arrastre del tablero, la búsqueda y los filtros, los botones de equipo, la ventana de equipos, el panel para compartir, la confirmación antes de quitar, los contadores, la onda de los botones y las transiciones. Ninguno es necesario para *leer* la página: si el JavaScript falla, los datos siguen funcionando y el alta de tareas y comidas sigue disponible. El HTML se renderiza en el servidor y cada cambio se confirma contra el mismo endpoint de siempre.
+Hay dos scripts chicos: `tema.js` elige el tema antes del CSS; y `efectos.js` concentra el dictado, el arrastre del tablero, la búsqueda y los filtros, los botones de equipo, la ventana de equipos, el panel para compartir, la confirmación antes de quitar, los contadores, la onda de los botones y las transiciones. Ninguno es necesario para *leer* la página: si el JavaScript falla, los datos siguen funcionando y el alta de tareas y comidas sigue disponible. El HTML se renderiza en el servidor y cada cambio se confirma contra el mismo endpoint de siempre.
 
 ## Dictado por voz
 

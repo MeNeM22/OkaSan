@@ -10,6 +10,17 @@ from typing import Protocol, runtime_checkable
 
 from app.domain.estado import Estado
 
+MENSAJE_CONFLICTO = (
+    "Otra persona cambió el hogar. Recargá la página y probá de nuevo."
+)
+
+
+class ConflictoDeVersionError(Exception):
+    """Otro guardado cambió el hogar antes: no se escribió nada."""
+
+    def __init__(self, mensaje: str = MENSAJE_CONFLICTO) -> None:
+        super().__init__(mensaje)
+
 
 @runtime_checkable
 class RepositorioEstado(Protocol):

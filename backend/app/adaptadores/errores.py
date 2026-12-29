@@ -1,16 +1,16 @@
-"""Errores de los adaptadores de salida, separados de los del dominio."""
+"""Errores de los adaptadores de salida, separados de los del dominio.
 
-MENSAJE_CONFLICTO = (
-    "Otra persona cambió el hogar. Recargá la página y probá de nuevo."
+El error de conflicto de versión pertenece al puerto `RepositorioEstado`; se
+reexporta acá para no romper a quien ya lo importaba de este módulo.
+"""
+
+from app.domain.puertos.repositorio_estado import (
+    MENSAJE_CONFLICTO,
+    ConflictoDeVersionError,
 )
+
+__all__ = ["MENSAJE_CONFLICTO", "ConflictoDeVersionError", "ErrorDeDatosGuardados"]
 
 
 class ErrorDeDatosGuardados(Exception):
     """Los datos guardados no se pueden leer o no tienen el formato esperado."""
-
-
-class ConflictoDeVersionError(Exception):
-    """Otro guardado cambió el hogar antes: no se escribió nada."""
-
-    def __init__(self, mensaje: str = MENSAJE_CONFLICTO) -> None:
-        super().__init__(mensaje)

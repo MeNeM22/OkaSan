@@ -14,7 +14,6 @@ from collections.abc import Callable
 from datetime import date
 from typing import TypeVar
 
-from app.adaptadores.errores import ConflictoDeVersionError
 from app.domain.aparato import Aparato
 from app.domain.comidas.comida import Comida
 from app.domain.comidas.conservacion import MedioConservacion
@@ -22,7 +21,7 @@ from app.domain.contenedor_comida import ContenedorComida
 from app.domain.errores import ObjetoInvalidoError, TareaNoEncontradaError
 from app.domain.estado import Estado
 from app.domain.hogar_id import es_id_valido
-from app.domain.puertos import RepositorioEstado
+from app.domain.puertos import ConflictoDeVersionError, RepositorioEstado
 from app.domain.tareas.persona import Persona
 from app.domain.tareas.tarea import EstadoTarea, Tarea
 from app.domain.vencimientos import ordenar_por_vencimiento
@@ -76,7 +75,14 @@ class SistemaHogar:
         return self._existia
 
     def guardar(self) -> None:
-        """Guarda el estado actual; se usa al crear un hogar vacío."""
+        """Guarda el estado actual después de una mutación directa."""
+        self._guardar()
+
+    def crear_hogar(self, aparatos: list[Aparato]) -> None:
+        """Crea el hogar con sus equipos iniciales y lo guarda una sola vez."""
+        if self._existia:
+            raise ObjetoInvalidoError("El hogar ya existe")
+        self._estado = Estado(aparatos=list(aparatos))
         self._guardar()
 
     def get_comidas(

@@ -28,7 +28,6 @@ from app.controladores.web.formularios import (
 )
 from app.controladores.web.presentacion import COMPARTIMIENTOS_EQUIPO
 from app.domain.aparato import LONGITUD_MAXIMA_NOMBRE
-from app.domain.estado import Estado
 from app.sistemas import SistemaHogar
 
 router = APIRouter()
@@ -60,7 +59,11 @@ async def crear_hogar(request: Request) -> HTMLResponse | RedirectResponse:
     datos = await request.form()
     cantidad = cantidad_de_equipos(str(datos.get("equipos", ""))) or 1
     try:
-        estado = Estado(aparatos=aparatos_del_formulario(datos, cantidad))
+        aparatos = aparatos_del_formulario(datos, cantidad)
+        token = generar_token()
+        repositorio = getattr(request.app.state, "repositorio", None)
+        if repositorio is not None:
+            SistemaHogar(repositorio, hash_token(token)).crear_hogar(aparatos)
     except ERRORES_FORMULARIO as error:
         return pagina_hogar_nuevo(
             request,
@@ -68,10 +71,6 @@ async def crear_hogar(request: Request) -> HTMLResponse | RedirectResponse:
             str(error),
             CODIGO_FORMULARIO_INCORRECTO,
         )
-    token = generar_token()
-    repositorio = getattr(request.app.state, "repositorio", None)
-    if repositorio is not None:
-        repositorio.guardar(estado, hash_token(token), 0)
     request.state.token_para_cookie = token
     return redirigir(RUTA_INICIO)
 
