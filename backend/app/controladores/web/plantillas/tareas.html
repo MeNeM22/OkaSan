@@ -4,7 +4,7 @@
     <h1 class="titulo titulo--chico">Lo que falta hacer</h1>
     <p class="bajada">
       Tres columnas, como un tablero: lo que está pendiente, lo que se está haciendo y lo que ya se
-      terminó. Arrastrá una tarea para moverla.
+      terminó. Movela con el botón de la tarjeta o arrastrala a otra columna.
     </p>
   </div>
   <a class="boton" href="/web/tareas/nueva">Agregar tarea <span aria-hidden="true">＋</span></a>
@@ -42,23 +42,31 @@
       autocomplete="off"
     />
   </label>
-  <div class="filtros-busqueda__chips" role="group" aria-label="Filtrar tareas">
-    <button type="button" class="chip activo" data-filtro="todas" aria-pressed="true">
-      Todas
-    </button>
-    <button type="button" class="chip" data-filtro="vencidas" aria-pressed="false">
-      Vencidas
-    </button>
-    <button type="button" class="chip" data-filtro="semana" aria-pressed="false">
-      Esta semana
-    </button>
-    <button type="button" class="chip" data-filtro="sin-responsable" aria-pressed="false">
-      Sin responsable
-    </button>
+  <div class="filtros-grupo">
+    <span class="filtros__rotulo">Filtros</span>
+    <div class="filtros-busqueda__chips" role="group" aria-label="Filtrar tareas">
+      <button type="button" class="chip" data-filtro="vencidas" aria-pressed="false">
+        Vencidas
+      </button>
+      <button type="button" class="chip" data-filtro="semana" aria-pressed="false">
+        Esta semana
+      </button>
+      <button type="button" class="chip" data-filtro="sin-responsable" aria-pressed="false">
+        Sin responsable
+      </button>
+    </div>
   </div>
   <p id="conteo-filtrado" class="filtros-busqueda__conteo" aria-live="polite">
     {{ total_tareas }} tareas
   </p>
+  <button
+    type="button"
+    class="boton boton--suave boton--chico filtros-busqueda__limpiar"
+    data-limpiar-filtros
+    hidden
+  >
+    Limpiar filtros
+  </button>
 </div>
 {% endif %}
 
@@ -91,7 +99,7 @@
         data-proxima="{{ '1' if tarea.proxima else '0' }}"
         data-fecha-limite="{{ tarea.fecha_limite or '' }}"
         tabindex="0"
-        aria-label="Tarea {{ tarea.nombre }}. Arrastrá a otra columna o usá las flechas del teclado."
+        aria-label="Tarea {{ tarea.nombre }}. Arrastrá a otra columna, usá las flechas del teclado o los botones para cambiar el estado."
         style="--retraso: {{ 0.08 + loop.index0 * 0.03 }}s"
       >
         <div class="tarjeta__fila">
@@ -110,6 +118,7 @@
               title="{% if tarea.estado == 'hecha' %}Reabrir{% else %}Marcar como hecha{% endif %}"
             >
               <span aria-hidden="true">{% if tarea.estado == 'hecha' %}↺{% else %}✓{% endif %}</span>
+              <span class="tarjeta__hecho-texto">{% if tarea.estado == 'hecha' %}Reabrir{% else %}Hecha{% endif %}</span>
             </button>
           </form>
         </div>
@@ -132,8 +141,24 @@
           {% endif %}
         </div>
 
+        {% if tarea.estado != 'hecha' %}
+        <div class="tarjeta__acciones">
+          <form class="tarjeta__pasar" method="post" action="/web/tareas/estado">
+            <input type="hidden" name="nombre" value="{{ tarea.nombre }}" />
+            <input
+              type="hidden"
+              name="estado"
+              value="{% if tarea.estado == 'pendiente' %}en_curso{% else %}pendiente{% endif %}"
+            />
+            <button type="submit" class="boton boton--suave boton--chico">
+              {% if tarea.estado == 'pendiente' %}Pasar a En curso{% else %}Volver a Pendiente{% endif %}
+            </button>
+          </form>
+        </div>
+        {% endif %}
+
         <details class="tarjeta__detalles">
-          <summary>Editar</summary>
+          <summary><span aria-hidden="true">✎</span> Editar</summary>
 
           <form class="tarjeta__editar" method="post" action="/web/tareas/editar">
             <input type="hidden" name="nombre" value="{{ tarea.nombre }}" />
@@ -163,17 +188,17 @@
               Guardar cambios
             </button>
           </form>
-
-          <form
-            class="tarjeta__quitar"
-            method="post"
-            action="/web/tareas/quitar"
-            data-confirmar="¿Quitar la tarea {{ tarea.nombre }}?"
-          >
-            <input type="hidden" name="nombre" value="{{ tarea.nombre }}" />
-            <button type="submit" class="boton boton--peligro boton--chico">Quitar tarea</button>
-          </form>
         </details>
+
+        <form
+          class="tarjeta__quitar"
+          method="post"
+          action="/web/tareas/quitar"
+          data-confirmar="¿Quitar la tarea {{ tarea.nombre }}?"
+        >
+          <input type="hidden" name="nombre" value="{{ tarea.nombre }}" />
+          <button type="submit" class="boton--quitar-texto">Quitar tarea</button>
+        </form>
       </article>
       {% endfor %}
       <div class="tablero__vacio" {% if columna.tareas %}hidden{% endif %}>
@@ -188,7 +213,7 @@
 <p class="nota">
   <span class="punto" aria-hidden="true"></span>
   {% if total_tareas %} {{ total_tareas }} tareas en el tablero. {% else %} Todavía no hay tareas. {% endif %}
-  Arrastrá una tarjeta a otra columna para cambiar su estado; con el teclado, usá ← y →.
+  Usá el botón de cada tarjeta para cambiar el estado, o arrastrala; con el teclado, usá ← y →.
 </p>
 
 {% if responsables %}

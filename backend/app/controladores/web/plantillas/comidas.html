@@ -17,6 +17,7 @@
   data-filtros-equipos
   style="--retraso: 0.04s"
 >
+  <span class="filtros__rotulo">Equipo</span>
   <a
     class="filtro {% if not aparato_activo %}activo{% endif %}"
     href="/web/comidas"
@@ -54,23 +55,49 @@
       autocomplete="off"
     />
   </label>
-  <div class="filtros-busqueda__chips" role="group" aria-label="Filtrar comidas">
-    <button type="button" class="chip activo" data-filtro="todas" aria-pressed="true">
-      Todas
-    </button>
-    <button type="button" class="chip" data-filtro="vencidas" aria-pressed="false">
-      Vencidas
-    </button>
-    <button type="button" class="chip" data-filtro="semana" aria-pressed="false">
-      Vence pronto
-    </button>
-    <button type="button" class="chip" data-filtro="estimada" aria-pressed="false">
-      Fecha estimada
-    </button>
+  <div class="filtros-grupo">
+    <span class="filtros__rotulo">Estado</span>
+    <div class="filtros-busqueda__chips" role="group" aria-label="Filtrar comidas por estado">
+      <button
+        type="button"
+        class="chip"
+        data-filtro="vencidas"
+        aria-pressed="false"
+        title="Comidas vencidas"
+      >
+        Vencidas
+      </button>
+      <button
+        type="button"
+        class="chip"
+        data-filtro="semana"
+        aria-pressed="false"
+        title="Vence en los próximos 7 días"
+      >
+        Vence pronto <span class="chip__detalle">7 días</span>
+      </button>
+      <button
+        type="button"
+        class="chip"
+        data-filtro="estimada"
+        aria-pressed="false"
+        title="Fecha calculada por OkaSan, no escrita por vos"
+      >
+        Fecha estimada
+      </button>
+    </div>
   </div>
   <p id="conteo-comidas" class="filtros-busqueda__conteo" aria-live="polite">
     {{ total_comidas }} comida{{ '' if total_comidas == 1 else 's' }}
   </p>
+  <button
+    type="button"
+    class="boton boton--suave boton--chico filtros-busqueda__limpiar"
+    data-limpiar-filtros
+    hidden
+  >
+    Limpiar filtros
+  </button>
 </div>
 {% endif %}
 

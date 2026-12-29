@@ -108,6 +108,41 @@
 
     <footer class="pie contenedor">OkaSan · todo lo de casa, en un solo lugar</footer>
 
+    {# Ventana propia para confirmar antes de quitar algo. Reemplaza al diálogo
+       del navegador: se ve como el resto de la app y dice el nombre de lo que
+       se va a quitar. #}
+    <div
+      class="ventana"
+      id="confirmar-panel"
+      role="alertdialog"
+      aria-modal="true"
+      aria-labelledby="confirmar-titulo"
+      aria-describedby="confirmar-texto"
+      hidden
+    >
+      <section class="ventana__caja ventana__caja--chica">
+        <button
+          type="button"
+          class="ventana__cerrar"
+          data-confirmar-cancelar
+          aria-label="Cerrar"
+        >
+          <span aria-hidden="true">✕</span>
+        </button>
+        <div class="ventana__encabezado">
+          <h2 class="ventana__titulo" id="confirmar-titulo">Quitar</h2>
+          <p class="ventana__ayuda" id="confirmar-texto" data-confirmar-texto></p>
+        </div>
+        <div class="formulario__acciones">
+          <button type="button" class="boton boton--suave" data-confirmar-cancelar>
+            Cancelar
+          </button>
+          <button type="button" class="boton boton--peligro" data-confirmar-aceptar>
+            Quitar
+          </button>
+        </div>
+      </section>
+    </div>
 
     <script src="/web/estatico/formularios.js?v={{ version_estaticos }}"></script>
     <script src="/web/estatico/efectos.js?v={{ version_estaticos }}"></script>

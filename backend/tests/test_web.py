@@ -519,12 +519,12 @@ def test_tareas_por_formulario(tmp_path):
     assert cliente.get("/tareas").json() == []
 
 
-def test_las_acciones_de_la_tarea_estan_dentro_de_detalles(tmp_path):
+def test_editar_la_tarea_vive_en_detalles_y_quitar_va_aparte(tmp_path):
     cliente = cliente_web(repositorio_de(tmp_path))
     cliente.post("/web/tareas/nueva", data={"nombre": "Lavar", "responsable": "Ana"})
 
     pagina = cliente.get("/web/tareas").text
-    assert pagina.count("<summary>Editar</summary>") == 1
+    assert pagina.count('<summary><span aria-hidden="true">✎</span> Editar</summary>') == 1
     detalles = re.search(
         r'<details class="tarjeta__detalles">(?P<contenido>.*?)</details>',
         pagina,
@@ -537,8 +537,40 @@ def test_las_acciones_de_la_tarea_estan_dentro_de_detalles(tmp_path):
     assert 'name="responsable"' in contenido
     assert 'name="fecha_limite"' in contenido
     assert "Guardar cambios" in contenido
-    assert "Quitar tarea" in contenido
+    assert "Quitar tarea" not in contenido
+    # Quitar queda fuera de «Editar», como acción peligrosa aparte.
+    assert re.search(
+        r'<form[^>]*class="tarjeta__quitar"[^>]*action="/web/tareas/quitar"',
+        pagina,
+        flags=re.DOTALL,
+    )
+    assert "Quitar tarea" in pagina
     assert 'id="responsables"' in pagina
+
+
+def test_cada_tarjeta_tiene_boton_para_cambiar_de_estado(tmp_path):
+    cliente = cliente_web(repositorio_de(tmp_path))
+    cliente.post("/web/tareas/nueva", data={"nombre": "Lavar"})
+    cliente.post("/web/tareas/nueva", data={"nombre": "Barrer"})
+
+    pendiente = cliente.get("/web/tareas").text
+    assert "Pasar a En curso" in pendiente
+    assert 'class="tarjeta__hecho"' in pendiente
+    assert ">Hecha</span>" in pendiente
+
+    cliente.post("/web/tareas/estado", data={"nombre": "Barrer", "estado": "en_curso"})
+    cliente.post("/web/tareas/estado", data={"nombre": "Lavar", "estado": "hecha"})
+    actualizado = cliente.get("/web/tareas").text
+
+    assert "Volver a Pendiente" in actualizado
+    assert "Pasar a En curso" not in actualizado
+    hecha = re.search(r'data-nombre="Lavar".*?</article>', actualizado, flags=re.DOTALL)
+    assert hecha is not None
+    assert ">Reabrir</span>" in hecha.group(0)
+    assert "tarjeta__pasar" not in hecha.group(0)
+    en_curso = re.search(r'data-nombre="Barrer".*?</article>', actualizado, flags=re.DOTALL)
+    assert en_curso is not None
+    assert "Volver a Pendiente" in en_curso.group(0)
 
 
 def test_editar_tarea_desde_el_tablero(tmp_path):
@@ -635,6 +667,8 @@ def test_el_tablero_se_puede_buscar_y_filtrar(tmp_path):
     assert 'data-proxima="1"' in pagina
     assert 'data-buscar="lavar ana"' in pagina
     assert 'id="conteo-filtrado"' in pagina
+    assert "data-limpiar-filtros" in pagina
+    assert 'data-filtro="todas"' not in pagina
     javascript = cliente.get("/web/estatico/efectos.js").text
     assert "aplicarFiltro" in javascript
     assert ".tarjeta:not([hidden])" in javascript
@@ -648,7 +682,13 @@ def test_quitar_pide_confirmacion_sin_poner_el_nombre_en_el_js(tmp_path):
 
     assert 'data-confirmar="¿Quitar la tarea Ana&#39;s cuarto?"' in pagina
     assert "onsubmit=" not in pagina
-    assert "form[data-confirmar]" in cliente.get("/web/estatico/efectos.js").text
+    assert 'id="confirmar-panel"' in pagina
+    assert "data-confirmar-texto" in pagina
+    assert "data-confirmar-aceptar" in pagina
+    assert "Cancelar" in pagina
+    javascript = cliente.get("/web/estatico/efectos.js").text
+    assert "form[data-confirmar]" in javascript
+    assert "window.confirm" not in javascript
 
 
 def test_tareas_se_agrupan_en_un_tablero_de_tres_columnas(tmp_path):
@@ -908,6 +948,27 @@ def test_elegir_un_equipo_muestra_solo_sus_compartimientos(tmp_path):
     # El botón «Todas» devuelve la página completa.
     assert 'data-filtros-equipos' in pagina
     assert 'href="/web/comidas"' in pagina
+
+
+def test_los_filtros_de_comidas_separan_equipo_y_estado(tmp_path):
+    cliente, _servicio = _cliente_con_freezer_extra(tmp_path)
+    cliente.post("/web/comidas/nueva", data=_comida("Bife"))
+
+    pagina = cliente.get("/web/comidas").text
+
+    assert '<span class="filtros__rotulo">Equipo</span>' in pagina
+    assert '<span class="filtros__rotulo">Estado</span>' in pagina
+    assert 'data-filtro="todas"' not in pagina
+    assert 'Vence pronto <span class="chip__detalle">7 días</span>' in pagina
+    assert "data-limpiar-filtros" in pagina
+    # Quitar dice su nombre en vez de una cruz sola.
+    assert 'aria-label="Quitar Bife"' in pagina
+    assert re.search(
+        r'class="boton--quitar-texto"[^>]*>\s*Quitar\s*</button>', pagina, flags=re.DOTALL
+    )
+    javascript = cliente.get("/web/estatico/efectos.js").text
+    assert "botonLimpiar" in javascript
+    assert "Limpiar filtros" in pagina
 
 
 def test_el_formulario_ofrece_cada_compartimiento_de_cada_equipo(tmp_path):

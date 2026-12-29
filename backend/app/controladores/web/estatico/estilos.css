@@ -533,26 +533,27 @@ body {
   font-size: 0.8rem;
 }
 
-/* Quitar es una cruz redonda: entra en el pulgar y no ocupa una celda entera. */
-.boton--quitar {
+/* Quitar dice qué hace: antes era una cruz sola y no se entendía a la primera. */
+.boton--quitar-texto {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 34px;
-  height: 34px;
-  padding: 0;
+  padding: 0.42rem 0.7rem;
   border: 1px solid transparent;
-  border-radius: 999px;
+  border-radius: 9px;
   background: transparent;
   color: var(--peligro-oscuro);
-  font-size: 1.3rem;
-  line-height: 1;
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 800;
+  line-height: 1.2;
   cursor: pointer;
-  transition: background 0.2s, color 0.2s;
+  transition: background 0.2s, color 0.2s, border-color 0.2s;
 }
 
-.boton--quitar:hover {
+.boton--quitar-texto:hover {
   background: var(--coral);
+  border-color: var(--coral);
   color: var(--texto-inverso);
 }
 
@@ -1237,9 +1238,36 @@ select:focus-visible {
 
 .filtros {
   display: flex;
+  align-items: center;
   gap: 0.35rem;
   flex-wrap: wrap;
   margin-bottom: 1.2rem;
+}
+
+/* Un rótulo corto separa los filtros por equipo de los de estado. */
+.filtros__rotulo {
+  color: var(--texto-suave);
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.filtros-grupo {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+}
+
+.chip__detalle {
+  font-size: 0.78em;
+  font-weight: 600;
+  opacity: 0.85;
+}
+
+.filtros-busqueda__limpiar {
+  border-radius: 999px;
 }
 
 .filtro,
@@ -1534,21 +1562,34 @@ select:focus-visible {
 }
 
 .tarjeta__hecho {
-  display: grid;
-  place-items: center;
-  width: 30px;
-  height: 30px;
-  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3rem;
+  min-height: 30px;
+  padding: 0.3rem 0.65rem;
   border: 1px solid var(--borde);
-  border-radius: 50%;
+  border-radius: 999px;
   background: var(--panel);
   color: var(--texto-suave);
   font: inherit;
-  font-size: 0.95rem;
+  font-size: 0.76rem;
   font-weight: 800;
-  line-height: 1;
+  line-height: 1.1;
+  white-space: nowrap;
   cursor: pointer;
   transition: color 0.2s, background 0.2s, border-color 0.2s, transform 0.2s var(--curva);
+}
+
+.tarjeta__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-top: 0.55rem;
+}
+
+.tarjeta__pasar {
+  margin: 0;
 }
 
 .tarjeta__hecho:hover {
@@ -1695,10 +1736,11 @@ select:focus-visible {
   gap: 0.45rem;
 }
 
+/* Quitar la tarea queda aparte de «Editar», como acción peligrosa. */
 .tarjeta__quitar {
-  margin-top: 0.55rem;
-  padding-top: 0.55rem;
-  border-top: 1px dashed var(--borde);
+  display: flex;
+  justify-content: flex-start;
+  margin-top: 0.35rem;
 }
 
 .tarjeta__detalles {
@@ -1706,6 +1748,9 @@ select:focus-visible {
 }
 
 .tarjeta__detalles summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
   cursor: pointer;
   color: var(--texto-suave);
   font-size: 0.78rem;
@@ -2027,12 +2072,32 @@ select:focus-visible {
     width: auto;
   }
 
+  /* La ficha se ordena sola: nombre, vencimiento, cantidad y acciones. El
+     vencimiento sube justo debajo del nombre, que es lo que más se mira. */
   .tabla tbody tr {
+    display: flex;
+    flex-direction: column;
     margin-bottom: 0.6rem;
     padding: 0.75rem 0.85rem;
     border: 1px solid var(--borde);
     border-radius: 12px;
     background: var(--fondo-alto);
+  }
+
+  .tabla td:first-child {
+    order: 1;
+  }
+
+  .tabla td:nth-child(4) {
+    order: 2;
+  }
+
+  .tabla td:nth-child(3) {
+    order: 3;
+  }
+
+  .tabla td:last-child {
+    order: 4;
   }
 
   .tabla td {
@@ -2070,8 +2135,8 @@ select:focus-visible {
     flex: 1 1 45%;
   }
 
-  /* La cruz no se estira: queda chica y alineada a la derecha. */
-  .tabla .acciones form:has(.boton--quitar) {
+  /* «Quitar» no se estira: queda chico y alineado a la derecha. */
+  .tabla .acciones form:has(.boton--quitar-texto) {
     flex: 0 0 auto;
     margin-left: auto;
   }
@@ -2089,8 +2154,8 @@ select:focus-visible {
 
   /* El botón de la tarjeta tiene que entrar en el pulgar. */
   .tarjeta__hecho {
-    width: 36px;
-    height: 36px;
+    min-height: 36px;
+    padding: 0.35rem 0.7rem;
   }
 
   /* Con menos de 16px el navegador del celular hace zoom al tocar el campo. */
@@ -2369,6 +2434,14 @@ html.ventana-abierta {
 
 :root[data-tema="oscuro"] .ventana__caja {
   border-color: rgba(255, 255, 255, 0.12);
+}
+
+.ventana__caja--chica {
+  width: min(420px, 100%);
+}
+
+.ventana__caja--chica .formulario__acciones .boton {
+  flex: 1 1 120px;
 }
 
 .ventana__cerrar {

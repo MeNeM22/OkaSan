@@ -51,12 +51,12 @@
       <form method="post" action="/web/aparatos/quitar" data-confirmar="¿Quitar {{ equipo.nombre }}?">
         <input type="hidden" name="aparato" value="{{ equipo.id }}" />
         <button
-          class="boton--quitar"
+          class="boton--quitar-texto"
           type="submit"
           aria-label="Quitar {{ equipo.nombre }}"
           title="Quitar {{ equipo.nombre }}"
         >
-          ✕
+          Quitar
         </button>
       </form>
       {% endif %}

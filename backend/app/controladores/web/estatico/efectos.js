@@ -127,21 +127,36 @@ if (tablero && formularioMover) {
 
   // El botón de la tarjeta dice lo contrario de su columna: en pendiente y
   // en curso completa, en hecha reabre. Al mover la tarjeta hay que darle
-  // vuelta, porque el mismo elemento viaja a la otra columna.
+  // vuelta, porque el mismo elemento viaja a la otra columna. El botón de
+  // pasar a la columna vecina se actualiza igual.
   const actualizarAlternar = (tarjeta, estado) => {
-    const formulario = tarjeta.querySelector(".tarjeta__alternar");
-    if (!formulario) return;
-    const campo = formulario.querySelector('input[name="estado"]');
-    const boton = formulario.querySelector("button");
-    const nombre = tarjeta.dataset.nombre || "";
     const hecha = estado === "hecha";
-    campo.value = hecha ? "pendiente" : "hecha";
-    boton.textContent = hecha ? "↺" : "✓";
-    boton.title = hecha ? "Reabrir" : "Marcar como hecha";
-    boton.setAttribute(
-      "aria-label",
-      hecha ? `Reabrir ${nombre}` : `Marcar ${nombre} como hecha`,
-    );
+    const formulario = tarjeta.querySelector(".tarjeta__alternar");
+    if (formulario) {
+      const campo = formulario.querySelector('input[name="estado"]');
+      const boton = formulario.querySelector("button");
+      const nombre = tarjeta.dataset.nombre || "";
+      campo.value = hecha ? "pendiente" : "hecha";
+      const icono = boton.querySelector("[aria-hidden]");
+      const texto = boton.querySelector(".tarjeta__hecho-texto");
+      if (icono) icono.textContent = hecha ? "↺" : "✓";
+      if (texto) texto.textContent = hecha ? "Reabrir" : "Hecha";
+      boton.title = hecha ? "Reabrir" : "Marcar como hecha";
+      boton.setAttribute(
+        "aria-label",
+        hecha ? `Reabrir ${nombre}` : `Marcar ${nombre} como hecha`,
+      );
+    }
+
+    const pasar = tarjeta.querySelector(".tarjeta__pasar");
+    if (pasar) {
+      const enCurso = estado === "en_curso";
+      pasar.hidden = hecha;
+      pasar.querySelector('input[name="estado"]').value = enCurso ? "pendiente" : "en_curso";
+      pasar.querySelector("button").textContent = enCurso
+        ? "Volver a Pendiente"
+        : "Pasar a En curso";
+    }
   };
 
   const insertarAlFinal = (lista, tarjeta) => {
@@ -379,13 +394,17 @@ if (tablero && formularioMover) {
       arrastrando = false;
     });
 
-    // Con JS el POST del botón no recarga la página: viaja con la tarjeta.
-    // Sin JS, el formulario sigue funcionando de la forma de siempre.
-    tarjeta.querySelector(".tarjeta__alternar")?.addEventListener("submit", (evento) => {
-      evento.preventDefault();
-      const campo = evento.currentTarget.querySelector('input[name="estado"]');
-      mover(tarjeta, campo.value);
-    });
+    // Con JS el POST de los botones no recarga la página: viaja con la
+    // tarjeta. Sin JS, los formularios siguen funcionando como siempre.
+    tarjeta
+      .querySelectorAll(".tarjeta__alternar, .tarjeta__pasar")
+      .forEach((formulario) => {
+        formulario.addEventListener("submit", (evento) => {
+          evento.preventDefault();
+          const campo = evento.currentTarget.querySelector('input[name="estado"]');
+          mover(tarjeta, campo.value);
+        });
+      });
 
     tarjeta.addEventListener("keydown", (evento) => {
       if (evento.target.closest("input, button, form, summary, details")) return;
@@ -423,6 +442,7 @@ const crearFiltro = ({
   sustantivo,
 }) => {
   const chips = Array.from(contenedor.querySelectorAll(".chip"));
+  const botonLimpiar = contenedor.querySelector("[data-limpiar-filtros]");
   const total = elementos().length;
   let filtro = "todas";
 
@@ -483,22 +503,44 @@ const crearFiltro = ({
 
     conteo.textContent =
       visibles === total ? `${total} ${sustantivo}` : `${visibles} de ${total} ${sustantivo}`;
+    // «Limpiar filtros» aparece solo cuando hay algo que limpiar.
+    if (botonLimpiar) botonLimpiar.hidden = !filtrando;
   };
 
   buscador.addEventListener("input", aplicarFiltro);
   buscador.addEventListener("search", aplicarFiltro);
 
+  // Los chips se prenden y se apagan con el mismo toque: no hace falta un chip
+  // «Todas» que se repita con el de equipos.
   chips.forEach((chip) => {
     chip.addEventListener("click", () => {
-      filtro = chip.dataset.filtro;
+      filtro = filtro === chip.dataset.filtro ? "todas" : chip.dataset.filtro;
       chips.forEach((otro) => {
-        const activo = otro === chip;
+        const activo = otro.dataset.filtro === filtro;
         otro.classList.toggle("activo", activo);
         otro.setAttribute("aria-pressed", String(activo));
       });
       aplicarFiltro();
     });
   });
+
+  if (botonLimpiar) {
+    botonLimpiar.addEventListener("click", () => {
+      buscador.value = "";
+      filtro = "todas";
+      chips.forEach((chip) => {
+        chip.classList.remove("activo");
+        chip.setAttribute("aria-pressed", "false");
+      });
+      // Si se eligió un equipo con los botones de arriba, vuelve a «Todas».
+      // Solo se toca cuando el filtro de equipos está activo en esta página:
+      // si el servidor ya mostró un solo equipo, el enlace recargaría igual.
+      const sinEquipo = document.querySelector("[data-filtros-equipos] [data-equipo='']");
+      if (document.body.dataset.equipo && sinEquipo) sinEquipo.click();
+      aplicarFiltro();
+      buscador.focus();
+    });
+  }
 
   return { aplicar: aplicarFiltro };
 };
@@ -591,14 +633,58 @@ if (filtrosEquipos) {
   });
 }
 
-// 6. Pedir confirmación antes de quitar algo. El texto viaja en un atributo
-// y no dentro de un `onsubmit`: un nombre con apóstrofos ("Ana's cuarto")
-// cortaba el string de JavaScript y rompía el diálogo.
-document.querySelectorAll("form[data-confirmar]").forEach((formulario) => {
-  formulario.addEventListener("submit", (evento) => {
-    if (!window.confirm(formulario.dataset.confirmar)) evento.preventDefault();
+// 6. Pedir confirmación antes de quitar algo en la ventana propia de la app.
+// El texto viaja en un atributo y no dentro de un `onsubmit`: un nombre con
+// apóstrofos ("Ana's cuarto") cortaba el string de JavaScript y rompía el
+// diálogo. El foco arranca en «Cancelar» y vuelve al botón que abrió.
+const panelConfirmar = document.getElementById("confirmar-panel");
+let formularioPorConfirmar = null;
+let focoAlCerrarConfirmar = null;
+
+if (panelConfirmar) {
+  const textoConfirmar = panelConfirmar.querySelector("[data-confirmar-texto]");
+  const aceptarConfirmar = panelConfirmar.querySelector("[data-confirmar-aceptar]");
+  const botonCancelar = panelConfirmar.querySelector(
+    ".formulario__acciones [data-confirmar-cancelar]",
+  );
+
+  const cerrarConfirmar = (devolverFoco = true) => {
+    panelConfirmar.hidden = true;
+    document.documentElement.classList.remove("ventana-abierta");
+    formularioPorConfirmar = null;
+    if (devolverFoco) focoAlCerrarConfirmar?.focus({ preventScroll: true });
+  };
+
+  document.querySelectorAll("form[data-confirmar]").forEach((formulario) => {
+    formulario.addEventListener("submit", (evento) => {
+      evento.preventDefault();
+      formularioPorConfirmar = formulario;
+      focoAlCerrarConfirmar = evento.submitter || document.activeElement;
+      textoConfirmar.textContent = formulario.dataset.confirmar || "¿Quitarlo?";
+      panelConfirmar.hidden = false;
+      document.documentElement.classList.add("ventana-abierta");
+      botonCancelar.focus({ preventScroll: true });
+    });
   });
-});
+
+  panelConfirmar.querySelectorAll("[data-confirmar-cancelar]").forEach((boton) => {
+    boton.addEventListener("click", () => cerrarConfirmar());
+  });
+
+  aceptarConfirmar.addEventListener("click", () => {
+    const formulario = formularioPorConfirmar;
+    cerrarConfirmar(false);
+    formulario?.submit();
+  });
+
+  panelConfirmar.addEventListener("click", (evento) => {
+    if (evento.target === panelConfirmar) cerrarConfirmar();
+  });
+
+  document.addEventListener("keydown", (evento) => {
+    if (evento.key === "Escape" && !panelConfirmar.hidden) cerrarConfirmar();
+  });
+}
 
 // 7. Panel para compartir el hogar: se cierra al tocar afuera o con Escape,
 // como cualquier menú. El copiado vive justo abajo. El dictado tiene su propio
