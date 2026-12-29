@@ -40,12 +40,12 @@ def test_inicio_y_navegacion(tmp_path):
     assert 'href="/web/tareas"' in pagina.text
 
 
-def test_layout_carga_el_script_de_formularios(tmp_path):
+def test_el_layout_no_intercepta_enter_en_los_formularios(tmp_path):
     cliente = cliente_web(repositorio_de(tmp_path))
 
     pagina = cliente.get("/web")
-    assert "/web/estatico/formularios.js" in pagina.text
-    assert cliente.get("/web/estatico/formularios.js").status_code == 200
+    assert "/web/estatico/formularios.js" not in pagina.text
+    assert cliente.get("/web/estatico/formularios.js").status_code == 404
 
 
 def test_layout_ofrece_boton_de_tema(tmp_path):
@@ -392,7 +392,7 @@ def test_las_comidas_muestran_los_dos_compartimientos_juntos(tmp_path):
     filtrada = cliente.get("/web/comidas", params={"medio": "refrigerada"})
     assert "data-heladera-3d" not in filtrada.text
     assert "/web/estatico/heladera3d.js" not in filtrada.text
-    assert "En todos los equipos del hogar." in filtrada.text
+    assert "En todas las heladeras y freezers del hogar." in filtrada.text
     assert 'data-vista-medio="congelada"' not in filtrada.text
 
     assert "/web/estatico/heladera3d.js" not in cliente.get("/web/tareas").text
@@ -959,7 +959,9 @@ def test_los_filtros_de_comidas_separan_equipo_y_estado(tmp_path):
     assert '<span class="filtros__rotulo">Equipo</span>' in pagina
     assert '<span class="filtros__rotulo">Estado</span>' in pagina
     assert 'data-filtro="todas"' not in pagina
-    assert 'Vence pronto <span class="chip__detalle">7 días</span>' in pagina
+    assert "Vence pronto" in pagina
+    assert "«Vence pronto»: en los próximos 7 días." in pagina
+    assert "«Fecha estimada»: OkaSan calculó el vencimiento" in pagina
     assert "data-limpiar-filtros" in pagina
     # Quitar dice su nombre en vez de una cruz sola.
     assert 'aria-label="Quitar Bife"' in pagina
@@ -969,6 +971,96 @@ def test_los_filtros_de_comidas_separan_equipo_y_estado(tmp_path):
     javascript = cliente.get("/web/estatico/efectos.js").text
     assert "botonLimpiar" in javascript
     assert "Limpiar filtros" in pagina
+
+
+def test_el_error_de_comida_se_muestra_adentro_del_formulario(tmp_path):
+    cliente = cliente_web(repositorio_de(tmp_path))
+    datos = _comida()
+    datos["fecha_vencimiento"] = "no-es-una-fecha"
+
+    respuesta = cliente.post("/web/comidas/nueva", data=datos)
+
+    assert respuesta.status_code == 400
+    assert "AAAA-MM-DD" in respuesta.text
+    assert respuesta.text.index("AAAA-MM-DD") > respuesta.text.index("<form")
+    assert 'id="error-comida"' in respuesta.text
+    assert 'data-error-formulario' in respuesta.text
+    assert 'data-formulario-con-error="fecha_vencimiento"' in respuesta.text
+    assert "novalidate" not in respuesta.text
+    assert respuesta.text.count('role="alert"') == 1
+
+
+def test_el_error_de_tarea_se_muestra_adentro_del_formulario(tmp_path):
+    cliente = cliente_web(repositorio_de(tmp_path))
+
+    respuesta = cliente.post("/web/tareas/nueva", data={"nombre": "   "})
+
+    assert respuesta.status_code == 400
+    assert 'id="error-tarea"' in respuesta.text
+    assert 'data-error-formulario' in respuesta.text
+    assert 'data-formulario-con-error="nombre"' in respuesta.text
+    assert "novalidate" not in respuesta.text
+    assert respuesta.text.count('role="alert"') == 1
+    javascript = cliente.get("/web/estatico/efectos.js").text
+    assert "data-formulario-con-error" in javascript
+    assert "aria-invalid" in javascript
+
+
+def test_volver_es_un_enlace_junto_al_titulo(tmp_path):
+    cliente = cliente_web(repositorio_de(tmp_path))
+
+    comida = cliente.get("/web/comidas/nueva").text
+    assert 'class="volver" href="/web/comidas"' in comida
+    assert '<span aria-hidden="true">←</span> Comidas' in comida
+    assert "Solo para pescados" in comida
+    assert "Solo para frutas y verduras" in comida
+
+    tarea = cliente.get("/web/tareas/nueva").text
+    assert 'class="volver" href="/web/tareas"' in tarea
+    assert '<span aria-hidden="true">←</span> Tareas' in tarea
+
+
+def test_los_textos_hablan_de_heladera_o_freezer(tmp_path):
+    cliente = cliente_web(repositorio_de(tmp_path))
+
+    equipos = cliente.get("/web/aparatos").text
+    assert "Cada heladera o freezer tiene un nombre." in equipos
+    assert "Agregar heladera o freezer" in equipos
+    assert "Nombre de la heladera o freezer" in equipos
+
+    nueva = cliente.get("/web/comidas/nueva").text
+    assert "Elegí en qué heladera o freezer y en qué compartimiento va" in nueva
+    assert "Las heladeras y freezers de tu hogar." in nueva
+
+
+def test_el_error_de_agregar_heladera_se_muestra_en_la_ventana(tmp_path):
+    cliente, _servicio = _cliente_con_freezer_extra(tmp_path)
+
+    respuesta = cliente.post(
+        "/web/aparatos/nueva",
+        data={"nombre": "Heladera", "compartimiento": "ambos"},
+    )
+
+    assert respuesta.status_code == 400
+    ventana = respuesta.text.split('id="equipo-panel"', 1)[1]
+    assert "Ya hay un aparato llamado" in ventana.split("</section>", 1)[0]
+    assert respuesta.text.count("Ya hay un aparato llamado") == 1
+
+
+def test_accesibilidad_basica_en_estilos_y_ventanas(tmp_path):
+    cliente = cliente_web(repositorio_de(tmp_path))
+    estilos = cliente.get("/web/estatico/estilos.css").text
+    javascript = cliente.get("/web/estatico/efectos.js").text
+
+    assert "--texto-suave: #6b6258" in estilos
+    assert "min-height: 44px" in estilos
+    assert "summary:focus-visible" in estilos
+    assert "box-shadow: 0 0 0 3px var(--foco)" in estilos
+    assert ".panel--formulario" in estilos
+    assert "position: sticky" in estilos
+    assert "mantenerFoco" in javascript
+    assert 'ventanaEquipo.addEventListener("keydown"' in javascript
+    assert 'panelVoz.addEventListener("keydown"' in javascript
 
 
 def test_el_formulario_ofrece_cada_compartimiento_de_cada_equipo(tmp_path):

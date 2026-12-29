@@ -13,9 +13,11 @@
   --borde: #e2d8c8;
   --borde-suave: rgba(226, 216, 200, 0.65);
   --texto: #2f2a24;
-  --texto-suave: #7b7267;
+  /* Un poco más oscuro que antes: el gris se lee bien también sobre los
+     fondos más cálidos, sin perder la jerarquía del texto secundario. */
+  --texto-suave: #6b6258;
   --texto-inverso: #fffaf4;
-  --placeholder: #a49a8d;
+  --placeholder: #8a8074;
   --primario: #a85d43;
   --primario-oscuro: #8c4a34;
   --verde: #6b8564;
@@ -315,6 +317,8 @@ body {
 
 .enlace {
   position: relative;
+  display: inline-flex;
+  align-items: center;
   padding: 0.5rem 0.9rem;
   border-radius: 999px;
   color: var(--texto-suave);
@@ -392,6 +396,25 @@ body {
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
+}
+
+/* Volver es un enlace corto arriba del título, no un botón que compita con la
+   acción principal de la página. */
+.volver {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  margin-bottom: 0.35rem;
+  padding: 0.35rem 0.2rem;
+  color: var(--texto-suave);
+  font-size: 0.85rem;
+  font-weight: 700;
+  text-decoration: none;
+  transition: color 0.2s;
+}
+
+.volver:hover {
+  color: var(--primario-oscuro);
 }
 
 .titulo {
@@ -560,9 +583,12 @@ body {
 button:focus-visible,
 .boton:focus-visible,
 a:focus-visible,
+summary:focus-visible,
+[tabindex]:focus-visible,
 .tarjeta:focus-visible,
 input:focus-visible,
-select:focus-visible {
+select:focus-visible,
+textarea:focus-visible {
   outline: 2px solid var(--primario);
   outline-offset: 3px;
 }
@@ -1260,14 +1286,13 @@ select:focus-visible {
   flex-wrap: wrap;
 }
 
-.chip__detalle {
-  font-size: 0.78em;
-  font-weight: 600;
-  opacity: 0.85;
-}
-
 .filtros-busqueda__limpiar {
   border-radius: 999px;
+}
+
+.filtros-busqueda__ayuda {
+  flex-basis: 100%;
+  margin: 0;
 }
 
 .filtro,
@@ -1824,7 +1849,14 @@ select:focus-visible {
 .campo select:focus {
   outline: none;
   border-color: var(--primario);
-  box-shadow: var(--foco);
+  box-shadow: 0 0 0 3px var(--foco);
+}
+
+/* El campo que causó el error del servidor queda marcado en coral. */
+.campo input[aria-invalid="true"],
+.campo select[aria-invalid="true"] {
+  border-color: var(--coral);
+  box-shadow: 0 0 0 3px var(--aviso-fondo);
 }
 
 .campo select {
@@ -3009,6 +3041,64 @@ html.dictando {
   font-weight: 800;
   letter-spacing: 0.06em;
   text-transform: uppercase;
+}
+
+/* En el celular los controles llegan al tamaño del dedo y la acción de
+   guardar queda a la vista aunque el formulario sea largo. */
+@media (max-width: 760px) {
+  .chip,
+  .filtro,
+  .boton--chico,
+  .boton--quitar-texto,
+  .boton-tema,
+  .compartir__boton,
+  .barra-voz__boton,
+  .enlace,
+  .tarjeta__hecho,
+  .tarjeta__detalles summary,
+  .equipo__detalles summary,
+  .volver {
+    min-height: 44px;
+  }
+
+  .boton-tema,
+  .compartir__boton,
+  .barra-voz__boton {
+    min-width: 44px;
+    justify-content: center;
+  }
+
+  .voz__cerrar,
+  .ventana__cerrar {
+    width: 44px;
+    height: 44px;
+  }
+
+  .equipo__detalles summary {
+    display: inline-flex;
+    align-items: center;
+  }
+
+  /* El panel deja salir la barra de acciones para que se pegue al pie de la
+     pantalla mientras se recorre el formulario. */
+  .panel--formulario {
+    overflow: visible;
+  }
+
+  .panel--formulario::before {
+    border-radius: var(--radio) var(--radio) 0 0;
+  }
+
+  .formulario__acciones {
+    position: sticky;
+    bottom: 0;
+    z-index: 5;
+    margin: 0.2rem -1rem -1.3rem;
+    padding: 0.7rem 1rem calc(0.7rem + env(safe-area-inset-bottom));
+    border-top: 1px solid var(--borde);
+    border-radius: 0 0 var(--radio) var(--radio);
+    background: var(--panel);
+  }
 }
 
 /* En el celular el dictado queda con el ícono solo, para que entren los tres

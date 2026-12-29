@@ -1,31 +1,39 @@
 {% extends "layout.html" %}{% from "_campos.html" import campo_texto, campo_select, acciones %} {% block contenido %}
 <div class="cabecera aparecer">
   <div>
+    <a class="volver" href="/web/comidas"><span aria-hidden="true">←</span> Comidas</a>
     <h1 class="titulo titulo--chico">Agregar comida</h1>
     <p class="bajada">Si el nombre ya está, se suma la cantidad. La fecha se estima sola si no la ponés.</p>
   </div>
-  <a class="boton boton--suave" href="/web/comidas">Volver</a>
 </div>
 
-<section class="panel panel--heladera aparecer" style="--retraso: 0.1s">
+<section class="panel panel--heladera panel--formulario aparecer" style="--retraso: 0.1s">
   <div class="panel__cabecera">
-    <span class="panel__icono" aria-hidden="true">＋</span>
+    <span class="panel__icono" aria-hidden="true">+</span>
     <div>
       <h2 class="panel__titulo">Datos de la comida</h2>
-      <p class="panel__subtitulo">Elegí en qué equipo y en qué compartimiento va</p>
+      <p class="panel__subtitulo">Elegí en qué heladera o freezer y en qué compartimiento va</p>
     </div>
   </div>
 
   <div class="panel__cuerpo">
-    <form class="formulario" method="post" action="/web/comidas/nueva" novalidate>
+    <form
+      class="formulario"
+      method="post"
+      action="/web/comidas/nueva"
+      data-formulario-con-error="{{ campo_error or '' }}"
+    >
+      {% if error %}
+      <div class="aviso" id="error-comida" role="alert" data-error-formulario>{{ error }}</div>
+      {% endif %}
       <div class="formulario__rejilla">
 {{ campo_texto('nombre', 'Nombre', valores.nombre, '        ', placeholder='Ej: Bife de chorizo', requerido=true) }}
 {{ campo_texto('cantidad', 'Cantidad', valores.cantidad, '        ', tipo='number', requerido=true, atributos_input='min="1"', ayuda='En gramos, escribí el peso: por ejemplo 500.') }}
 {{ campo_select('unidad', 'Unidad', unidades, valores.unidad, '        ') }}
 {{ campo_select('tipo', 'Tipo', tipos, valores.tipo, '        ') }}
-{{ campo_select('lugar', '¿Dónde?', lugares, valores.lugar, '        ', ayuda='Los equipos y compartimientos de tu hogar.') }}
-{{ campo_texto('origen', 'Origen', valores.origen, '        ', placeholder='Ej: mar', atributos='id="campo-origen" ' ~ ('hidden' if valores.tipo != 'pescado' else '')) }}
-{{ campo_texto('temporada', 'Temporada', valores.temporada, '        ', placeholder='Ej: verano', atributos='id="campo-temporada" ' ~ ('hidden' if valores.tipo not in ['fruta', 'verdura'] else '')) }}
+{{ campo_select('lugar', '¿Dónde?', lugares, valores.lugar, '        ', ayuda='Las heladeras y freezers de tu hogar.') }}
+{{ campo_texto('origen', 'Origen', valores.origen, '        ', placeholder='Ej: mar', atributos='id="campo-origen" ' ~ ('hidden' if valores.tipo != 'pescado' else ''), ayuda='Solo para pescados: por ejemplo, mar.') }}
+{{ campo_texto('temporada', 'Temporada', valores.temporada, '        ', placeholder='Ej: verano', atributos='id="campo-temporada" ' ~ ('hidden' if valores.tipo not in ['fruta', 'verdura'] else ''), ayuda='Solo para frutas y verduras: por ejemplo, verano.') }}
       </div>
 
 {{ campo_texto('fecha_vencimiento', 'Vencimiento (opcional)', valores.fecha_vencimiento, '      ', tipo='date', ayuda='Si se deja vacío, el sistema calcula una fecha estimada según el tipo y el medio.') }}

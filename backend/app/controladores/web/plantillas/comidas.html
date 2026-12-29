@@ -4,7 +4,7 @@
     <h1 class="titulo titulo--chico">{{ titulo }}</h1>
     <p class="bajada">{{ bajada }}</p>
   </div>
-  <a class="boton" href="/web/comidas/nueva">Agregar comida <span aria-hidden="true">＋</span></a>
+  <a class="boton" href="/web/comidas/nueva">Agregar comida <span aria-hidden="true">+</span></a>
 </div>
 
 {# Con varios equipos, estos botones son el atajo: un toque y la página queda
@@ -13,7 +13,7 @@
 {% if equipos|length > 1 %}
 <nav
   class="filtros filtros--equipos aparecer"
-  aria-label="Elegir equipo"
+  aria-label="Elegir heladera o freezer"
   data-filtros-equipos
   style="--retraso: 0.04s"
 >
@@ -74,7 +74,7 @@
         aria-pressed="false"
         title="Vence en los próximos 7 días"
       >
-        Vence pronto <span class="chip__detalle">7 días</span>
+        Vence pronto
       </button>
       <button
         type="button"
@@ -98,6 +98,10 @@
   >
     Limpiar filtros
   </button>
+  <p class="ayuda filtros-busqueda__ayuda">
+    «Vence pronto»: en los próximos 7 días. «Fecha estimada»: OkaSan calculó el vencimiento porque
+    no lo escribiste.
+  </p>
 </div>
 {% endif %}
 
@@ -124,7 +128,7 @@
           aria-label="Agregar comida a {{ grupo.nombre }}"
         >
           <span class="boton__texto">Agregar</span>
-          <span aria-hidden="true">＋</span>
+          <span aria-hidden="true">+</span>
         </a>
       </div>
     </header>

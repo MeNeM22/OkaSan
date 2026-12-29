@@ -2,11 +2,11 @@
 <div class="cabecera aparecer">
   <div>
     <h1 class="titulo titulo--chico">Heladeras y freezers</h1>
-    <p class="bajada">Cada equipo tiene un nombre. Así sabés dónde está cada comida, sin adivinar.</p>
+    <p class="bajada">Cada heladera o freezer tiene un nombre. Así sabés dónde está cada comida, sin adivinar.</p>
   </div>
   <div class="cabecera__acciones">
     <a class="boton" href="/web/aparatos?nuevo=1" data-abrir-equipo>
-      Agregar equipo <span aria-hidden="true">＋</span>
+      Agregar heladera o freezer <span aria-hidden="true">+</span>
     </a>
     <a class="boton boton--suave" href="/web/comidas">Ver comidas</a>
   </div>
@@ -33,7 +33,7 @@
         <form class="equipo__formulario" method="post" action="/web/aparatos/renombrar">
           <input type="hidden" name="aparato" value="{{ equipo.id }}" />
           <div class="campo">
-            <label for="nombre-{{ equipo.id }}">Nombre del equipo</label>
+            <label for="nombre-{{ equipo.id }}">Nombre de la heladera o freezer</label>
             <input
               id="nombre-{{ equipo.id }}"
               name="nombre"
@@ -65,9 +65,9 @@
   {% endfor %}
 </div>
 
-{# Agregar un equipo se hace en una ventana aparte: el formulario no ocupa
-   lugar en la página y no hay que bajar hasta el pie para encontrarlo. Sin
-   JavaScript, el enlace abre la página con la ventana ya puesta. #}
+{# Agregar una heladera o freezer se hace en una ventana aparte: el formulario
+   no ocupa lugar en la página y no hay que bajar hasta el pie para encontrarlo.
+   Sin JavaScript, el enlace abre la página con la ventana ya puesta. #}
 <div
   class="ventana"
   id="equipo-panel"
@@ -87,14 +87,18 @@
     </button>
 
     <div class="ventana__encabezado">
-      <h2 class="ventana__titulo" id="equipo-titulo">Agregar equipo</h2>
+      <h2 class="ventana__titulo" id="equipo-titulo">Agregar heladera o freezer</h2>
       <p class="ventana__ayuda">
         Poné un nombre y elegí qué tiene. Así lo vas a ver cuando cargues una comida.
       </p>
     </div>
 
+    {% if error_en_ventana %}
+    <div class="aviso" role="alert">{{ error }}</div>
+    {% endif %}
+
     <form class="formulario" method="post" action="/web/aparatos/nueva">
-{{ campo_texto('nombre', 'Nombre del equipo', valores.nombre, '      ', placeholder='Ej: Freezer garage', requerido=true, atributos_input='maxlength="' ~ longitud_maxima_nombre ~ '"', ayuda='Así lo vas a ver cuando cargues una comida.') }}
+{{ campo_texto('nombre', 'Nombre', valores.nombre, '      ', placeholder='Ej: Freezer garage', requerido=true, atributos_input='maxlength="' ~ longitud_maxima_nombre ~ '"', ayuda='Así lo vas a ver cuando cargues una comida. Por ejemplo: Heladera cocina o Freezer garage.') }}
       <div class="campo">
         <span class="campo__etiqueta">¿Qué tiene?</span>
         <div class="opciones">
@@ -112,14 +116,14 @@
         </div>
       </div>
       <div class="formulario__acciones">
-        <button class="boton" type="submit">Agregar equipo <span aria-hidden="true">→</span></button>
+        <button class="boton" type="submit">Agregar heladera o freezer <span aria-hidden="true">→</span></button>
       </div>
     </form>
   </section>
 </div>
 
 <p class="nota">
-  <span class="punto" aria-hidden="true"></span> Un equipo puede ser solo frío, solo freezer o los dos.
-  Podés agregar otro cuando quieras.
+  <span class="punto" aria-hidden="true"></span> Una heladera o freezer puede ser solo frío, solo freezer o los dos.
+  Podés agregar otra cuando quieras.
 </p>
 {% endblock %}

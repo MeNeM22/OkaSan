@@ -1,15 +1,15 @@
 {% extends "layout.html" %}{% from "_campos.html" import campo_texto, acciones %} {% block contenido %}
 <div class="cabecera aparecer">
   <div>
+    <a class="volver" href="/web/tareas"><span aria-hidden="true">←</span> Tareas</a>
     <h1 class="titulo titulo--chico">Agregar tarea</h1>
     <p class="bajada">Una cosa pendiente menos. Podés dejar el responsable y la fecha para después.</p>
   </div>
-  <a class="boton boton--suave" href="/web/tareas">Volver</a>
 </div>
 
-<section class="panel panel--tareas aparecer" style="--retraso: 0.1s">
+<section class="panel panel--tareas panel--formulario aparecer" style="--retraso: 0.1s">
   <div class="panel__cabecera">
-    <span class="panel__icono" aria-hidden="true">＋</span>
+    <span class="panel__icono" aria-hidden="true">+</span>
     <div>
       <h2 class="panel__titulo">Datos de la tarea</h2>
       <p class="panel__subtitulo">Arranca en estado pendiente</p>
@@ -17,7 +17,15 @@
   </div>
 
   <div class="panel__cuerpo">
-    <form class="formulario" method="post" action="/web/tareas/nueva" novalidate>
+    <form
+      class="formulario"
+      method="post"
+      action="/web/tareas/nueva"
+      data-formulario-con-error="{{ campo_error or '' }}"
+    >
+      {% if error %}
+      <div class="aviso" id="error-tarea" role="alert" data-error-formulario>{{ error }}</div>
+      {% endif %}
 {{ campo_texto('nombre', 'Nombre', valores.nombre, '      ', placeholder='Ej: Sacar la basura', requerido=true) }}
       <div class="formulario__rejilla">
 {{ campo_texto('responsable', 'Responsable (opcional)', valores.responsable, '        ', placeholder='Ej: Ana') }}

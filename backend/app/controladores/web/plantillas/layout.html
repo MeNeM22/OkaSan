@@ -99,7 +99,7 @@
     </div>
 
     <main class="contenedor principal">
-      {% if error %}
+      {% if error and not error_en_formulario and not error_en_ventana %}
       <div class="aviso" role="alert">{{ error }}</div>
       {% endif %} {% if mensaje %}
       <div class="aviso" role="status">{{ mensaje }}</div>
@@ -144,7 +144,6 @@
       </section>
     </div>
 
-    <script src="/web/estatico/formularios.js?v={{ version_estaticos }}"></script>
     <script src="/web/estatico/efectos.js?v={{ version_estaticos }}"></script>
     {% block scripts %}{% endblock %}
   </body>

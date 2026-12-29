@@ -18,6 +18,7 @@ from app.controladores.web.comun import (
     render,
 )
 from app.controladores.web.formularios import (
+    campo_de_error_tarea,
     estado_desde_texto,
     fecha_desde_texto,
     persona_desde_texto,
@@ -189,6 +190,8 @@ def pagina_tarea_nueva(
             "seccion": "tareas",
             "valores": valores if valores is not None else valores_tarea_vacios(),
             "error": error,
+            "error_en_formulario": error is not None,
+            "campo_error": campo_de_error_tarea(error),
         },
         codigo,
     )

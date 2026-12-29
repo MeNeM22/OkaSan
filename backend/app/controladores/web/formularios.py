@@ -125,16 +125,43 @@ def lugar_del_formulario(
         for aparato in estado.get_aparatos():
             if aparato.tiene(medio):
                 return aparato.get_id(), medio
-        raise ValueError(f"Ningún equipo del hogar tiene {ETIQUETAS_MEDIO[medio]}")
+        raise ValueError(f"El hogar no tiene {ETIQUETAS_MEDIO[medio].lower()}")
 
     aparato = estado.get_aparato(aparato_id)
     if aparato is None:
-        raise ValueError("Ese equipo ya no existe en el hogar")
+        raise ValueError("Esa heladera o freezer ya no existe en el hogar")
     if not aparato.tiene(medio):
         raise ValueError(
             f"«{aparato.get_nombre()}» no tiene {ETIQUETAS_MEDIO[medio].lower()}"
         )
     return aparato_id, medio
+
+
+# Qué campo del formulario marcó el error del servidor. El mensaje se muestra
+# adentro del formulario y el foco va a ese campo, no al principio de la página.
+def campo_de_error_comida(error: str | None) -> str | None:
+    if not error:
+        return None
+    texto = error.lower()
+    if "cantidad" in texto:
+        return "cantidad"
+    if "fecha" in texto:
+        return "fecha_vencimiento"
+    if "unidad" in texto:
+        return "unidad"
+    if "tipo" in texto:
+        return "tipo"
+    if "dónde" in texto or "heladera" in texto or "freezer" in texto or "compartimiento" in texto:
+        return "lugar"
+    return "nombre"
+
+
+def campo_de_error_tarea(error: str | None) -> str | None:
+    if not error:
+        return None
+    if "fecha" in error.lower():
+        return "fecha_limite"
+    return "nombre"
 
 
 def valor_desde_texto[E: StrEnum](enum: type[E], texto: str, etiqueta: str) -> E:

@@ -122,6 +122,7 @@ def pagina_aparatos(
             "longitud_maxima_nombre": LONGITUD_MAXIMA_NOMBRE,
             "abrir_ventana": abrir_ventana,
             "error": error,
+            "error_en_ventana": abrir_ventana and error is not None,
         },
         codigo,
     )

@@ -3,6 +3,45 @@
 
 const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+// Todas las ventanas (dictado, heladera nueva y confirmar) atrapan el teclado
+// adentro mientras están abiertas: Tab no se escapa a la página de atrás.
+const FOCALIZABLES =
+  'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+const mantenerFoco = (contenedor, evento) => {
+  if (evento.key !== "Tab") return;
+  const items = Array.from(contenedor.querySelectorAll(FOCALIZABLES)).filter(
+    (elemento) => !elemento.hidden && elemento.offsetParent !== null,
+  );
+  if (!items.length) return;
+  const primero = items[0];
+  const ultimo = items[items.length - 1];
+  if (!contenedor.contains(document.activeElement)) {
+    evento.preventDefault();
+    primero.focus();
+  } else if (evento.shiftKey && document.activeElement === primero) {
+    evento.preventDefault();
+    ultimo.focus();
+  } else if (!evento.shiftKey && document.activeElement === ultimo) {
+    evento.preventDefault();
+    primero.focus();
+  }
+};
+
+// Si un formulario volvió con un error, el aviso ya está adentro del formulario
+// y el foco va al campo que lo causó.
+document.querySelectorAll("[data-formulario-con-error]").forEach((formulario) => {
+  const aviso = formulario.querySelector("[data-error-formulario]");
+  if (!aviso) return;
+  const nombre = formulario.dataset.formularioConError;
+  const campo = nombre ? formulario.querySelector(`[name="${nombre}"]`) : null;
+  const destino = campo || formulario.querySelector("input, select, textarea");
+  if (!destino) return;
+  if (campo) campo.setAttribute("aria-invalid", "true");
+  destino.focus({ preventScroll: true });
+  destino.scrollIntoView({ block: "center" });
+});
+
 // 1. El tipo de comida decide qué campos extra se muestran.
 const tipo = document.getElementById("tipo");
 const campoOrigen = document.getElementById("campo-origen");
@@ -682,7 +721,9 @@ if (panelConfirmar) {
   });
 
   document.addEventListener("keydown", (evento) => {
-    if (evento.key === "Escape" && !panelConfirmar.hidden) cerrarConfirmar();
+    if (panelConfirmar.hidden) return;
+    if (evento.key === "Escape") cerrarConfirmar();
+    else mantenerFoco(panelConfirmar, evento);
   });
 }
 
@@ -727,12 +768,21 @@ if (ventanaVoz && panelVoz) {
     const abierta = ventanaVoz.open;
     panelVoz.hidden = !abierta;
     document.documentElement.classList.toggle("dictando", abierta);
-    if (!abierta || !window.matchMedia("(pointer: fine)").matches) return;
-    setTimeout(() => document.getElementById("voz-texto").focus({ preventScroll: true }), 80);
+    if (!abierta) return;
+    // El foco entra a la ventana: en computadora va al campo de texto; en el
+    // celular, al botón de cerrar, así no se abre el teclado solo.
+    const destino = window.matchMedia("(pointer: fine)").matches
+      ? document.getElementById("voz-texto")
+      : document.getElementById("voz-cerrar");
+    setTimeout(() => destino?.focus({ preventScroll: true }), 80);
   });
 
+  panelVoz.addEventListener("keydown", (evento) => mantenerFoco(panelVoz, evento));
+
   panelVoz.addEventListener("click", (evento) => {
-    if (evento.target === panelVoz) ventanaVoz.open = false;
+    if (evento.target !== panelVoz) return;
+    ventanaVoz.open = false;
+    resumenVoz?.focus({ preventScroll: true });
   });
 
   const cerrarVoz = document.getElementById("voz-cerrar");
@@ -793,6 +843,8 @@ if (abrirEquipo && ventanaEquipo) {
   ventanaEquipo.addEventListener("click", (evento) => {
     if (evento.target === ventanaEquipo) ocultarVentana();
   });
+
+  ventanaEquipo.addEventListener("keydown", (evento) => mantenerFoco(ventanaEquipo, evento));
 
   document.addEventListener("keydown", (evento) => {
     if (evento.key === "Escape" && !ventanaEquipo.hidden) ocultarVentana();

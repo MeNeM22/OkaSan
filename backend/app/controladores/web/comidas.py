@@ -17,6 +17,7 @@ from app.controladores.web.comun import (
     render,
 )
 from app.controladores.web.formularios import (
+    campo_de_error_comida,
     comida_desde_valores,
     lugar_del_formulario,
     medio_desde_texto,
@@ -163,7 +164,7 @@ def pagina_comidas(
     if aparato:
         aparato_activo = estado.get_aparato(aparato)
         if aparato_activo is None:
-            error = error or "Ese equipo ya no existe en el hogar."
+            error = error or "Esa heladera o freezer ya no existe en el hogar."
             codigo = CODIGO_FORMULARIO_INCORRECTO
 
     aparatos_visibles = (
@@ -225,10 +226,10 @@ def pagina_comidas(
         bajada = aparato_activo.descripcion()
     elif medio_activo is not None:
         titulo = ETIQUETAS_MEDIO[medio_activo]
-        bajada = "En todos los equipos del hogar."
+        bajada = "En todas las heladeras y freezers del hogar."
     else:
         titulo = "Comidas"
-        bajada = "Lo que hay en cada equipo, con lo que se vence primero arriba."
+        bajada = "Lo que hay en cada heladera o freezer, con lo que se vence primero arriba."
 
     # Los botones de equipo muestran cuántas comidas tiene cada uno, para
     # saber dónde está lo que se busca antes de entrar.
@@ -286,6 +287,8 @@ def pagina_comida_nueva(
             "lugares": lugares_formulario(estado),
             "unidades": UNIDADES_FORMULARIO,
             "error": error,
+            "error_en_formulario": error is not None,
+            "campo_error": campo_de_error_comida(error),
         },
         codigo,
     )
